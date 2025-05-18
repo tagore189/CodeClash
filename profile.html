@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile Settings - CodeClash</title>
+    <link rel="stylesheet" href="profile.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anta&display=swap" rel="stylesheet">
+  
+</head>
+<body>
+    <header class="header">
+        <div class="logo-section">
+            <img src="codeclash logo.png" alt="CodeClash Logo" class="logo-img" />
+            <h1>CODECLASH</h1>
+        </div>
+        <nav class="icons">
+            <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell-icon lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>
+            <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-pen-icon lucide-user-round-pen"><path d="M2 21a8 8 0 0 1 10.821-7.487"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="8" r="5"/></svg></span>
+            <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sliders-horizontal-icon lucide-sliders-horizontal"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></span>
+        </nav>
+    </header>
+<main class="profile-settings">
+    <h2>Profile Settings</h2>
+    <div class="profile-container">
+        <!-- Profile Picture on Left -->
+        <div class="profile-picture">
+            <div class="avatar"></div>
+            <div class="bio-length">
+                <progress value="1024" max="2000"></progress>
+                <span>1024/2000</span>
+            </div>
+        </div>
+
+        <!-- Form on Right -->
+        <form>
+            <label>Username:</label>
+            <input type="text" placeholder="Enter username">
+
+            <label>Bio:</label>
+            <input type="text" placeholder="Enter bio">
+
+            <label>Email Address:</label>
+            <input type="email" placeholder="Enter email">
+
+            <label>Password:</label>
+            <input type="password" placeholder="Enter password">
+
+            <label>Private Account:</label>
+            <label class="switch">
+                <input type="checkbox" checked>
+                <span class="slider round"></span>
+            </label>
+
+            <button type="submit" class="save-btn">Save changes</button>
+        </form>
+    </div>
+</main>
+
+
+    <footer class="footer">
+        <a href="#">Contact Us</a>
+        <a href="#">About us</a>
+        <a href="#">Terms and conditions</a>
+        <span>@codeclash_coding</span>
+    </footer>
+</body>
+</html>
