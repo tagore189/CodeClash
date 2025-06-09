@@ -5,6 +5,7 @@ export default function App() {
   const [html, setHtml] = useState("<h1>Hello World</h1>");
   const [css, setCss] = useState("h1 { color: red; }");
   const [js, setJs] = useState("console.log('Hello from JS');");
+  const [username, setUsername] = useState("user123");
   const iframeRef = useRef(null);
 
   const srcDoc = `
@@ -14,20 +15,17 @@ export default function App() {
       </head>
       <body>
         ${html}
-        <script>
-          ${js}
-        </script>
+        <script>${js}</script>
       </body>
     </html>
   `;
 
   useEffect(() => {
     const timeout = setTimeout(() => {
-      const iframe = iframeRef.current;
-      if (iframe) {
-        iframe.srcdoc = srcDoc;
+      if (iframeRef.current) {
+        iframeRef.current.srcdoc = srcDoc;
       }
-    }, 250);
+    }, 300);
     return () => clearTimeout(timeout);
   }, [html, css, js]);
 
@@ -37,7 +35,8 @@ export default function App() {
         html,
         css,
         js,
-        username: "user123"
+        username,
+        submittedAt: new Date().toISOString()
       });
       alert("✅ Code submitted successfully!");
     } catch (err) {
@@ -47,8 +46,16 @@ export default function App() {
   };
 
   return (
-    <div className="p-4 max-w-6xl mx-auto grid gap-4">
-      <h1 className="text-xl font-bold">🛠️ HTML/CSS/JS Playground</h1>
+    <div className="p-4 max-w-6xl mx-auto grid gap-4 font-sans">
+      <h1 className="text-2xl font-bold mb-2">🌐 HTML/CSS/JS Online Compiler</h1>
+
+      <input
+        className="border p-2 rounded mb-4 w-full"
+        placeholder="Enter your username"
+        value={username}
+        onChange={(e) => setUsername(e.target.value)}
+      />
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <textarea
           className="border p-2 rounded h-48"
@@ -70,20 +77,20 @@ export default function App() {
         />
       </div>
 
-      <h2 className="text-lg font-semibold mt-4">🧪 Preview:</h2>
-      <iframe
-        ref={iframeRef}
-        title="preview"
-        sandbox="allow-scripts allow-same-origin"
-        className="w-full h-96 border rounded bg-white"
-      />
-
-      <button
+      {/* <button
         className="mt-4 px-4 py-2 bg-green-600 text-white rounded"
         onClick={handleSubmit}
       >
         ✅ Submit Code
-      </button>
+      </button> */}
+
+      <h2 className="text-lg font-semibold mt-6">🧪 Live Preview:</h2>
+      <iframe
+        ref={iframeRef}
+        title="preview"
+        sandbox="allow-scripts"
+        className="w-full h-96 border rounded bg-white"
+      />
     </div>
   );
 }
