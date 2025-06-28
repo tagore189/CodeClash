@@ -100,4 +100,29 @@ body {
     justify-content: space-around;
     color: gray;
   }
-  
+
+
+.password-field input {
+  flex: 1;
+  margin-right: 8px;
+}
+.show-pass-btn {
+  background-color: #444;
+  color: white;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #777;
+  margin-left: 8px;
+  cursor: pointer;
+}
+
+.show-pass-btn:hover {
+  background-color: #666;
+}
+
+.password-field {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
