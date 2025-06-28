@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
+import "./App.css"; // ✅ Import this
 
 export default function App() {
   const [html, setHtml] = useState("<h1>Hello World</h1>");
@@ -15,7 +16,7 @@ export default function App() {
       </head>
       <body>
         ${html}
-        <script>${js}</script>
+        <script>${js}<\/script>
       </body>
     </html>
   `;
@@ -46,51 +47,59 @@ export default function App() {
   };
 
   return (
-    <div className="p-4 max-w-6xl mx-auto grid gap-4 font-sans">
-      <h1 className="text-2xl font-bold mb-2">🌐 HTML/CSS/JS Online Compiler</h1>
-
-      <input
-        className="border p-2 rounded mb-4 w-full"
-        placeholder="Enter your username"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-      />
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <textarea
-          className="border p-2 rounded h-48"
-          value={html}
-          onChange={(e) => setHtml(e.target.value)}
-          placeholder="HTML"
-        />
-        <textarea
-          className="border p-2 rounded h-48"
-          value={css}
-          onChange={(e) => setCss(e.target.value)}
-          placeholder="CSS"
-        />
-        <textarea
-          className="border p-2 rounded h-48"
-          value={js}
-          onChange={(e) => setJs(e.target.value)}
-          placeholder="JavaScript"
-        />
+    <div className="app-container">
+      <div className="header">
+        <h1>🌐 HTML/CSS/JS Online Compiler</h1>
       </div>
 
-      {/* <button
-        className="mt-4 px-4 py-2 bg-green-600 text-white rounded"
-        onClick={handleSubmit}
-      >
-        ✅ Submit Code
-      </button> */}
+      <div className="main-content">
+        <div className="editor-section">
+          <input
+            className="input-field"
+            placeholder="Enter your username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
 
-      <h2 className="text-lg font-semibold mt-6">🧪 Live Preview:</h2>
-      <iframe
-        ref={iframeRef}
-        title="preview"
-        sandbox="allow-scripts"
-        className="w-full h-96 border rounded bg-white"
-      />
+          <div className="editor-container">
+            <div className="editor">
+              <textarea
+                value={html}
+                onChange={(e) => setHtml(e.target.value)}
+                placeholder="HTML"
+              />
+            </div>
+            <div className="editor">
+              <textarea
+                value={css}
+                onChange={(e) => setCss(e.target.value)}
+                placeholder="CSS"
+              />
+            </div>
+            <div className="editor">
+              <textarea
+                value={js}
+                onChange={(e) => setJs(e.target.value)}
+                placeholder="JavaScript"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="preview-section">
+          <iframe
+            ref={iframeRef}
+            title="preview"
+            sandbox="allow-scripts"
+          />
+        </div>
+      </div>
+
+      <div className="footer">
+        <button onClick={handleSubmit}>✅ Submit Code</button>
+      </div>
     </div>
   );
 }
+// This code is a simple online compiler for HTML, CSS, and JavaScript.
+// It allows users to write code in text areas and see the live preview in an iframe.
