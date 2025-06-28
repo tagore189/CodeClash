@@ -1,0 +1,162 @@
+/* RESET */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* PAGE WRAPPER */
+body,
+html,
+#root {
+  height: 100%;
+  background-color: #1e1e1e;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+}
+
+/* MAIN WRAPPER */
+.App {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* CONTENT SECTION */
+.container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+/* HEADER */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0 20px;
+}
+
+header img {
+  width: 90px;
+}
+
+header h1 {
+  font-family: 'Anta', sans-serif;
+  font-size: 2.2rem;
+}
+
+.icons {
+  display: flex;
+  gap: 20px;
+}
+
+.icon svg {
+  display: block;
+  color: white;
+}
+
+/* SECTION HEADINGS */
+.title {
+  font-style: normal;
+  font-weight: bold;
+  font-size: 1.2rem;
+  color: #d3a9a0;
+  margin-bottom: 10px;
+}
+
+.theme {
+  font-style: italic;
+  background: linear-gradient(90deg, #ffffff, #d35815, #ebebeb);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 5px;
+}
+
+.theme-desc {
+  font-style: italic;
+  font-weight: 500;
+  color: #f2a777;
+  margin-bottom: 30px;
+}
+
+.irr {
+  margin-top: 40px;
+  margin-bottom: 15px;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+/* BUTTONS */
+.levels {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.my-button {
+  background-color: #9e7bbc;
+  font-weight: bold;
+  font-family: 'Inter', sans-serif;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 50px;
+  margin: 5px;
+  min-width: 130px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.my-button:hover {
+  background-color: #7a619d;
+}
+
+.host-wrapper {
+  text-align: center;
+  margin-top: 10px;
+}
+
+/* FOOTER */
+footer {
+  text-align: center;
+  padding: 15px 0;
+  font-size: 0.85rem;
+  color: #bbb;
+  border-top: 1px solid #444;
+  margin-top: auto;
+}
+
+footer p {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+footer a {
+  color: #ccc;
+  text-decoration: underline;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .levels {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
