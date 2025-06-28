@@ -1,0 +1,81 @@
+/* App.css */
+
+body {
+  margin: 0;
+  font-family: sans-serif;
+}
+
+.app-container {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  padding: 1rem;
+}
+
+.header h1 {
+  margin: 0;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+}
+
+.editor-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 1rem;
+}
+
+.input-field {
+  border: 1px solid #ccc;
+  padding: 0.5rem;
+  border-radius: 4px;
+  margin-bottom: 1rem;
+}
+
+.editor-container {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+}
+
+.editor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor textarea {
+  flex: 1;
+  border: 1px solid #ccc;
+  padding: 0.5rem;
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.preview-section {
+  flex: 1;
+  padding: 1rem;
+}
+
+.preview-section iframe {
+  width: 100%;
+  height: 100%;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: white;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 1rem;
+}
