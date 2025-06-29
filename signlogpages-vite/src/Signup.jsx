@@ -1,21 +1,13 @@
-// File: src/Login.js
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import "./style.css";
 import { useNavigate } from "react-router-dom";
 
-export default function Login() {
+export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState("");
-  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (localStorage.getItem("loggedIn") === "true") {
-      navigate("/dashboard");
-    }
-  }, [navigate]);
 
   const validEmail = (email) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -27,58 +19,54 @@ export default function Login() {
     return "Medium";
   };
 
-  const handleLogin = () => {
+  const handleSignup = () => {
     if (!email || !password) {
       alert("Please fill in all fields.");
     } else if (!validEmail(email)) {
       alert("Please enter a valid email address.");
-    } else if (email === "test@example.com" && password === "12345678") {
-      setLoading(true);
-      setTimeout(() => {
-        alert("Login successful!");
-        localStorage.setItem("loggedIn", "true");
-        navigate("/dashboard");
-      }, 1000);
+    } else if (password.length < 8) {
+      alert("Password should be at least 8 characters long.");
     } else {
-      alert("Invalid credentials. Try 'test@example.com' and '12345678'.");
+      alert(`Account created for ${email}`);
+      navigate("/login");
     }
   };
 
   return (
     <div>
       <div className="header">
-        <img src="logo.jpg" alt="Logo" />
+        <img src="/logo.jpg" alt="Logo" />
         <h1>CODECLASH</h1>
       </div>
 
       <div className="auth-container">
         <div className="social-buttons">
-          <button onClick={() => alert("Google Login coming soon!")}> 
-            <img src="google.webp" height="20" alt="Google" /> Google
+          <button onClick={() => alert("Google Signup coming soon!")}>
+            <img src="/google.webp" height="20" alt="Google" /> Google
           </button>
-          <button onClick={() => alert("GitHub Login coming soon!")}> 
-            <img src="github.png" height="20" alt="GitHub" /> GitHub
+          <button onClick={() => alert("GitHub Signup coming soon!")}>
+            <img src="/github.png" height="20" alt="GitHub" /> GitHub
           </button>
         </div>
 
         <div className="divider"><span>OR</span></div>
 
-        <input 
-          type="email" 
-          placeholder="example@company.com" 
-          value={email} 
-          onChange={(e) => setEmail(e.target.value)} 
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
           className={!validEmail(email) && email ? "input-error" : ""}
         />
 
-        <input 
-          type={showPassword ? "text" : "password"} 
-          placeholder="Password" 
-          value={password} 
+        <input
+          type={showPassword ? "text" : "password"}
+          placeholder="Password"
+          value={password}
           onChange={(e) => {
             setPassword(e.target.value);
             setPasswordStrength(checkPasswordStrength(e.target.value));
-          }} 
+          }}
         />
 
         {password && (
@@ -91,17 +79,17 @@ export default function Login() {
           {showPassword ? "Hide Password" : "Show Password"}
         </button>
 
-        <button 
-          onClick={handleLogin} 
-          disabled={!validEmail(email) || password.length < 8 || loading}
+        <button
+          onClick={handleSignup}
+          disabled={!validEmail(email) || password.length < 8}
         >
-          {loading ? "Logging in..." : "Log in"}
+          Sign up for free
         </button>
 
-        <p>
-          <a href="#" className="link" onClick={() => alert("Password reset link sent!")}>Reset Password</a>
+        <p style={{ fontSize: "12px", color: "#aaa" }}>
+          By signing up, I agree to the terms and conditions.
         </p>
-        <p>Need an account? <a href="/signup" className="link">Sign up</a></p>
+        <p>Already have an account? <a href="/login" className="link">Log in</a></p>
       </div>
 
       <div className="footer">
