@@ -2,50 +2,49 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Theme Page</title>
-  <link rel="stylesheet" href="style2.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Anta&display=swap" rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>One-Line Journal | CodeClash</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Same fonts as above -->
 </head>
-<body>
-
+<body class="journal-theme">
   <header>
-    <img src="codeclash_logo.png"/>
+    <img src="codeclash_logo.png" alt="CodeClash Logo" width="90">
     <h1>CODECLASH</h1>
- <nav class="icons">
-            <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-bell-icon lucide-bell"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></span>
-            <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-user-round-pen-icon lucide-user-round-pen"><path d="M2 21a8 8 0 0 1 10.821-7.487"/><path d="M21.378 16.626a1 1 0 0 0-3.004-3.004l-4.01 4.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/><circle cx="10" cy="8" r="5"/></svg></span>
-            <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sliders-horizontal-icon lucide-sliders-horizontal"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></span>
-        </nav></header>
-  <hr><br>
+    <nav class="icons" aria-label="User actions">
+      <!-- Same icons as above -->
+    </nav>
+  </header>
 
-  <h2 class="title">Today's Prompt / Theme -</h2>
-  <h2>📓 . <em>One-Line-A-Day Journal</em><br>
-    <span><em>A minimalist journal that only allows one sentence per day.</em></span>
-  </h2>
- <br>
-    
+  <hr>
 
-  <h2 class="irr">Choose your level</h2>
- 
+  <main>
+    <h2 class="title">Today's Prompt / Theme -</h2>
+    <h2>- <strong>One-Line-A-Day Journal</strong></h2>
+    <p>A minimalist journal that only allows one sentence per day.</p>
 
-  <div class="levels">
-    <button class="my-button">BEGINNER</button>
-    <button class="my-button">INTERMEDIATE</button>
-    <button class="my-button">ADVANCED</button>
-  </div>
-<button class="host-button my-button">Host Your Competition</button>
-  <br><br><br><br><br><br><br><br><br>
+    <h2 class="irr">Choose your competition level</h2>
+    <div class="levels">
+      <button class="my-button">BEGINNER</button>
+      <button class="my-button">INTERMEDIATE</button>
+      <button class="my-button">ADVANCED</button>
+    </div>
+
+    <table>
+      <tr>
+        <td></td>
+        <td></td>
+        <td><button class="host-button my-button">HOST YOUR COMPETITION</button></td>
+      </tr>
+    </table>
+  </main>
 
   <footer>
-    <p>
-      <a href="#">Contact Us</a> &nbsp;&nbsp;
-      <a href="#">About Us</a> &nbsp;&nbsp;
-      <a href="#">Terms and Conditions</a> &nbsp;&nbsp;
-      @code.clash
-    </p>
+    <div>
+      <h3>Abstracts</h3>
+      <p>- <strong>Classics U.S.</strong><br>About us</p>
+      <p>- <strong>Theme and conditions</strong><br>@musicin.name</p>
+    </div>
   </footer>
-
-  <script src="script.js"></script>
 </body>
 </html>

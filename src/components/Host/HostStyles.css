@@ -1,0 +1,10 @@
+/* components/Host/HostStyles.css */
+.host-page {
+  padding: 20px;
+}
+
+.host-section {
+  margin-top: 30px;
+  padding: 15px;
+  border: 1px solid #444;
+}
