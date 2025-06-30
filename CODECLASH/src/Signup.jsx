@@ -9,9 +9,7 @@ export default function Signup() {
   const [passwordStrength, setPasswordStrength] = useState("");
   const navigate = useNavigate();
 
-  const validEmail = (email) => {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  };
+  const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const checkPasswordStrength = (pwd) => {
     if (pwd.length < 6) return "Weak";
@@ -28,7 +26,8 @@ export default function Signup() {
       alert("Password should be at least 8 characters long.");
     } else {
       alert(`Account created for ${email}`);
-      navigate("/login");
+      const userType = localStorage.getItem("userType");
+      navigate(userType === "host" ? "/host" : "/participant");
     }
   };
 
