@@ -7,6 +7,8 @@ import Signup from "./Signup.jsx";
 import ParticipantPage from "./ParticipantPage.jsx";
 import HostPage from "./HostPage.jsx";
 import Compile from "./Compile.jsx";
+import ProfilePage from "./Profile.jsx";
+import ContactPage from "./Contact.jsx";
 import "./CodeClash.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
@@ -19,6 +21,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Route path="/participant" element={<ParticipantPage />} />
         <Route path="/host" element={<HostPage />} />
         <Route path="/compile" element={<Compile />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/contact" element={<ContactPage />} />
       </Routes>
     </BrowserRouter>
   </React.StrictMode>

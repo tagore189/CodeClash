@@ -13,7 +13,7 @@ export default function ParticipantPage() {
         <h1>CODECLASH</h1>
         <div className="icons">
           <i className="bell">🔔</i>
-          <i className="user">👤</i>
+          <i className="user" onClick={() => navigate("/profile")}>👤</i>
           <i className="menu">☰</i>
         </div>
       </header>
@@ -30,7 +30,11 @@ export default function ParticipantPage() {
         </div>
       </main>
       <footer>
-        <p>Contact Us | About us | Terms and conditions | @website name</p>
+        <p>
+          <span className="footer-link" onClick={() => navigate("/contact")}>
+            Contact Us
+          </span> | About us | Terms and conditions | @website name
+        </p>
       </footer>
     </div>
   );
