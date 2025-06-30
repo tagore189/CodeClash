@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import "./style.css";
+import "./CodeClash.css";
 import { useNavigate } from "react-router-dom";
 
 export default function Login() {
