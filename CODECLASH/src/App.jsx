@@ -8,9 +8,9 @@ const Home = () => {
   return (
     <div className="app">
       <header className="header">
-        <div className="logo-container">
-          <div className="logo-box"></div>
-          <span className="logo-text">CODECLASH</span>
+        <div className="logo-section">
+          <img src="logo.jpg" alt="CodeClash Logo" className="logo-img" />
+          <h1>CODECLASH</h1>
         </div>
       </header>
 
@@ -56,13 +56,11 @@ const Home = () => {
       </section>
 
       <footer className="footer">
-        <div className="footer-links">
-          <a href="#">Contact Us</a>
-          <a href="#">About us</a>
-          <a href="#">Terms and conditions</a>
-          <a href="#">CodeClash</a>
-        </div>
-      </footer>
+      <span className="footer-link" onClick={() => navigate("/contact")}>Contact Us</span>
+      <span className="footer-link" onClick={() => navigate("/about")}>About Us</span>
+      <span className="footer-link" onClick={() => navigate("/terms")}>Terms and Conditions</span>
+      <span>@codeclash_coding</span>
+    </footer>
     </div>
   );
 };

@@ -10,8 +10,14 @@ const Terms = () => {
     <div className="codeclash-container">
       <header className="header">
         <div className="logo-section">
-          <img src="codeclash logo.png" alt="Logo" className="logo" />
+          <img src="logo.jpg" alt="CodeClash Logo" className="logo-img" />
           <h1>CODECLASH</h1>
+        </div>
+
+        <div className="icons">
+          <i className="bell">🔔</i>
+          <i className="user" onClick={() => navigate("/profile")}>👤</i>
+          <i className="menu">☰</i>
         </div>
       </header>
 
@@ -36,11 +42,11 @@ const Terms = () => {
       </div>
 
       <footer className="footer">
-        <span className="footer-link" onClick={() => navigate("/contact")}>
-          Contact Us
-        </span>
-        <span>@codeclash_coding</span>
-      </footer>
+      <span className="footer-link" onClick={() => navigate("/contact")}>Contact Us</span>
+      <span className="footer-link" onClick={() => navigate("/about")}>About Us</span>
+      <span className="footer-link" onClick={() => navigate("/terms")}>Terms and Conditions</span>
+      <span>@codeclash_coding</span>
+    </footer>
     </div>
   );
 };

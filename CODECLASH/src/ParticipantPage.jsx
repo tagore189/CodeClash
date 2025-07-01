@@ -8,16 +8,19 @@ export default function ParticipantPage() {
 
   return (
     <div className="codeclash-container">
-      <header className="header">
-        <img src="logo.png" alt="CodeClash Logo" className="logo" />
-        <h1>CODECLASH</h1>
+<header className="header">
+        <div className="logo-section">
+          <img src="logo.jpg" alt="CodeClash Logo" className="logo-img" />
+          <h1>CODECLASH</h1>
+        </div>
+
         <div className="icons">
           <i className="bell">🔔</i>
           <i className="user" onClick={() => navigate("/profile")}>👤</i>
           <i className="menu">☰</i>
         </div>
       </header>
-      <hr />
+      
       <main>
         <h2 className="prompt-title">Today's Prompt / Theme -</h2>
         <p className="prompt">📚 <em>Book Memory Vault</em></p>
@@ -31,16 +34,12 @@ export default function ParticipantPage() {
           <button className="level-btn" onClick={() => navigate("/compile")}>ADVANCED</button>
         </div>
       </main>
-      <footer>
-        <p>
-          <span className="footer-link" onClick={() => navigate("/contact")}>
-            Contact Us
-          </span> | About us |{" "}
-          <span className="footer-link" onClick={() => navigate("/terms")}>
-            Terms and Conditions
-          </span> | @website name
-        </p>
-      </footer>
+      <footer className="footer">
+      <span className="footer-link" onClick={() => navigate("/contact")}>Contact Us</span>
+      <span className="footer-link" onClick={() => navigate("/about")}>About Us</span>
+      <span className="footer-link" onClick={() => navigate("/terms")}>Terms and Conditions</span>
+      <span>@codeclash_coding</span>
+    </footer>
     </div>
   );
 }

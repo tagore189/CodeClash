@@ -118,12 +118,12 @@ export default function ProfilePage() {
         </div>
       </main>
 
-      <footer className="footer">
-        <a href="#">Contact Us</a>
-        <a href="#">About Us</a>
-        <a href="#">Terms and Conditions</a>
-        <span>@codeclash_coding</span>
-      </footer>
+    <footer className="footer">
+      <span className="footer-link" onClick={() => navigate("/contact")}>Contact Us</span>
+      <span className="footer-link" onClick={() => navigate("/about")}>About Us</span>
+      <span className="footer-link" onClick={() => navigate("/terms")}>Terms and Conditions</span>
+      <span>@codeclash_coding</span>
+    </footer>
     </div>
   );
 }

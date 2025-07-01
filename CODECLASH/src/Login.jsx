@@ -45,10 +45,12 @@ export default function Login() {
 
   return (
     <div>
-      <div className="header">
-        <img src="/logo.jpg" alt="Logo" />
-        <h1>CODECLASH</h1>
-      </div>
+      <header className="header">
+        <div className="logo-section">
+          <img src="logo.jpg" alt="CodeClash Logo" className="logo-img" />
+          <h1>CODECLASH</h1>
+        </div>
+      </header>
 
       <div className="auth-container">
         <div className="social-buttons">
@@ -105,12 +107,12 @@ export default function Login() {
         <p>Need an account? <a href="/signup" className="link">Sign up</a></p>
       </div>
 
-      <div className="footer">
-        <p>Contact Us</p>
-        <p>About us</p>
-        <p>Terms and conditions</p>
-        <p>@website name</p>
-      </div>
+      <footer className="footer">
+      <span className="footer-link" onClick={() => navigate("/contact")}>Contact Us</span>
+      <span className="footer-link" onClick={() => navigate("/about")}>About Us</span>
+      <span className="footer-link" onClick={() => navigate("/terms")}>Terms and Conditions</span>
+      <span>@codeclash_coding</span>
+    </footer>
     </div>
   );
 }

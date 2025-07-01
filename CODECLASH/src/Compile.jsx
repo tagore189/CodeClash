@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import "./CodeClash.css"; // ✅ Import this
+import { useNavigate } from "react-router-dom";
 
 export default function App() {
+  const navigate = useNavigate();
   const [html, setHtml] = useState("<h1>Hello World</h1>");
   const [css, setCss] = useState("h1 { color: red; }");
   const [js, setJs] = useState("console.log('Hello from JS');");
@@ -48,6 +50,20 @@ export default function App() {
 
   return (
     <div className="app-container">
+      
+      <header className="header">
+        <div className="logo-section">
+          <img src="logo.jpg" alt="CodeClash Logo" className="logo-img" />
+          <h1>CODECLASH</h1>
+        </div>
+
+        <div className="icons">
+          <i className="bell">🔔</i>
+          <i className="user" onClick={() => navigate("/profile")}>👤</i>
+          <i className="menu">☰</i>
+        </div>
+      </header>
+
       <div className="header">
         <h1>🌐 HTML/CSS/JS Online Compiler</h1>
       </div>
@@ -98,6 +114,12 @@ export default function App() {
       <div className="footer">
         <button onClick={handleSubmit}>✅ Submit Code</button>
       </div>
+      <footer className="footer">
+      <span className="footer-link" onClick={() => navigate("/contact")}>Contact Us</span>
+      <span className="footer-link" onClick={() => navigate("/about")}>About Us</span>
+      <span className="footer-link" onClick={() => navigate("/terms")}>Terms and Conditions</span>
+      <span>@codeclash_coding</span>
+    </footer>
     </div>
   );
 }
