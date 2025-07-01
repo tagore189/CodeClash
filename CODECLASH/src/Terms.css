@@ -1,0 +1,31 @@
+/* Terms and Conditions Styling */
+.terms-container {
+  max-width: 800px;
+  margin: 3rem auto;
+  padding: 2rem;
+  background-color: #2c2c2c;
+  border-radius: 8px;
+  text-align: left;
+  line-height: 1.6;
+}
+
+.terms-container h2 {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  color: #ffa07a;
+}
+
+.terms-container h3 {
+  margin-top: 1.5rem;
+  color: #d78383;
+}
+
+.terms-container p,
+.terms-container li {
+  font-size: 1rem;
+  color: #ddd;
+}
+
+.terms-container ul {
+  padding-left: 1.5rem;
+}
