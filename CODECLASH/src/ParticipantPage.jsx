@@ -21,7 +21,9 @@ export default function ParticipantPage() {
       <main>
         <h2 className="prompt-title">Today's Prompt / Theme -</h2>
         <p className="prompt">📚 <em>Book Memory Vault</em></p>
-        <p className="description">Track books <span className="highlight">read and tag them by mood, genre, or impact.</span></p>
+        <p className="description">
+          Track books <span className="highlight">read and tag them by mood, genre, or impact.</span>
+        </p>
         <h3>Choose your level</h3>
         <div className="level-buttons">
           <button className="level-btn" onClick={() => navigate("/compile")}>BEGINNER</button>
@@ -33,7 +35,10 @@ export default function ParticipantPage() {
         <p>
           <span className="footer-link" onClick={() => navigate("/contact")}>
             Contact Us
-          </span> | About us | Terms and conditions | @website name
+          </span> | About us |{" "}
+          <span className="footer-link" onClick={() => navigate("/terms")}>
+            Terms and Conditions
+          </span> | @website name
         </p>
       </footer>
     </div>

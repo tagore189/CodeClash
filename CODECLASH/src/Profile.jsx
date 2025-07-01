@@ -42,7 +42,7 @@ export default function ProfilePage() {
     <div className="profile-container">
       <header className="header">
         <div className="logo-section">
-          <img src="logo.png" alt="CodeClash Logo" className="logo-img" />
+          <img src="logo.jpg" alt="CodeClash Logo" className="logo-img" />
           <h1>CODECLASH</h1>
         </div>
 
