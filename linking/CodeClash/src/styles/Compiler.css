@@ -1,7 +1,7 @@
 body, html, #root {
   margin: 0;
   height: 100%;
-  font-family: monospace;
+  font-family: 'Inter', monospace;
   color: #fff;
   background: #0A1E26;
 }
@@ -17,20 +17,21 @@ body, html, #root {
   justify-content: space-between;
   align-items: center;
   background: #0A1E26;
-  border-bottom: 1px solid #444;
-  padding: 10px 20px;
+  border-bottom: 1px solid #2c3e50;
+  padding: 15px 25px;
 }
 
 .logo-section {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .logo-icon {
-  background: #007acc;
-  padding: 5px 10px;
-  border-radius: 3px;
+  background: #3498db;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-weight: bold;
 }
 
 .header-icons button {
@@ -38,8 +39,13 @@ body, html, #root {
   border: none;
   color: #fff;
   font-size: 20px;
-  margin-left: 15px;
+  margin-left: 20px;
   cursor: pointer;
+  transition: color 0.3s;
+}
+
+.header-icons button:hover {
+  color: #90cdf4;
 }
 
 .main {
@@ -51,37 +57,43 @@ body, html, #root {
   flex: 2;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid #444;
+  border-right: 1px solid #2c3e50;
 }
 
 .editor-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #222;
+  background: #1c1c1c;
   padding: 10px 20px;
-  border-bottom: 1px solid #444;
+  border-bottom: 1px solid #2c3e50;
+}
+
+.add-file-btn, .submit-btn {
+  border: none;
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s;
 }
 
 .add-file-btn {
   background: #6366f1;
-  color: #fff;
-  border: none;
-  padding: 5px 15px;
-  border-radius: 4px;
-  font-weight: bold;
-  cursor: pointer;
-  margin-right: 10px;
+  color: white;
+}
+
+.add-file-btn:hover {
+  background: #4f46e5;
 }
 
 .submit-btn {
   background: #4ade80;
   color: #000;
-  border: none;
-  padding: 5px 15px;
-  border-radius: 4px;
-  font-weight: bold;
-  cursor: pointer;
+}
+
+.submit-btn:hover {
+  background: #22c55e;
 }
 
 .editor-body {
@@ -91,29 +103,30 @@ body, html, #root {
 }
 
 .file-list {
-  width: 160px;
-  border-right: 1px solid #444;
+  width: 180px;
   background: #111;
-  padding: 10px;
+  padding: 12px;
+  border-right: 1px solid #2c3e50;
 }
 
 .file-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
-  cursor: pointer;
+  margin-bottom: 10px;
   font-size: 14px;
-  word-break: break-all;
+  cursor: pointer;
+  color: #ccc;
+  transition: color 0.2s;
 }
 
-.file-item span {
-  flex: 1;
+.file-item:hover {
+  color: #fff;
 }
 
 .file-item.active {
-  font-weight: bold;
   color: #90cdf4;
+  font-weight: bold;
 }
 
 .remove-file-btn {
@@ -122,8 +135,6 @@ body, html, #root {
   color: #f87171;
   font-weight: bold;
   cursor: pointer;
-  margin-left: 8px;
-  transition: color 0.2s ease;
 }
 
 .remove-file-btn:hover {
@@ -139,15 +150,18 @@ body, html, #root {
 .tabs {
   display: flex;
   background: #111;
-  border-bottom: 1px solid #444;
+  border-bottom: 1px solid #2c3e50;
 }
 
 .tab {
   padding: 10px 15px;
   cursor: pointer;
+  color: #ccc;
+  transition: color 0.2s;
 }
 
-.tab.active {
+.tab:hover, .tab.active {
+  color: #90cdf4;
   border-bottom: 2px solid #90cdf4;
   font-weight: bold;
 }
@@ -159,24 +173,24 @@ body, html, #root {
   border: none;
   outline: none;
   padding: 20px;
-  resize: none;
+  font-family: monospace;
+  font-size: 14px;
 }
 
 .preview {
   flex: 1;
-  background: #f0f0f0;
-  color: #000;
-  padding: 0; /* Removed padding to eliminate space */
   display: flex;
   flex-direction: column;
+  background: #f5f5f5;
+  color: #000;
 }
 
 .preview-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px;
-  background: #eaeaea;
+  padding: 12px 20px;
+  background: #e0e0e0;
   border-bottom: 1px solid #ccc;
 }
 
@@ -184,16 +198,16 @@ body, html, #root {
   background: #90cdf4;
   color: #000;
   border: none;
-  padding: 5px 10px;
-  cursor: pointer;
+  padding: 6px 14px;
   font-weight: bold;
-  border-radius: 3px;
+  cursor: pointer;
+  border-radius: 4px;
 }
 
 .preview iframe {
   flex: 1;
   width: 100%;
-  border: none; /* Removed border to avoid space */
+  border: none;
   background: #fff;
 }
 
@@ -229,17 +243,19 @@ body, html, #root {
   display: flex;
   justify-content: center;
   gap: 30px;
-  padding: 10px;
-  border-top: 1px solid #444;
+  padding: 15px 0;
+  border-top: 1px solid #2c3e50;
   background: #111;
-  font-size: 12px;
+  font-size: 13px;
+  color: #aaa;
 }
 
 .footer a {
-  color: #90cdf4;
+  color: #888;
   text-decoration: none;
+  transition: color 0.3s ease;
 }
 
-.footer span {
-  color: #aaa;
+.footer a:hover {
+  color: #fff;
 }

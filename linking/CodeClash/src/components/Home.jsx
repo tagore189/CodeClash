@@ -1,8 +1,7 @@
-// src/Home.jsx
+// src/components/Home.jsx
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import "../styles/Home.css";
-
 
 const Home = () => {
   const navigate = useNavigate();
@@ -10,7 +9,8 @@ const Home = () => {
   return (
     <div className="app">
       <header className="header">
-        <div className="logo-container">
+        <div className="logo-side-by-side">
+          <img src="/logo.jpg" alt="Logo" className="compiler-logo" />
           <span className="logo-text">CODECLASH</span>
         </div>
       </header>
@@ -68,7 +68,6 @@ const Home = () => {
           <a href="#">Contact Us</a>
           <a href="#">About us</a>
           <a href="#">Terms and conditions</a>
-          <a href="#">@CodeClash</a>
         </div>
       </footer>
     </div>

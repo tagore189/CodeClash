@@ -24,24 +24,42 @@ body {
 
 /* Header */
 .header {
-  width: 100%;
-  padding: 24px 48px;
   display: flex;
+  justify-content: flex-start;
   align-items: center;
-  border-bottom: 1px solid #333;
+  padding: 20px;
+  background-color: #0A1E26;
+  border-bottom: 1px solid #444;
 }
 
 .logo-container {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 28px;
-  font-weight: 800;
-  color: #f0f0f0;
 }
 
-.logo-box svg {
-  display: inline-block;
+.logo-side-by-side {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.logo-text {
+  font-size: 28px;
+  font-weight: bold;
+  color: #ffffff;
+  font-family: 'Anta', sans-serif;
+}
+
+.custom-compiler-header {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.compiler-logo {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
 }
 
 /* Hero Section */
@@ -131,7 +149,7 @@ body {
 .cta-area {
   text-align: center;
   padding: 3rem 1.5rem;
-  border-bottom: 1px solid #333; /* This separates footer visually */
+  border-bottom: 1px solid #333;
 }
 
 .cta-description {
@@ -164,21 +182,23 @@ body {
 
 /* Footer */
 .footer {
-  width: 100%;
-  padding: 2.5rem 2rem 2rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background-color: #000; /* Distinct footer background */
+  margin-top: auto;
+  padding: 20px 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: gray;
+  border-top: 1px solid #444;
+  background-color: #111;
 }
 
 .footer-links {
   display: flex;
-  gap: 2rem;
-  font-size: 1rem;
+  gap: 40px;
+  font-size: 0.9rem;
   color: #888;
-  flex-wrap: wrap;
   justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
 }
 
 .footer-links a {
@@ -189,4 +209,11 @@ body {
 
 .footer-links a:hover {
   color: #fff;
+}
+
+.footer-links a[href*="website"]::after {
+  content: '@codeclash';
+  color: #ff9;
+  font-weight: bold;
+  margin-left: 5px;
 }
