@@ -1,0 +1,245 @@
+body, html, #root {
+  margin: 0;
+  height: 100%;
+  font-family: monospace;
+  color: #fff;
+  background: #0A1E26;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #0A1E26;
+  border-bottom: 1px solid #444;
+  padding: 10px 20px;
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  background: #007acc;
+  padding: 5px 10px;
+  border-radius: 3px;
+}
+
+.header-icons button {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 20px;
+  margin-left: 15px;
+  cursor: pointer;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+}
+
+.editor {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #444;
+}
+
+.editor-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #222;
+  padding: 10px 20px;
+  border-bottom: 1px solid #444;
+}
+
+.add-file-btn {
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  padding: 5px 15px;
+  border-radius: 4px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-right: 10px;
+}
+
+.submit-btn {
+  background: #4ade80;
+  color: #000;
+  border: none;
+  padding: 5px 15px;
+  border-radius: 4px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.editor-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+.file-list {
+  width: 160px;
+  border-right: 1px solid #444;
+  background: #111;
+  padding: 10px;
+}
+
+.file-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.file-item span {
+  flex: 1;
+}
+
+.file-item.active {
+  font-weight: bold;
+  color: #90cdf4;
+}
+
+.remove-file-btn {
+  background: transparent;
+  border: none;
+  color: #f87171;
+  font-weight: bold;
+  cursor: pointer;
+  margin-left: 8px;
+  transition: color 0.2s ease;
+}
+
+.remove-file-btn:hover {
+  color: #ef4444;
+}
+
+.editor-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tabs {
+  display: flex;
+  background: #111;
+  border-bottom: 1px solid #444;
+}
+
+.tab {
+  padding: 10px 15px;
+  cursor: pointer;
+}
+
+.tab.active {
+  border-bottom: 2px solid #90cdf4;
+  font-weight: bold;
+}
+
+.code-area {
+  flex: 1;
+  background: #111;
+  color: #fff;
+  border: none;
+  outline: none;
+  padding: 20px;
+  resize: none;
+}
+
+.preview {
+  flex: 1;
+  background: #f0f0f0;
+  color: #000;
+  padding: 0; /* Removed padding to eliminate space */
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  background: #eaeaea;
+  border-bottom: 1px solid #ccc;
+}
+
+.expand-btn {
+  background: #90cdf4;
+  color: #000;
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+  font-weight: bold;
+  border-radius: 3px;
+}
+
+.preview iframe {
+  flex: 1;
+  width: 100%;
+  border: none; /* Removed border to avoid space */
+  background: #fff;
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+}
+
+.full-preview-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.close-preview-btn {
+  background: #111;
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+  text-align: right;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  padding: 10px;
+  border-top: 1px solid #444;
+  background: #111;
+  font-size: 12px;
+}
+
+.footer a {
+  color: #90cdf4;
+  text-decoration: none;
+}
+
+.footer span {
+  color: #aaa;
+}

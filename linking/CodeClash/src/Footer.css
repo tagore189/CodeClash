@@ -1,0 +1,36 @@
+footer {
+  margin-top: auto;
+  padding: 20px 0;
+  font-size: 0.8rem;
+  text-align: center;
+  color: gray;
+  border-top: 1px solid #444;
+  background-color: #111;
+}
+
+.footer-links {
+  display: flex;
+  gap: 40px;
+  font-size: 0.9rem;
+  color: #888;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.footer-links a {
+  color: #888;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.footer-links a:hover {
+  color: #fff;
+}
+
+.footer-links a[href*="website"]::after {
+  content: '@codeclash';
+  color: #ff9;
+  font-weight: bold;
+  margin-left: 5px;
+}

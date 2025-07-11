@@ -1,0 +1,164 @@
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+  background-color: #1a1a1a;
+  color: white;
+  text-align: center;
+}
+
+/* Auth form container */
+.auth-container {
+  margin: 40px auto;
+  padding: 30px;
+  background-color: #000;
+  border-radius: 20px;
+  width: 350px;
+  box-shadow: 0 0 10px #000;
+}
+
+/* Inputs */
+.auth-container input {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin: 12px 0;
+  border: none;
+  border-radius: 10px;
+  background-color: #dbe7b4;
+  font-size: 16px;
+}
+
+/* Buttons */
+.auth-container button {
+  background-color: #607d8b;
+  color: white;
+  font-size: 16px;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  width: 100%;
+  margin-top: 10px;
+  cursor: pointer;
+}
+
+/* Social buttons */
+.auth-container .social-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.auth-container .social-buttons button {
+  flex: 1;
+  margin: 5px;
+  background: white;
+  color: black;
+  padding: 8px;
+  border-radius: 10px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ccc;
+}
+
+/* Divider */
+.auth-container .divider {
+  margin: 15px 0;
+  border-bottom: 1px solid #666;
+  position: relative;
+}
+
+.auth-container .divider span {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: #000;
+  padding: 0 10px;
+}
+
+/* Link */
+.auth-container .link {
+  color: #80d4ff;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+/* Password field styling */
+.password-field {
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.password-field input {
+  flex: 1;
+  margin-right: 8px;
+}
+
+.show-pass-btn {
+  background-color: #444;
+  color: white;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #777;
+  margin-left: 8px;
+  cursor: pointer;
+}
+
+.show-pass-btn:hover {
+  background-color: #666;
+}
+
+/* PAGE WRAPPER for layout (keep footer stuck to bottom) */
+.page-wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #0c1e27;
+}
+
+.page-content {
+  flex: 1;
+}
+
+/* FINAL Footer (do not duplicate this elsewhere) */
+footer {
+  margin-top: auto;
+  padding: 20px 0 40px;
+  font-size: 0.8rem;
+  text-align: center;
+  color: gray;
+  border-top: 1px solid #444;
+  background-color: #111;
+}
+
+.footer-links {
+  display: flex;
+  gap: 40px;
+  font-size: 0.9rem;
+  color: #888;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.footer-links a {
+  color: #888;
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.footer-links a:hover {
+  color: #fff;
+}
+
+.footer-links a[href*="website"]::after {
+  content: '@codeclash';
+  color: #ff9;
+  font-weight: bold;
+  margin-left: 5px;
+}
