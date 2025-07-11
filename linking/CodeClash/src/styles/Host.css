@@ -12,12 +12,14 @@ body {
   font-family: 'Inter', sans-serif;
   line-height: 1.6;
   overflow-x: hidden;
-   margin: 0;
+  margin: 0;
   padding: 0;
+  text-align: left;
 }
 
-h1, h2, h3, h4, p, span, button {
+h1, h2, h3, h4, p, span, button, label {
   font-family: 'Inter', sans-serif;
+  text-align: left;
 }
 
 .sub-heading {
@@ -31,12 +33,14 @@ h1, h2, h3, h4, p, span, button {
   color: #ce99b7;
   font-size: 1.5rem;
   margin-top: 0.5rem;
+  text-align: left;
 }
 
 .section-subheading {
   color: #b37297;
   margin-top: 3rem;
   font-size: 1.5rem;
+  text-align: left;
 }
 
 .container,
@@ -47,8 +51,8 @@ h1, h2, h3, h4, p, span, button {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  text-align: left;
 }
-
 
 .host-dashboard {
   min-height: 100vh;
@@ -63,13 +67,14 @@ select {
   border: 1px solid #32465e;
   border-radius: 8px;
   padding: 0.65rem 1rem;
-  font-size:1 rem;
+  font-size: 1rem;
   width: 100%;
   max-width: 460px;
-    font-family: 'Inter', sans-serif;
-
+  font-family: 'Inter', sans-serif;
+  text-align: left;
 }
-.time{
+
+.time {
   max-width: 110px;
 }
 
@@ -83,8 +88,8 @@ textarea {
   flex-direction: column;
   gap: 0.8rem;
   margin: 1.5rem 0;
+  text-align: left;
 }
-
 
 .start-btn, .btn-primary {
   background-color: #beaf91;
@@ -96,8 +101,9 @@ textarea {
   font-size: 1.15rem;
   cursor: pointer;
   width: fit-content;
-   align-self:flex-end; 
+  align-self: flex-end;
   transition: background-color 0.3s, transform 0.2s;
+  text-align: center;
 }
 
 .start-btn:hover, .btn-primary:hover {
@@ -128,6 +134,7 @@ textarea {
   margin: 24px 0;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
   transition: transform 0.3s ease, box-shadow 0.3s;
+  text-align: left;
 }
 
 .card:hover, .challenge-item:hover {
@@ -161,22 +168,23 @@ textarea {
   font-size: 2rem;
   font-weight: 600;
   color: #e6ecf0;
+  text-align: left;
 }
 
-
+/* ===== Footer ===== */
 .footer {
   background-color: #111;
   color: #b8c5cc;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: center;
-  padding: 24px 0;
+  align-items: flex-start;
+  padding: 24px 32px;
   font-size: 1rem;
   border-top: 1px solid #1e2e36;
   gap: 6px;
-  text-align: center;
   animation: fadeInUp 1s ease-in;
+  text-align: left;
 }
 
 .footer span {
@@ -193,11 +201,12 @@ textarea {
 .footer-links {
   display: flex;
   gap: 16px;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   flex-wrap: wrap;
 }
 
+/* ===== Timer ===== */
 .timer-button {
   background-color: #b13238;
   color: #fff;
@@ -210,11 +219,13 @@ textarea {
   cursor: default;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
   transition: transform 0.2s ease-in-out;
+  text-align: center;
 }
 
 .timer-button:hover {
   transform: scale(1.03);
 }
+
 .timer-wrapper {
   display: flex;
   justify-content: center;
@@ -236,12 +247,12 @@ textarea {
   user-select: none;
   pointer-events: none;
   transition: transform 0.2s ease-in-out;
+  text-align: center;
 }
 
 .timer-pill:hover {
   transform: scale(1.03);
 }
-
 
 hr {
   border: none;
@@ -261,4 +272,29 @@ hr {
 
 .profile-icon:hover {
   transform: scale(1.05);
+}
+.challenge-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 24px;
+  margin-bottom: 20px;
+  background: #0e2733;
+  border-radius: 20px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.challenge-left {
+  flex: 1;
+  text-align: left;
+}
+
+.challenge-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 200px;
 }

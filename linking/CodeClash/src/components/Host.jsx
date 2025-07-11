@@ -11,7 +11,9 @@ const Timer = ({ endTime }) => {
     const h = Math.floor(diff / 3600000);
     const m = Math.floor((diff % 3600000) / 60000);
     const s = Math.floor((diff % 60000) / 1000);
-    return `${h.toString().padStart(2, "0")}h:${m.toString().padStart(2, "0")}m:${s.toString().padStart(2, "0")}s`;
+    return `${h.toString().padStart(2, "0")}h:${m
+      .toString()
+      .padStart(2, "0")}m:${s.toString().padStart(2, "0")}s`;
   }
 
   useEffect(() => {
@@ -45,15 +47,9 @@ const Host = () => {
     alert("✅ Competition has been created!");
   };
 
-  useEffect(() => {
-    const interval = setInterval(() => {}, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
   return (
     <>
       <Header />
-
       <div className="host-dashboard">
         <div className="dashboard-container">
           <h4 className="sub-heading">Host Dashboard</h4>
@@ -96,23 +92,24 @@ const Host = () => {
           <ul className="challenge-list">
             {challenges.map((c, index) => (
               <li key={index} className="challenge-item">
-                <div>
+                <div className="challenge-left">
                   <strong>{index + 1}. {c.title}</strong>
                   <p>{c.description}</p>
-                  <Timer endTime={c.end} />
                 </div>
-                <button
-                  className="monitor-btn"
-                  onClick={() => alert("🚧 Feature coming soon!")}
-                >
-                  Monitor user submissions
-                </button>
+                <div className="challenge-right">
+                  <Timer endTime={c.end} />
+                  <button
+                    className="monitor-btn"
+                    onClick={() => alert("🚧 Feature coming soon!")}
+                  >
+                    Monitor Submissions
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         </div>
       </div>
-
       <Footer />
     </>
   );
