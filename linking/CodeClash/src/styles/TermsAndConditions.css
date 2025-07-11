@@ -1,0 +1,38 @@
+.terms-page-container {
+  padding: 2rem;
+  text-align: left;
+  max-width: 800px;
+  margin: auto;
+  line-height: 1.6;
+  background-color: #1a1a1a;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.terms-heading {
+  text-align: center;
+  margin-bottom: 1rem;
+  font-size: 2rem;
+  text-decoration: underline;
+}
+
+.terms-last-updated {
+  font-size: 0.9rem;
+  color: #ccc;
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.terms-list {
+  margin-top: 1rem;
+  margin-left: 1.5rem;
+}
+
+.terms-list ul {
+  list-style-type: disc;
+  margin-left: 1.5rem;
+}
+
+.terms-list ol {
+  margin-left: 1rem;
+}

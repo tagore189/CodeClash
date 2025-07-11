@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom"; // ✅ added
 import "../styles/Compiler.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
-
 
 export default function Compiler() {
   const [activeTab, setActiveTab] = useState("index.html");
@@ -12,6 +12,8 @@ export default function Compiler() {
     "styles.css": "h1 { color: cyan; text-align: center; }",
   });
   const [fullPreview, setFullPreview] = useState(false);
+
+  const navigate = useNavigate(); // ✅ added
 
   const srcDoc = `
     <html>
@@ -37,6 +39,7 @@ export default function Compiler() {
   const handleSubmit = () => {
     console.log("Submitted code:", files);
     alert("✅ Code submitted!");
+    navigate("/leaderboard"); // ✅ redirects to leaderboard page
   };
 
   const handleAddFile = () => {

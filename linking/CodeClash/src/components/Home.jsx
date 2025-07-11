@@ -1,6 +1,6 @@
 // src/components/Home.jsx
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import "../styles/Home.css";
 
 const Home = () => {
@@ -65,9 +65,9 @@ const Home = () => {
       <footer className="footer">
         <div className="footer-top-border"></div>
         <div className="footer-links">
-          <a href="#">Contact Us</a>
-          <a href="#">About us</a>
-          <a href="#">Terms and conditions</a>
+          <Link to="/contact">Contact Us</Link>
+          <Link to="/about">About Us</Link>
+          <Link to="/terms">Terms and Conditions</Link>
         </div>
       </footer>
     </div>
