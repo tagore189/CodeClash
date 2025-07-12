@@ -110,6 +110,9 @@ body {
   text-align: left;
   max-width: 1200px;
   margin: 0 auto;
+
+  /* ✅ NEWLY ADDED SPACING BELOW THE STEPS */
+  margin-bottom: 4rem;
 }
 
 .step {
@@ -145,16 +148,18 @@ body {
   }
 }
 
-/* CTA Area */
 .cta-area {
   text-align: center;
   padding: 3rem 1.5rem;
   border-bottom: 1px solid #333;
+  margin-top: 3rem;  /* ✅ Add this line */
 }
+
 
 .cta-description {
   font-size: 1.25rem;
   margin-bottom: 2rem;
+  justify-content: center;
 }
 
 .hero-buttons {
