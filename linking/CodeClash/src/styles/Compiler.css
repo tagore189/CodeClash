@@ -51,6 +51,8 @@ body, html, #root {
 .main {
   display: flex;
   flex: 1;
+  background: #0A1E26;
+  overflow: hidden; /* ✅ Ensure no weird scroll/spacing */
 }
 
 .editor {
@@ -58,6 +60,7 @@ body, html, #root {
   display: flex;
   flex-direction: column;
   border-right: 1px solid #2c3e50;
+  background: #111; /* ✅ Ensure solid dark background */
 }
 
 .editor-top {
@@ -100,6 +103,7 @@ body, html, #root {
   display: flex;
   flex: 1;
   overflow: hidden;
+  background: #0A1E26; /* ✅ Fill any extra space */
 }
 
 .file-list {
@@ -145,6 +149,7 @@ body, html, #root {
   flex: 1;
   display: flex;
   flex-direction: column;
+  background: #111; /* ✅ Prevent light area bleed */
 }
 
 .tabs {
@@ -177,12 +182,15 @@ body, html, #root {
   font-size: 14px;
 }
 
+/* ✅ Fixed Preview Section Padding Issue */
 .preview {
   flex: 1;
   display: flex;
   flex-direction: column;
   background: #f5f5f5;
   color: #000;
+  margin: 0;      /* ✅ Remove space */
+  padding: 0;     /* ✅ Remove space */
 }
 
 .preview-header {
@@ -211,6 +219,7 @@ body, html, #root {
   background: #fff;
 }
 
+/* Full screen preview */
 .overlay {
   position: fixed;
   top: 0;
@@ -239,6 +248,7 @@ body, html, #root {
   text-align: right;
 }
 
+/* Footer */
 .footer {
   display: flex;
   justify-content: center;

@@ -4,7 +4,7 @@
   max-width: 800px;
   margin: auto;
   line-height: 1.6;
-  background-color: #1a1a1a;
+  background-color: #0A1E26;
   color: white;
   font-family: Arial, sans-serif;
 }
@@ -35,4 +35,12 @@
 
 .terms-list ol {
   margin-left: 1rem;
+}
+.email-link {
+  color: #80d4ff;
+  text-decoration: underline;
+}
+
+.email-link:hover {
+  color: #ffffff;
 }

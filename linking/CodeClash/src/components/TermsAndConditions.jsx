@@ -102,7 +102,15 @@ function TermsAndConditions() {
             <strong>Changes to Terms:</strong>
             <ul>
               <li>We may revise these Terms anytime. Continued use implies acceptance.</li>
-              <li>For questions: 📩 codeclash@gmail.com</li>
+             <li>
+  For questions: 📩 
+  <a 
+    href="mailto:codeclash@gmail.com?subject=Query%20Regarding%20CodeClash%20Terms&body=Hi%20CodeClash%20Team%2C%0A%0AI%20have%20a%20question%20regarding%20the%20terms%20and%20conditions.%0A%0AThanks!"
+    className="email-link"
+  >
+    codeclash@gmail.com
+  </a>
+</li>
             </ul>
           </li>
         </ol>

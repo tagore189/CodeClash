@@ -7,7 +7,7 @@ const Home = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="app">
+    <div className="home-page">
       <header className="header">
         <div className="logo-side-by-side">
           <img src="/logo.jpg" alt="Logo" className="compiler-logo" />
@@ -63,7 +63,6 @@ const Home = () => {
       </section>
 
       <footer className="footer">
-        <div className="footer-top-border"></div>
         <div className="footer-links">
           <Link to="/contact">Contact Us</Link>
           <Link to="/about">About Us</Link>
