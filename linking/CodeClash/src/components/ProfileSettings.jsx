@@ -1,8 +1,9 @@
+// src/components/ProfilePage.jsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "../styles/ProfileSettings.css";  // Assuming this CSS file already exists
-import Header from "../Shared/Header";   // ✅ Replaced Header2
-import Footer from "../Shared/Footer";   // ✅ Added Footer
+import "../styles/ProfileSettings.css";
+import Header from "../Shared/Header";
+import Footer from "../Shared/Footer";
 
 const MAX_BIO_LENGTH = 2000;
 
@@ -49,7 +50,10 @@ export default function ProfilePage() {
         <div className="profile-content">
 
           <div className="profile-picture">
-            <div className="avatar">👤</div>
+            <div className="avatar">
+              👤
+              <span className="avatar-text">Upload</span>
+            </div>
             <div className="bio-length">
               <progress value={formData.bio.length} max={MAX_BIO_LENGTH}></progress>
               <span>{formData.bio.length}/{MAX_BIO_LENGTH}</span>
@@ -57,7 +61,9 @@ export default function ProfilePage() {
           </div>
 
           <form className="profile-form" onSubmit={handleSubmit}>
-            <label>Username:</label>
+            <h4 className="form-section-title">Account Information</h4>
+
+            <label>Username</label>
             <input
               type="text"
               name="username"
@@ -66,7 +72,7 @@ export default function ProfilePage() {
               placeholder="Enter username"
             />
 
-            <label>Bio:</label>
+            <label>Bio</label>
             <input
               type="text"
               name="bio"
@@ -75,7 +81,7 @@ export default function ProfilePage() {
               placeholder="Enter bio"
             />
 
-            <label>Email Address:</label>
+            <label>Email Address</label>
             <input
               type="email"
               name="email"
@@ -84,7 +90,7 @@ export default function ProfilePage() {
               placeholder="Enter email"
             />
 
-            <label>Password:</label>
+            <label>Password</label>
             <input
               type="password"
               name="password"
@@ -93,16 +99,18 @@ export default function ProfilePage() {
               placeholder="Enter password"
             />
 
-            <label>Private Account:</label>
-            <label className="switch">
-              <input
-                type="checkbox"
-                name="privateAccount"
-                checked={formData.privateAccount}
-                onChange={handleChange}
-              />
-              <span className="slider round"></span>
-            </label>
+            <div className="switch-wrapper">
+              <label>Private Account</label>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  name="privateAccount"
+                  checked={formData.privateAccount}
+                  onChange={handleChange}
+                />
+                <span className="slider round"></span>
+              </label>
+            </div>
 
             <button type="submit" className="save-btn">Save Changes</button>
           </form>
