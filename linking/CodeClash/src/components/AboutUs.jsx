@@ -41,9 +41,9 @@ const AboutUs = () => {
           time constraints, guided by imaginative prompts and evolving themes.
         </p>
 
-        <h2 id="about-what-is">What is Storyboard Race?</h2>
+        <h2 id="about-what-is">What is CodeClash?</h2>
         <p>
-          Storyboard Race is an innovative, browser-based competition where developers take part in live coding events.
+          CodeClash is an innovative, browser-based competition where developers take part in live coding events.
           Participants are given a theme, a time limit, and a creative constraint. They’re then challenged to create beautiful, responsive web pages that
           reflect the prompt — all using only HTML, CSS, and JavaScript. As the race unfolds, participants not only showcase their skills but also learn from
           one another by voting and adapting previous winners' code in future rounds.

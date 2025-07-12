@@ -1,36 +1,75 @@
-footer {
-  margin-top: auto;
-  padding: 20px 0;
-  font-size: 0.8rem;
-  text-align: center;
-  color: gray;
-  border-top: 1px solid #444;
+.footer-cc {
   background-color: #111;
+  color: #ccc;
+  padding: 40px 40px;
+  border-top: 1px solid #333;
+  font-family: 'Inter', sans-serif;
 }
 
-.footer-links {
+.footer-cc-grid {
   display: flex;
-  gap: 40px;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 80px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.footer-cc-box {
+  flex: 1;
+  min-width: 220px;
+  text-align: left;
+}
+
+.footer-cc-brand {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.footer-cc-title {
+  color: #8cdacf;
+  font-size: 1.5rem;
+  font-family: 'Anta', sans-serif;
+  margin-bottom: 10px;
+}
+
+.footer-cc-subtitle {
+  color: #8cdacf;
+  font-size: 1rem;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.footer-cc-box p,
+.footer-cc-box a {
   font-size: 0.9rem;
-  color: #888;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
-.footer-links a {
-  color: #888;
+  color: #ccc;
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: color 0.2s ease;
+  line-height: 1.5;
 }
 
-.footer-links a:hover {
+.footer-cc-box a:hover {
   color: #fff;
 }
 
-.footer-links a[href*="website"]::after {
-  content: '@codeclash';
-  color: #ff9;
-  font-weight: bold;
-  margin-left: 5px;
+.footer-cc-box p {
+  margin: 2px 0;
+}
+
+/* Responsive layout */
+@media (max-width: 768px) {
+  .footer-cc-grid {
+    flex-direction: column;
+    gap: 30px;
+    padding: 0 10px;
+  }
+
+  .footer-cc-box {
+    min-width: unset;
+  }
+}
+.footer-cc-box a {
+  display: block;        /* 👈 This makes each link its own line */
+  margin-bottom: 4px;    /* 👈 Adds space between them */
 }

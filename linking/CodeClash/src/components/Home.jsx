@@ -9,9 +9,17 @@ const Home = () => {
   return (
     <div className="home-page">
       <header className="header">
-        <div className="logo-side-by-side">
+        <div className="logo-side-by-side" onClick={() => navigate("/")}>
           <img src="/logo.jpg" alt="Logo" className="compiler-logo" />
           <span className="logo-text">CODECLASH</span>
+        </div>
+
+        <div className="home-nav-group">
+          <span onClick={() => navigate("/")} className="nav-link">Home</span>
+          <span onClick={() => navigate("/contact")} className="nav-link">Contact</span>
+          <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
+          <button onClick={() => navigate("/login")} className="home-header-btn">Login</button>
+          <button onClick={() => navigate("/signup")} className="home-header-btn">Signup</button>
         </div>
       </header>
 
@@ -62,13 +70,32 @@ const Home = () => {
         </div>
       </section>
 
-      <footer className="footer">
-        <div className="footer-links">
-          <Link to="/contact">Contact Us</Link>
-          <Link to="/about">About Us</Link>
-          <Link to="/terms">Terms and Conditions</Link>
-        </div>
-      </footer>
+ <footer className="home-footer">
+  <div className="home-footer-content">
+    <div className="home-footer-section">
+      <h3 className="home-footer-title">CodeClash</h3>
+      <p className="home-footer-text">
+        A creative coding arena where developers race with imagination and code to build inspiring, interactive experiences.
+      </p>
+    </div>
+
+    <div className="home-footer-section">
+      <h4 className="home-footer-subtitle">Quick Links</h4>
+      <Link to="/about">About Us</Link>
+      <Link to="/contact">Contact Us</Link>
+      <Link to="/terms">Terms & Conditions</Link>
+      <Link to="/leaderboard">Leaderboard</Link>
+    </div>
+
+    <div className="home-footer-section">
+      <h4 className="home-footer-subtitle">Contact Info</h4>
+      <p className="home-footer-text">📧 support@codeclash.dev</p>
+      <p className="home-footer-text">📞 +91 98765 43210</p>
+      <p className="home-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
+    </div>
+  </div>
+</footer>
+
     </div>
   );
 };

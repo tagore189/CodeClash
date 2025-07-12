@@ -1,29 +1,53 @@
-// src/components/Shared/Header.jsx
+// src/Shared/Header.jsx
 import React from "react";
-import { useNavigate } from "react-router-dom";
-import logo from "/logo.jpg";
+import { useNavigate, useLocation } from "react-router-dom";
 import "../Header.css";
-import profileIcon from "../assets/i.png";
+import profileImg from "../assets/i.png"; // Replace with your profile image
 
-export default function Header() {
+const Header = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const hideForPaths = ["/", "/login", "/signup"];
+  const showAuthControls = !hideForPaths.includes(location.pathname);
+
+  const handleLogout = () => {
+    localStorage.removeItem("loggedIn");
+    localStorage.removeItem("userType");
+    navigate("/login");
+  };
 
   return (
     <header className="header">
-      <div className="logo-section" onClick={() => navigate("/prompt")} style={{ cursor: "pointer" }}>
-        <img src={logo} alt="Logo" className="logo" />
-        <h1 className="logo-text">CODECLASH</h1>
+      <div className="logo-section" onClick={() => navigate("/")}>
+        <img src="/logo.jpg" alt="Logo" className="logo" />
+        <span className="logo-text">CODECLASH</span>
       </div>
-      
-      <div className="header-icons">
-        <img
-          src={profileIcon}
-          alt="Profile"
-          className="profile-icon"
-          onClick={() => navigate("/profile-settings")}
-          style={{ cursor: "pointer" }}
-        />
+
+      <div className="header-right-group">
+        <div className="nav-links">
+          <span onClick={() => navigate("/")}>Home</span>
+          <span onClick={() => navigate("/about")}>About</span>
+          <span onClick={() => navigate("/leaderboard")}>Leaderboard</span>
+        </div>
+
+        {showAuthControls && (
+          <>
+            <img
+              src={profileImg}
+              alt="Profile"
+              className="profile-icon"
+              onClick={() => navigate("/profile")}
+              style={{ cursor: "pointer" }}
+            />
+            <button className="logout-btn" onClick={handleLogout}>
+              Logout
+            </button>
+          </>
+        )}
       </div>
     </header>
   );
-}
+};
+
+export default Header;

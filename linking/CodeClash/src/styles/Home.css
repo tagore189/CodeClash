@@ -4,7 +4,7 @@
 }
 
 .home-page body {
-  font-family: 'Inter', sans-serif;
+
   background-color: #0A1E26;
   color: #e0e0e0;
   font-size: 1.125rem;
@@ -181,3 +181,118 @@
 .home-page .footer-links a:hover {
   color: #fff;
 }
+.home-nav-buttons {
+  margin-left: auto;
+  display: flex;
+  gap: 1rem;
+}
+
+.home-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-left: auto;
+}
+
+.nav-link {
+
+  font-weight: 700;
+  font-size: 1rem;
+  color: #f1f1f1;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.3s ease;
+}
+
+.nav-link:hover {
+  color: #e18dbf;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 0;
+  height: 2px;
+  background-color: #e18dbf;
+  transition: width 0.3s ease;
+}
+
+.nav-link:hover::after {
+  width: 100%;
+}
+
+.home-header-btn {
+background-color: #8dd4e1;
+border: 1px solid #8dd4e1;
+color: #0a1e26;
+  padding: 8px 20px;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.home-header-btn:hover {
+  background-color: #a7d6df;
+  color: #0A1E26;
+}
+.home-footer {
+  background-color: #111;
+  color: #ccc;
+  padding: 50px 20px 30px;
+  font-family: 'Inter', sans-serif;
+  border-top: 1px solid #333;
+}
+
+.home-footer-content {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 40px;
+  max-width: 1200px;
+  margin: 0 auto 20px;
+  text-align: left;
+}
+
+.home-footer-section {
+  flex: 1;
+  min-width: 240px;
+}
+
+.home-footer-title {
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: #8cdacf;
+  font-family: 'Anta', sans-serif;
+  margin-bottom: 10px;
+}
+
+.home-footer-subtitle {
+  font-size: 1.1rem;
+  color: #8cdacf;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.home-footer-text,
+.home-footer-section a {
+  font-size: 0.95rem;
+  color: #ccc;
+  margin-bottom: 8px;
+  display: block;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.home-footer-section a:hover {
+  color: #fff;
+}
+
+.home-footer-copy {
+  font-size: 0.95rem;
+  color: #fff;
+  margin-top: 10px;
+}
+
