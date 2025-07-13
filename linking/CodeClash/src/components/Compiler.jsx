@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom"; // ✅ added
-import "../styles/Compiler.css";
+import { useNavigate } from "react-router-dom";
+import "../styles/compiler.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
 
@@ -13,7 +13,7 @@ export default function Compiler() {
   });
   const [fullPreview, setFullPreview] = useState(false);
 
-  const navigate = useNavigate(); // ✅ added
+  const navigate = useNavigate();
 
   const srcDoc = `
     <html>
@@ -39,7 +39,7 @@ export default function Compiler() {
   const handleSubmit = () => {
     console.log("Submitted code:", files);
     alert("✅ Code submitted!");
-    navigate("/leaderboard"); // ✅ redirects to leaderboard page
+    navigate("/leaderboard");
   };
 
   const handleAddFile = () => {
@@ -77,14 +77,13 @@ export default function Compiler() {
   };
 
   return (
-    <div className={`app ${fullPreview ? "full-preview" : ""}`}>
+    <div className={`compiler-app ${fullPreview ? "full-preview" : ""}`}>
       {!fullPreview && (
         <>
           <Header />
 
-          <main className="main">
-            {/* Editor */}
-            <div className="editor">
+          <main className="compiler-main">
+            <div className="compiler-editor">
               <div className="editor-top">
                 <button className="add-file-btn" onClick={handleAddFile}>
                   ➕ Add File
@@ -135,8 +134,7 @@ export default function Compiler() {
               </div>
             </div>
 
-            {/* Preview */}
-            <div className="preview">
+            <div className="compiler-preview">
               <div className="preview-header">
                 <h2>Preview</h2>
                 <button className="expand-btn" onClick={() => setFullPreview(true)}>

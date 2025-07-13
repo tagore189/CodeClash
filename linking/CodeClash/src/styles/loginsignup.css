@@ -1,26 +1,19 @@
-body {
-  margin: 0;
-  padding: 0;
-  font-family: Arial, sans-serif;
-  background-color: #1a1a1a;
-  color: white;
-  text-align: center;
-}
+/* loginSignupScoped.css */
 
-/* PAGE WRAPPER for layout (keep footer stuck to bottom) */
-.page-wrapper {
+/* WRAPPER */
+.login-wrapper,
+.signup-wrapper {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background-color: #0c1e27;
+  color: white;
+  font-family: Arial, sans-serif;
 }
 
-.page-content {
-  flex: 1;
-}
-
-/* HEADER (custom header used in login/signup) */
-.header {
+/* HEADER */
+.login-header,
+.signup-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -29,14 +22,14 @@ body {
   border-bottom: 1px solid #444;
 }
 
-.logo-side-by-side {
+.logo-group {
   display: flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
 }
 
-.compiler-logo {
+.logo-img {
   height: 40px;
   width: auto;
 }
@@ -48,7 +41,7 @@ body {
   font-family: 'Anta', sans-serif;
 }
 
-.home-nav-group {
+.nav-group {
   display: flex;
   gap: 1rem;
   align-items: center;
@@ -82,7 +75,7 @@ body {
   width: 100%;
 }
 
-.home-header-btn {
+.nav-btn {
   background-color: #8dd4e1;
   border: 1px solid #8dd4e1;
   color: #0a1e26;
@@ -93,13 +86,13 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.home-header-btn:hover {
+.nav-btn:hover {
   background-color: #a7d6df;
   color: #0A1E26;
 }
 
-/* Auth form container */
-.auth-container {
+/* AUTH FORM */
+.auth-box {
   margin: 40px auto;
   padding: 30px;
   background-color: #000;
@@ -108,8 +101,7 @@ body {
   box-shadow: 0 0 10px #000;
 }
 
-/* Inputs */
-.auth-container input {
+.auth-box input {
   display: block;
   width: 100%;
   padding: 10px;
@@ -121,8 +113,7 @@ body {
   color: white;
 }
 
-/* Buttons */
-.auth-container button {
+.auth-box button {
   background-color: #607d8b;
   color: white;
   font-size: 16px;
@@ -135,18 +126,17 @@ body {
   transition: background-color 0.2s;
 }
 
-.auth-container button:hover {
+.auth-box button:hover {
   background-color: #789ca9;
 }
 
-/* Social buttons */
-.auth-container .social-buttons {
+.auth-box .social-buttons {
   display: flex;
   justify-content: space-between;
   margin-bottom: 10px;
 }
 
-.auth-container .social-buttons button {
+.auth-box .social-buttons button {
   flex: 1;
   margin: 5px;
   background: white;
@@ -160,18 +150,17 @@ body {
   border: 1px solid #ccc;
 }
 
-.auth-container .social-buttons img {
+.auth-box .social-buttons img {
   margin-right: 8px;
 }
 
-/* Divider */
-.auth-container .divider {
+.auth-box .divider {
   margin: 15px 0;
   border-bottom: 1px solid #666;
   position: relative;
 }
 
-.auth-container .divider span {
+.auth-box .divider span {
   position: absolute;
   top: -10px;
   left: 50%;
@@ -182,66 +171,19 @@ body {
   font-size: 0.85rem;
 }
 
-/* Link */
-.auth-container .link {
+.auth-box .link {
   color: #80d4ff;
   text-decoration: none;
   font-weight: bold;
   cursor: pointer;
 }
 
-.auth-container .link:hover {
+.auth-box .link:hover {
   text-decoration: underline;
 }
 
-/* Password field styling */
-.password-field {
-  display: flex;
-  align-items: center;
-  margin-top: 10px;
-}
-
-.password-field input {
-  flex: 1;
-  margin-right: 8px;
-}
-
-.show-pass-btn {
-  background-color: #444;
-  color: white;
-  font-size: 12px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  border: 1px solid #777;
-  margin-left: 8px;
-  cursor: pointer;
-}
-
-.show-pass-btn:hover {
-  background-color: #666;
-}
-
-/* Password Strength Indicator */
-.strength {
-  font-size: 14px;
-  margin-top: 5px;
-  text-align: left;
-}
-
-.strength.weak {
-  color: #ff4d4d;
-}
-
-.strength.medium {
-  color: #ffc107;
-}
-
-.strength.strong {
-  color: #4caf50;
-}
-
-/* FINAL Footer */
-.home-footer {
+/* FOOTER */
+.shared-footer {
   margin-top: auto;
   padding: 30px 0 40px;
   font-size: 0.8rem;
@@ -251,7 +193,7 @@ body {
   background-color: #111;
 }
 
-.home-footer-content {
+.shared-footer-content {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-around;
@@ -261,31 +203,31 @@ body {
   text-align: left;
 }
 
-.home-footer-section {
+.shared-footer-section {
   flex: 1;
   min-width: 250px;
   margin: 10px 20px;
 }
 
-.home-footer-title {
+.shared-footer-title {
   font-size: 1.5rem;
   color: #8cdacf;
   margin-bottom: 10px;
 }
 
-.home-footer-subtitle {
-  color: 8cdacf;
+.shared-footer-subtitle {
+  color: #8cdacf;
   font-size: 1.1rem;
   margin-bottom: 8px;
 }
 
-.home-footer-text {
+.shared-footer-text {
   color: #aaa;
   font-size: 0.9rem;
   margin: 4px 0;
 }
 
-.home-footer-section a {
+.shared-footer-section a {
   display: block;
   color: #888;
   margin: 5px 0;
@@ -293,11 +235,11 @@ body {
   transition: color 0.2s;
 }
 
-.home-footer-section a:hover {
+.shared-footer-section a:hover {
   color: #fff;
 }
 
-.home-footer-copy {
+.shared-footer-copy {
   font-size: 0.75rem;
   margin-top: 20px;
   color: #888;

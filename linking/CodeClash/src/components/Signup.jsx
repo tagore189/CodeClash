@@ -31,100 +31,107 @@ export default function Signup() {
   };
 
   return (
-    <div className="page-wrapper">
-      {/* Custom Header */}
-      <header className="header">
-        <div className="logo-side-by-side" onClick={() => navigate("/")}>
-          <img src="/logo.jpg" alt="Logo" className="compiler-logo" />
+    <div className="signup-wrapper">
+      {/* Header */}
+      <header className="signup-header">
+        <div className="logo-group" onClick={() => navigate("/")}>
+          <img src="/logo.jpg" alt="Logo" className="logo-img" />
           <span className="logo-text">CODECLASH</span>
         </div>
-        <div className="home-nav-group">
+        <div className="nav-group">
           <span onClick={() => navigate("/")} className="nav-link">Home</span>
           <span onClick={() => navigate("/about")} className="nav-link">About</span>
           <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
-          <button onClick={() => navigate("/login")} className="home-header-btn">Login</button>
+          <button onClick={() => navigate("/login")} className="nav-btn">Login</button>
         </div>
       </header>
 
-      <div className="page-content">
-        <div className="auth-container">
-          <div className="social-buttons">
-            <button onClick={() => alert("Google Signup coming soon!")}>
-              <img src="/google.webp" height="20" alt="Google" /> Google
-            </button>
-            <button onClick={() => alert("GitHub Signup coming soon!")}>
-              <img src="/github.png" height="20" alt="GitHub" /> GitHub
-            </button>
-          </div>
-
-          <div className="divider"><span>OR</span></div>
-
-          <input
-            type="email"
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={!validEmail(email) && email ? "input-error" : ""}
-          />
-
-          <input
-            type={showPassword ? "text" : "password"}
-            placeholder="Password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setPasswordStrength(checkPasswordStrength(e.target.value));
-            }}
-          />
-
-          {password && (
-            <p className={`strength ${passwordStrength.toLowerCase()}`}>
-              Password Strength: {passwordStrength}
-            </p>
-          )}
-
-          <button onClick={() => setShowPassword(!showPassword)}>
-            {showPassword ? "Hide Password" : "Show Password"}
+      {/* Form */}
+      <div className="auth-box">
+        <div className="social-buttons">
+          <button onClick={() => alert("Google Signup coming soon!")}>
+            <img src="/google.webp" height="20" alt="Google" /> Google
           </button>
-
-          <button
-            onClick={handleSignup}
-            disabled={!validEmail(email) || password.length < 8}
-          >
-            Sign up for free
+          <button onClick={() => alert("GitHub Signup coming soon!")}>
+            <img src="/github.png" height="20" alt="GitHub" /> GitHub
           </button>
-
-          <p style={{ fontSize: "12px", color: "#aaa" }}>
-            By signing up, I agree to the terms and conditions.
-          </p>
-          <p>
-            Already have an account?{" "}
-            <span className="link" onClick={() => navigate("/login")}>Log in</span>
-          </p>
         </div>
+
+        <div className="divider"><span>OR</span></div>
+
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className={!validEmail(email) && email ? "input-error" : ""}
+        />
+
+        <input
+          type={showPassword ? "text" : "password"}
+          placeholder="Password"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setPasswordStrength(checkPasswordStrength(e.target.value));
+          }}
+        />
+
+        {password && (
+          <p style={{
+            fontSize: "14px",
+            marginTop: "5px",
+            textAlign: "left",
+            color:
+              passwordStrength === "Weak" ? "#ff4d4d" :
+              passwordStrength === "Medium" ? "#ffc107" :
+              "#4caf50"
+          }}>
+            Password Strength: {passwordStrength}
+          </p>
+        )}
+
+        <button onClick={() => setShowPassword(!showPassword)}>
+          {showPassword ? "Hide Password" : "Show Password"}
+        </button>
+
+        <button
+          onClick={handleSignup}
+          disabled={!validEmail(email) || password.length < 8}
+        >
+          Sign up for free
+        </button>
+
+        <p style={{ fontSize: "12px", color: "#aaa" }}>
+          By signing up, I agree to the terms and conditions.
+        </p>
+        <p>
+          Already have an account?{" "}
+          <span className="link" onClick={() => navigate("/login")}>Log in</span>
+        </p>
       </div>
 
-      {/* Custom Footer */}
-      <footer className="home-footer">
-        <div className="home-footer-content">
-          <div className="home-footer-section">
-            <h3 className="home-footer-title">CodeClash</h3>
-            <p className="home-footer-text">
+      {/* Footer */}
+      <footer className="shared-footer">
+        <div className="shared-footer-content">
+          <div className="shared-footer-section">
+            <h3 className="shared-footer-title">CodeClash</h3>
+            <p className="shared-footer-text">
               A creative coding arena where developers race with imagination and code to build inspiring, interactive experiences.
             </p>
           </div>
-          <div className="home-footer-section">
-            <h4 className="home-footer-subtitle">Quick Links</h4>
+          <div className="shared-footer-section">
+            <h4 className="shared-footer-subtitle">Quick Links</h4>
             <Link to="/about">About Us</Link>
             <Link to="/contact">Contact Us</Link>
             <Link to="/terms">Terms & Conditions</Link>
             <Link to="/leaderboard">Leaderboard</Link>
           </div>
-          <div className="home-footer-section">
-            <h4 className="home-footer-subtitle">Contact Info</h4>
-            <p className="home-footer-text">📧 support@codeclash.dev</p>
-            <p className="home-footer-text">📞 +91 98765 43210</p>
-            <p className="home-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
+          <div className="shared-footer-section">
+            <h4 className="shared-footer-subtitle">Contact Info</h4>
+            <p className="shared-footer-text">📧 support@codeclash.dev</p>
+            <p className="shared-footer-text">📞 +91 98765 43210</p>
+            <p className="shared-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
           </div>
         </div>
       </footer>

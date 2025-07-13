@@ -6,7 +6,6 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [passwordStrength, setPasswordStrength] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -18,11 +17,6 @@ export default function Login() {
   }, [navigate]);
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  const checkPasswordStrength = (pwd) => {
-    if (pwd.length < 6) return "Weak";
-    if (pwd.match(/[A-Z]/) && pwd.match(/[0-9]/) && pwd.length >= 8) return "Strong";
-    return "Medium";
-  };
 
   const handleLogin = () => {
     if (!email || !password) {
@@ -43,22 +37,23 @@ export default function Login() {
   };
 
   return (
-    <div className="page-wrapper">
-      {/* Custom Header */}
-      <header className="header">
-        <div className="logo-side-by-side" onClick={() => navigate("/")}>
-          <img src="/logo.jpg" alt="Logo" className="compiler-logo" />
+    <div className="login-wrapper">
+      {/* Header */}
+      <header className="login-header">
+        <div className="logo-group" onClick={() => navigate("/")}>
+          <img src="/logo.jpg" alt="Logo" className="logo-img" />
           <span className="logo-text">CODECLASH</span>
         </div>
-        <div className="home-nav-group">
+        <div className="nav-group">
           <span onClick={() => navigate("/")} className="nav-link">Home</span>
           <span onClick={() => navigate("/about")} className="nav-link">About</span>
           <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
-          <button onClick={() => navigate("/signup")} className="home-header-btn">Signup</button>
+          <button onClick={() => navigate("/signup")} className="nav-btn">Signup</button>
         </div>
       </header>
 
-      <div className="auth-container">
+      {/* Form */}
+      <div className="auth-box">
         <div className="social-buttons">
           <button onClick={() => alert("Google Login coming soon!")}>
             <img src="/google.webp" height="20" alt="Google" /> Google
@@ -82,17 +77,8 @@ export default function Login() {
           type={showPassword ? "text" : "password"}
           placeholder="Password"
           value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            setPasswordStrength(checkPasswordStrength(e.target.value));
-          }}
+          onChange={(e) => setPassword(e.target.value)}
         />
-
-        {password && (
-          <p className={`strength ${passwordStrength.toLowerCase()}`}>
-            Password Strength: {passwordStrength}
-          </p>
-        )}
 
         <button onClick={() => setShowPassword(!showPassword)}>
           {showPassword ? "Hide Password" : "Show Password"}
@@ -112,33 +98,31 @@ export default function Login() {
         </p>
         <p>
           Need an account?{" "}
-          <span className="link" onClick={() => navigate("/signup")}>
-            Sign up
-          </span>
+          <span className="link" onClick={() => navigate("/signup")}>Sign up</span>
         </p>
       </div>
 
-      {/* Custom Footer */}
-      <footer className="home-footer">
-        <div className="home-footer-content">
-          <div className="home-footer-section">
-            <h3 className="home-footer-title">CodeClash</h3>
-            <p className="home-footer-text">
+      {/* Footer */}
+      <footer className="shared-footer">
+        <div className="shared-footer-content">
+          <div className="shared-footer-section">
+            <h3 className="shared-footer-title">CodeClash</h3>
+            <p className="shared-footer-text">
               A creative coding arena where developers race with imagination and code to build inspiring, interactive experiences.
             </p>
           </div>
-          <div className="home-footer-section">
-            <h4 className="home-footer-subtitle">Quick Links</h4>
+          <div className="shared-footer-section">
+            <h4 className="shared-footer-subtitle">Quick Links</h4>
             <Link to="/about">About Us</Link>
             <Link to="/contact">Contact Us</Link>
             <Link to="/terms">Terms & Conditions</Link>
             <Link to="/leaderboard">Leaderboard</Link>
           </div>
-          <div className="home-footer-section">
-            <h4 className="home-footer-subtitle">Contact Info</h4>
-            <p className="home-footer-text">📧 support@codeclash.dev</p>
-            <p className="home-footer-text">📞 +91 98765 43210</p>
-            <p className="home-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
+          <div className="shared-footer-section">
+            <h4 className="shared-footer-subtitle">Contact Info</h4>
+            <p className="shared-footer-text">📧 support@codeclash.dev</p>
+            <p className="shared-footer-text">📞 +91 98765 43210</p>
+            <p className="shared-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
           </div>
         </div>
       </footer>

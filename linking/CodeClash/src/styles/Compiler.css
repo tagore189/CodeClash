@@ -1,66 +1,25 @@
-body, html, #root {
-  margin: 0;
-  height: 100%;
+.compiler-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   font-family: 'Inter', monospace;
   color: #fff;
   background: #0A1E26;
 }
 
-.app {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: #0A1E26;
-  border-bottom: 1px solid #2c3e50;
-  padding: 15px 25px;
-}
-
-.logo-section {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.logo-icon {
-  background: #3498db;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-weight: bold;
-}
-
-.header-icons button {
-  background: none;
-  border: none;
-  color: #fff;
-  font-size: 20px;
-  margin-left: 20px;
-  cursor: pointer;
-  transition: color 0.3s;
-}
-
-.header-icons button:hover {
-  color: #90cdf4;
-}
-
-.main {
+.compiler-main {
   display: flex;
   flex: 1;
   background: #0A1E26;
-  overflow: hidden; /* ✅ Ensure no weird scroll/spacing */
+  overflow: hidden;
 }
 
-.editor {
+.compiler-editor {
   flex: 2;
   display: flex;
   flex-direction: column;
   border-right: 1px solid #2c3e50;
-  background: #111; /* ✅ Ensure solid dark background */
+  background: #111;
 }
 
 .editor-top {
@@ -72,7 +31,8 @@ body, html, #root {
   border-bottom: 1px solid #2c3e50;
 }
 
-.add-file-btn, .submit-btn {
+.add-file-btn,
+.submit-btn {
   border: none;
   padding: 8px 18px;
   border-radius: 6px;
@@ -103,7 +63,7 @@ body, html, #root {
   display: flex;
   flex: 1;
   overflow: hidden;
-  background: #0A1E26; /* ✅ Fill any extra space */
+  background: #0A1E26;
 }
 
 .file-list {
@@ -149,7 +109,7 @@ body, html, #root {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #111; /* ✅ Prevent light area bleed */
+  background: #111;
 }
 
 .tabs {
@@ -165,7 +125,8 @@ body, html, #root {
   transition: color 0.2s;
 }
 
-.tab:hover, .tab.active {
+.tab:hover,
+.tab.active {
   color: #90cdf4;
   border-bottom: 2px solid #90cdf4;
   font-weight: bold;
@@ -180,17 +141,17 @@ body, html, #root {
   padding: 20px;
   font-family: monospace;
   font-size: 14px;
+  resize: none;
 }
 
-/* ✅ Fixed Preview Section Padding Issue */
-.preview {
+.compiler-preview {
   flex: 1;
   display: flex;
   flex-direction: column;
   background: #f5f5f5;
   color: #000;
-  margin: 0;      /* ✅ Remove space */
-  padding: 0;     /* ✅ Remove space */
+  margin: 0;
+  padding: 0;
 }
 
 .preview-header {
@@ -212,7 +173,7 @@ body, html, #root {
   border-radius: 4px;
 }
 
-.preview iframe {
+.compiler-preview iframe {
   flex: 1;
   width: 100%;
   border: none;
@@ -246,26 +207,4 @@ body, html, #root {
   font-size: 16px;
   cursor: pointer;
   text-align: right;
-}
-
-/* Footer */
-.footer {
-  display: flex;
-  justify-content: center;
-  gap: 30px;
-  padding: 15px 0;
-  border-top: 1px solid #2c3e50;
-  background: #111;
-  font-size: 13px;
-  color: #aaa;
-}
-
-.footer a {
-  color: #888;
-  text-decoration: none;
-  transition: color 0.3s ease;
-}
-
-.footer a:hover {
-  color: #fff;
 }
