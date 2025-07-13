@@ -1,4 +1,3 @@
-// src/components/ProfilePage.jsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/ProfileSettings.css";
@@ -42,13 +41,12 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="codeclash-container">
+    <div className="profile-page">
       <Header />
 
       <main className="profile-settings">
         <h2>Profile Settings</h2>
         <div className="profile-content">
-
           <div className="profile-picture">
             <div className="avatar">
               👤

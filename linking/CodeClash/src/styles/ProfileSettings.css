@@ -1,12 +1,21 @@
-/* Base */
-body {
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+
+.profile-page {
+  font-family: 'Inter', sans-serif;
   background-color: #0A1E26;
   color: #f4f4f4;
-  font-family: 'Inter', sans-serif;
+  min-height: 100vh;
 }
 
-/* Profile Settings Container */
-.profile-settings {
+/* Main Container */
+.profile-page .codeclash-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Profile Settings Box */
+.profile-page .profile-settings {
   max-width: 1000px;
   margin: 40px auto;
   background: #11252F;
@@ -15,29 +24,29 @@ body {
   box-shadow: 0 0 30px rgba(0, 0, 0, 0.35);
 }
 
-.profile-settings h2 {
-  text-align: left;
+.profile-page .profile-settings h2 {
   font-size: 28px;
   margin-bottom: 30px;
   color: #ffffff;
+  text-align: left;
 }
 
-/* Content Area */
-.profile-content {
+/* Layout */
+.profile-page .profile-content {
   display: flex;
   flex-wrap: wrap;
   gap: 40px;
 }
 
 /* Avatar */
-.profile-picture {
+.profile-page .profile-picture {
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 200px;
 }
 
-.avatar {
+.profile-page .avatar {
   width: 120px;
   height: 120px;
   border-radius: 50%;
@@ -50,29 +59,29 @@ body {
   color: #222;
 }
 
-.avatar-text {
+.profile-page .avatar-text {
   font-size: 12px;
   color: #666;
   margin-top: 4px;
 }
 
-/* Bio Length */
-.bio-length {
+/* Bio Length Progress */
+.profile-page .bio-length {
   margin-top: 12px;
   text-align: center;
   color: #aaa;
   font-size: 14px;
 }
 
-.bio-length progress {
+.profile-page .bio-length progress {
   width: 100px;
   height: 6px;
   border-radius: 4px;
   overflow: hidden;
 }
 
-/* Form Styling */
-.profile-form {
+/* Form */
+.profile-page .profile-form {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -83,7 +92,7 @@ body {
   border: 1px solid #1f3a46;
 }
 
-.profile-form label {
+.profile-page .profile-form label {
   font-weight: 600;
   color: #ddd;
   text-align: left;
@@ -91,9 +100,9 @@ body {
   display: block;
 }
 
-input[type="text"],
-input[type="email"],
-input[type="password"] {
+.profile-page input[type="text"],
+.profile-page input[type="email"],
+.profile-page input[type="password"] {
   padding: 12px;
   border: 1px solid #333;
   border-radius: 6px;
@@ -104,33 +113,33 @@ input[type="password"] {
   width: 100%;
 }
 
-input:focus {
+.profile-page input:focus {
   border-color: #62d4f0;
   outline: none;
 }
 
 /* Switch */
-.switch-wrapper {
+.profile-page .switch-wrapper {
   display: flex;
   align-items: center;
   gap: 12px;
   margin-top: 10px;
 }
 
-.switch {
+.profile-page .switch {
   position: relative;
   display: inline-block;
   width: 50px;
   height: 24px;
 }
 
-.switch input {
+.profile-page .switch input {
   opacity: 0;
   width: 0;
   height: 0;
 }
 
-.slider {
+.profile-page .slider {
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
   background-color: #444;
@@ -138,7 +147,7 @@ input:focus {
   transition: 0.4s;
 }
 
-.slider::before {
+.profile-page .slider::before {
   position: absolute;
   content: "";
   height: 18px;
@@ -150,16 +159,16 @@ input:focus {
   transition: 0.4s;
 }
 
-input:checked + .slider {
+.profile-page input:checked + .slider {
   background-color: #4fc1e9;
 }
 
-input:checked + .slider::before {
+.profile-page input:checked + .slider::before {
   transform: translateX(26px);
 }
 
-/* Save Button */
-.save-btn {
+/* Button */
+.profile-page .save-btn {
   padding: 12px 24px;
   background-color: #b284d3;
   border: none;
@@ -172,6 +181,6 @@ input:checked + .slider::before {
   align-self: flex-start;
 }
 
-.save-btn:hover {
+.profile-page .save-btn:hover {
   background-color: #a06bc7;
 }

@@ -1,10 +1,9 @@
 import React from "react";
 import "../styles/Leaderboard.css";
-import profileIcon from "../assets/i.png"; // Ensure this path is correct
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
 
-// 🔸 Leaderboard Data
+// Sample leaderboard data
 const leaderboard = [
   { name: "user09213", points: 1024 },
   { name: "user09214", points: 965 },
@@ -13,7 +12,7 @@ const leaderboard = [
   { name: "user2675", points: 699 },
 ];
 
-// 🔸 Podium Component
+// Podium Component
 function Podium({ topThree }) {
   return (
     <div className="podium">
@@ -49,7 +48,7 @@ function Podium({ topThree }) {
   );
 }
 
-// 🔸 Leader List Component
+// Leader List Component
 function LeaderList({ users }) {
   return (
     <div className="list">
@@ -65,13 +64,13 @@ function LeaderList({ users }) {
   );
 }
 
-// 🔸 Main Leaderboard Component
+// Main Component
 export default function Leaderboard() {
   const topThree = leaderboard.slice(0, 3);
   const others = leaderboard.slice(3);
 
   return (
-    <div className="codeclash-container">
+    <div className="leaderboard-app">
       <Header />
       <h2 className="prompt-title">LEADER BOARD THIS WEEK!</h2>
       <Podium topThree={topThree} />

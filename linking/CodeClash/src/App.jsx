@@ -27,7 +27,7 @@ export default function App() {
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/about" element={<AboutPage />} />
-      <Route path="/profile-settings" element={<ProfilePage />} />
+      <Route path="/profile" element={<ProfilePage />} />
     </Routes>
   );
 }
