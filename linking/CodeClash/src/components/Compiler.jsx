@@ -49,7 +49,19 @@ export default function Compiler() {
       return;
     }
 
-    const newName = `${fileType}_file_${Date.now()}.${fileType}`;
+    let baseName = prompt("Enter file name (without extension):").trim();
+    if (!baseName) {
+      alert("❌ File name cannot be empty.");
+      return;
+    }
+
+    let fileName = `${baseName}.${fileType}`;
+    let counter = 1;
+    while (files[fileName]) {
+      fileName = `${baseName}_${counter}.${fileType}`;
+      counter++;
+    }
+
     const defaultContent =
       fileType === "html"
         ? "<!-- New HTML file -->"
@@ -57,8 +69,8 @@ export default function Compiler() {
         ? "/* New CSS file */"
         : "// New JS file";
 
-    setFiles({ ...files, [newName]: defaultContent });
-    setActiveTab(newName);
+    setFiles({ ...files, [fileName]: defaultContent });
+    setActiveTab(fileName);
   };
 
   const handleRemoveFile = (file) => {
