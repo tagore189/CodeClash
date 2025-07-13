@@ -3,7 +3,7 @@ body, html, #root {
   height: 100%;
   font-family: monospace;
   color: #fff;
-  background: #0A1E26;
+  background: #222;
 }
 
 .app {
@@ -16,7 +16,7 @@ body, html, #root {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #0A1E26;
+  background: #131315;
   border-bottom: 1px solid #444;
   padding: 10px 20px;
 }
