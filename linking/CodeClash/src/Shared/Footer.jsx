@@ -8,7 +8,7 @@ export default function Footer() {
       <div className="footer-cc-grid">
         <div className="footer-cc-box">
           <h2 className="footer-cc-title">CodeClash</h2>
-          <p>
+          <p className="footer-cc-text">
             A creative coding arena where developers race with imagination and code to build inspiring,
             interactive experiences.
           </p>
@@ -24,9 +24,9 @@ export default function Footer() {
 
         <div className="footer-cc-box">
           <h3 className="footer-cc-subtitle">Contact Info</h3>
-          <p>Email: support@codeclash.com</p>
-          <p>Phone: +91-98765-43210</p>
-          <p>© {new Date().getFullYear()} CodeClash</p>
+          <p className="footer-cc-text">Email: support@codeclash.com</p>
+          <p className="footer-cc-text">Phone: +91-98765-43210</p>
+          <p className="footer-cc-text">© {new Date().getFullYear()} CodeClash</p>
         </div>
       </div>
     </footer>

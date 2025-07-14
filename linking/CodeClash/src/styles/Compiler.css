@@ -1,19 +1,21 @@
+/* === Layout base === */
 .compiler-app {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   font-family: 'Inter', monospace;
-  color: #fff;
   background: #0A1E26;
+  color: #fff;
 }
 
 .compiler-main {
   display: flex;
   flex: 1;
-  background: #0A1E26;
   overflow: hidden;
+  background: #0A1E26;
 }
 
+/* === Editor section === */
 .compiler-editor {
   flex: 2;
   display: flex;
@@ -38,12 +40,12 @@
   border-radius: 6px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.3s;
+  transition: all 0.3s ease;
 }
 
 .add-file-btn {
   background: #6366f1;
-  color: white;
+  color: #fff;
 }
 
 .add-file-btn:hover {
@@ -54,6 +56,12 @@
   background: #4ade80;
   color: #000;
 }
+.submit-btn.submitted {
+  background: #22c55e; /* darker green */
+  color: #fff;
+  cursor: not-allowed;
+  opacity: 0.9;
+}
 
 .submit-btn:hover {
   background: #22c55e;
@@ -63,21 +71,21 @@
   display: flex;
   flex: 1;
   overflow: hidden;
-  background: #0A1E26;
 }
 
 .file-list {
-  width: 180px;
+  width: 200px;
   background: #111;
   padding: 12px;
   border-right: 1px solid #2c3e50;
+  overflow-y: auto;
 }
 
 .file-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 14px;
   cursor: pointer;
   color: #ccc;
@@ -99,6 +107,7 @@
   color: #f87171;
   font-weight: bold;
   cursor: pointer;
+  margin-left: 5px;
 }
 
 .remove-file-btn:hover {
@@ -109,20 +118,21 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #111;
 }
 
 .tabs {
   display: flex;
   background: #111;
   border-bottom: 1px solid #2c3e50;
+  overflow-x: auto;
 }
 
 .tab {
   padding: 10px 15px;
   cursor: pointer;
   color: #ccc;
-  transition: color 0.2s;
+  transition: color 0.2s, border-bottom 0.2s;
+  white-space: nowrap;
 }
 
 .tab:hover,
@@ -142,16 +152,16 @@
   font-family: monospace;
   font-size: 14px;
   resize: none;
+  overflow: auto;
 }
 
+/* === Preview section === */
 .compiler-preview {
   flex: 1;
   display: flex;
   flex-direction: column;
   background: #f5f5f5;
   color: #000;
-  margin: 0;
-  padding: 0;
 }
 
 .preview-header {
@@ -171,6 +181,11 @@
   font-weight: bold;
   cursor: pointer;
   border-radius: 4px;
+  transition: background 0.3s ease;
+}
+
+.expand-btn:hover {
+  background: #60a5fa;
 }
 
 .compiler-preview iframe {
@@ -180,7 +195,7 @@
   background: #fff;
 }
 
-/* Full screen preview */
+/* === Full screen overlay === */
 .overlay {
   position: fixed;
   top: 0;
@@ -206,5 +221,26 @@
   padding: 10px 20px;
   font-size: 16px;
   cursor: pointer;
-  text-align: right;
+  align-self: flex-end;
+}
+
+/* === Footer adjustments === */
+footer {
+  flex-shrink: 0;
+  background: #0A1E26;
+  color: #90cdf4;
+  text-align: center;
+  padding: 10px 20px;
+  font-size: 12px;
+}
+
+footer a {
+  color: #90cdf4;
+  margin: 0 8px;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+footer a:hover {
+  color: #fff;
 }
