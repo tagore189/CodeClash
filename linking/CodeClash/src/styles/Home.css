@@ -1,207 +1,56 @@
-/* src/styles/Home.css */
+/* General reset */
 .home-page * {
   box-sizing: border-box;
 }
 
 .home-page body {
-
   background-color: #0A1E26;
   color: #e0e0e0;
   font-size: 1.125rem;
 }
 
-.home-page .app {
-  width: 100%;
-  background-color: #0A1E26;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
+/* Header */
 .home-page .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 32px 40px;
-  background-color: #09171f;
-  border-bottom: 1px solid #1e2e36;
+  padding: 20px;
+  background-color: #0A1E26;
+  border-bottom: 1px solid #444;
 }
 
-.home-page .logo-side-by-side {
+.logo-side-by-side {
   display: flex;
   align-items: center;
   gap: 15px;
+  cursor: pointer;
 }
 
-.home-page .logo-text {
+.logo-text {
   font-size: 28px;
   font-weight: bold;
   color: #ffffff;
   font-family: 'Anta', sans-serif;
 }
 
-.home-page .compiler-logo {
+.compiler-logo {
   height: 40px;
   width: auto;
-  object-fit: contain;
 }
 
-.home-page .hero-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 100vh;
-  text-align: center;
-  padding: 3rem 1rem;
-}
-
-.home-page .hero-heading {
-  font-size: 5rem;
-  font-weight: 800;
-  line-height: 1.3;
-  margin-bottom: 1rem;
-}
-
-.home-page .hero-subtitle {
-  font-size: 2rem;
-  color: #a0a0a0;
-  margin-bottom: 4rem;
-}
-
-.home-page .how-it-works {
-  background-color: #0A1E26;
-  padding: 6rem 2rem;
-  width: 100%;
-}
-
-.home-page .section-heading {
-  font-size: 3.5rem;
-  font-weight: 800;
-  text-align: center;
-  margin-bottom: 4rem;
-  color: #ffffff;
-  line-height: 2;
-}
-
-.home-page .steps {
-  display: flex;
-  justify-content: center;
-  gap: 3rem;
-  flex-wrap: wrap;
-  text-align: left;
-  max-width: 1200px;
-  margin: 0 auto;
-  margin-bottom: 4rem;
-}
-
-.home-page .step {
-  flex: 1;
-  min-width: 300px;
-  max-width: 400px;
-}
-
-.home-page .highlight-title {
-  display: flex;
-  align-items: center;
-  font-weight: 700;
-  font-size: 3rem;
-  color: #D9D9AC;
-  margin-bottom: 0.5rem;
-  gap: 1rem;
-}
-
-.home-page .step-text {
-  font-size: 1.05rem;
-  color: #e0e0e0;
-}
-
-.home-page .cta-area {
-  text-align: center;
-  padding: 3rem 1.5rem;
-  border-bottom: 1px solid #333;
-  margin-top: 3rem;
-}
-
-.home-page .cta-description {
-  font-size: 1.25rem;
-  margin-bottom: 2rem;
-  justify-content: center;
-}
-
-.home-page .hero-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2rem;
-}
-
-.home-page .action-button {
-  background-color: #d9f99d;
-  color: black;
-  font-weight: 700;
-  font-size: 1.375rem;
-  padding: 1rem 3rem;
-  border: none;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: background-color 0.2s ease-in-out;
-}
-
-.home-page .action-button:hover {
-  background-color: #bef264;
-}
-
-.home-page .footer {
-  margin-top: auto;
-  padding: 20px 0;
-  font-size: 0.8rem;
-  text-align: center;
-  color: gray;
-  border-top: 1px solid #444;
-  background-color: #111;
-}
-
-.home-page .footer-links {
-  display: flex;
-  gap: 40px;
-  font-size: 0.9rem;
-  color: #888;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
-.home-page .footer-links a {
-  color: #888;
-  text-decoration: none;
-  transition: color 0.3s ease;
-}
-
-.home-page .footer-links a:hover {
-  color: #fff;
-}
-.home-nav-buttons {
-  margin-left: auto;
-  display: flex;
-  gap: 1rem;
-}
-
+/* Navigation */
 .home-nav-group {
   display: flex;
   align-items: center;
   gap: 1.2rem;
-  margin-left: auto;
 }
 
 .nav-link {
-
   font-weight: 700;
   font-size: 1rem;
   color: #f1f1f1;
   cursor: pointer;
   position: relative;
-  transition: color 0.3s ease;
 }
 
 .nav-link:hover {
@@ -224,20 +73,140 @@
 }
 
 .home-header-btn {
-background-color: #8dd4e1;
-border: 1px solid #8dd4e1;
-color: #0a1e26;
+  background-color: #8dd4e1;
+  border: 1px solid #8dd4e1;
+  color: #0a1e26;
   padding: 8px 20px;
   border-radius: 999px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .home-header-btn:hover {
   background-color: #a7d6df;
   color: #0A1E26;
 }
+
+/* Hero Section */
+.hero-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 4rem 1.5rem;
+  margin-top: 10rem;
+  margin-bottom: 12rem; /* Increased bottom margin */
+}
+
+.hero-heading {
+  font-size: 4.5rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+
+.hero-subtitle {
+  font-size: 2rem;
+  color: #aaa;
+  margin-bottom: 3rem;
+}
+
+/* How it Works Section */
+.how-it-works {
+  background-color: #0A1E26;
+  padding: 6rem 2rem;
+  text-align: center;
+}
+
+.section-heading {
+  font-size: 3rem;
+  font-weight: 800;
+  margin-bottom: 3rem;
+  color: white;
+}
+
+.steps {
+  display: flex;
+  justify-content: center;
+  gap: 4rem; /* Increased gap between boxes */
+  flex-wrap: wrap;
+  padding: 2rem 0;
+}
+
+.step-box {
+  background-color: #102830;
+  border-radius: 20px;
+  width: 360px; /* Increased width */
+  padding: 3rem 2rem;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+  transition: transform 0.3s ease;
+  overflow: hidden;
+}
+
+.step-box:hover {
+  transform: scale(1.05);
+}
+
+.step {
+  text-align: center;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.highlight-title {
+  font-size: 2.7rem;
+  font-weight: 800;
+  color: #D9D9AC;
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.step-text {
+  font-size: 1.2rem;
+  color: #e0e0e0;
+}
+
+/* CTA Section */
+.cta-area {
+  background-color: #0a1e26;
+  text-align: center;
+  padding: 5rem 1.5rem;
+  margin-top: 7rem;
+  margin-bottom: 6rem;
+}
+
+.cta-description {
+  font-family: 'Quicksand', sans-serif;
+  font-size: 2rem;
+  margin-bottom: 2rem;
+  color: #ddd;
+}
+
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.action-button {
+  background-color: #d9f99d;
+  color: black;
+  font-weight: 700;
+  font-size: 1.375rem;
+  padding: 1rem 3rem;
+  border: none;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.action-button:hover {
+  background-color: #bef264;
+}
+
+/* Footer */
 .home-footer {
   background-color: #111;
   color: #ccc;
@@ -252,7 +221,7 @@ color: #0a1e26;
   justify-content: space-between;
   gap: 40px;
   max-width: 1200px;
-  margin: 0 auto 20px;
+  margin: 0 auto;
   text-align: left;
 }
 
@@ -294,37 +263,4 @@ color: #0a1e26;
   font-size: 0.95rem;
   color: #fff;
   margin-top: 10px;
-}
-
-/* === Profile Icon with Glow Border === */
-.home-page .profile-icon {
-  height: 42px;
-  width: 42px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(0, 255, 255, 0.3); /* glowing cyan border */
-  box-shadow: 0 0 6px rgba(0, 255, 255, 0.2);
-  transition: transform 0.2s ease;
-}
-
-.home-page .profile-icon:hover {
-  transform: scale(1.05);
-}
-
-/* === Logout Button (Rounded & Styled) === */
-.home-page .logout-btn {
-  background-color: #f87171;
-  color: white;
-  border: none;
-  padding: 8px 18px;
-  border-radius: 999px;
-  font-weight: bold;
-  cursor: pointer;
-  font-size: 0.95rem;
-  box-shadow: 0 0 4px rgba(0,0,0,0.2);
-  transition: background-color 0.2s ease;
-}
-
-.home-page .logout-btn:hover {
-  background-color: #dc2626;
 }

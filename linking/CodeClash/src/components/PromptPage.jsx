@@ -12,6 +12,7 @@ export default function PromptPage() {
 
   const [timeLeftMain, setTimeLeftMain] = useState(getTimeRemaining(deadlineMain));
   const [timeLeftOther, setTimeLeftOther] = useState(getTimeRemaining(deadlineOther));
+  const [selectedLevel, setSelectedLevel] = useState(""); // <-- NEW STATE
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -31,9 +32,14 @@ export default function PromptPage() {
     return `${days}d ${hours}h ${minutes}m ${seconds}s`;
   }
 
-  const handleLevelClick = (level) => {
-    alert(`You are being redirected to the ${level} level competition.`);
-  };
+  function handleLevelClick(level) {
+    setSelectedLevel(level);
+  }
+
+  function handleJoinClick() {
+    navigate("/compiler");
+    setSelectedLevel(""); // clear selected level if you want
+  }
 
   return (
     <div className="prompt-page">
@@ -55,13 +61,21 @@ export default function PromptPage() {
                 <div className="level-left">
                   <span><strong>Select your level</strong></span>
                   <div className="level-buttons">
-                    <button className="level-btn" onClick={() => handleLevelClick("Beginner")}>Beginner</button>
-                    <button className="level-btn" onClick={() => handleLevelClick("Intermediate")}>Intermediate</button>
-                    <button className="level-btn" onClick={() => handleLevelClick("Advanced")}>Advanced</button>
+                    {["Beginner", "Intermediate", "Advanced"].map(level => (
+                      <button
+                        key={level}
+                        className={`level-btn ${selectedLevel === level ? "selected" : ""}`}
+                        onClick={() => handleLevelClick(level)}
+                      >
+                        {level}
+                      </button>
+                    ))}
                   </div>
                 </div>
                 <div className="level-right">
-                  <button className="start-btn" onClick={() => navigate("/compiler")}>Join Now →</button>
+                  <button className="start-btn" onClick={handleJoinClick}>
+                    Join Now →
+                  </button>
                 </div>
               </div>
             </div>
@@ -76,7 +90,7 @@ export default function PromptPage() {
               <p><strong>@TechSolutions has hosted:</strong></p>
               <p><em>Prompt: Build a Color Palette Picker</em></p>
               <div className="level-right">
-                <button className="start-btn" onClick={() => navigate("/compiler")}>Join Now →</button>
+                <button className="start-btn" onClick={handleJoinClick}>Join Now →</button>
               </div>
             </div>
           </div>

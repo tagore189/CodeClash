@@ -1,4 +1,3 @@
-// src/components/Home.jsx
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import "../styles/Home.css";
@@ -13,7 +12,6 @@ const Home = () => {
           <img src="/logo.jpg" alt="Logo" className="compiler-logo" />
           <span className="logo-text">CODECLASH</span>
         </div>
-
         <div className="home-nav-group">
           <span onClick={() => navigate("/")} className="nav-link">Home</span>
           <span onClick={() => navigate("/contact")} className="nav-link">Contact</span>
@@ -31,17 +29,23 @@ const Home = () => {
       <section className="how-it-works">
         <h2 className="section-heading">How the story based race works?</h2>
         <div className="steps">
-          <div className="step">
-            <h3 className="highlight-title">&lt;/&gt; Create</h3>
-            <p className="step-text">Build a website, your pace, our theme.</p>
+          <div className="step-box">
+            <div className="step">
+              <h3 className="highlight-title">&lt;/&gt; Create</h3>
+              <p className="step-text">Build a website, your pace, our theme.</p>
+            </div>
           </div>
-          <div className="step">
-            <h3 className="highlight-title">👤 Compete</h3>
-            <p className="step-text">Build better. Build faster. Own the theme.</p>
+          <div className="step-box">
+            <div className="step">
+              <h3 className="highlight-title">👤 Compete</h3>
+              <p className="step-text">Build better. Build faster. Own the theme.</p>
+            </div>
           </div>
-          <div className="step">
-            <h3 className="highlight-title">🚀 Evolve</h3>
-            <p className="step-text">Adapt. Create. Evolve to lead.</p>
+          <div className="step-box">
+            <div className="step">
+              <h3 className="highlight-title">🚀 Evolve</h3>
+              <p className="step-text">Adapt. Create. Evolve to lead.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -70,32 +74,29 @@ const Home = () => {
         </div>
       </section>
 
- <footer className="home-footer">
-  <div className="home-footer-content">
-    <div className="home-footer-section">
-      <h3 className="home-footer-title">CodeClash</h3>
-      <p className="home-footer-text">
-        A creative coding arena where developers race with imagination and code to build inspiring, interactive experiences.
-      </p>
-    </div>
-
-    <div className="home-footer-section">
-      <h4 className="home-footer-subtitle">Quick Links</h4>
-      <Link to="/about">About Us</Link>
-      <Link to="/contact">Contact Us</Link>
-      <Link to="/terms">Terms & Conditions</Link>
-      <Link to="/leaderboard">Leaderboard</Link>
-    </div>
-
-    <div className="home-footer-section">
-      <h4 className="home-footer-subtitle">Contact Info</h4>
-      <p className="home-footer-text">📧 support@codeclash.dev</p>
-      <p className="home-footer-text">📞 +91 98765 43210</p>
-      <p className="home-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
-    </div>
-  </div>
-</footer>
-
+      <footer className="home-footer">
+        <div className="home-footer-content">
+          <div className="home-footer-section">
+            <h3 className="home-footer-title">CodeClash</h3>
+            <p className="home-footer-text">
+              A creative coding arena where developers race with imagination and code to build inspiring, interactive experiences.
+            </p>
+          </div>
+          <div className="home-footer-section">
+            <h4 className="home-footer-subtitle">Quick Links</h4>
+            <Link to="/about">About Us</Link>
+            <Link to="/contact">Contact Us</Link>
+            <Link to="/terms">Terms & Conditions</Link>
+            <Link to="/leaderboard">Leaderboard</Link>
+          </div>
+          <div className="home-footer-section">
+            <h4 className="home-footer-subtitle">Contact Info</h4>
+            <p className="home-footer-text">📧 support@codeclash.dev</p>
+            <p className="home-footer-text">📞 +91 98765 43210</p>
+            <p className="home-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
