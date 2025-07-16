@@ -13,6 +13,8 @@ import ContactPage from "./components/ContactUs";
 import TermsAndConditions from "./components/TermsAndConditions";
 import AboutPage from "./components/AboutUs";
 import ProfilePage from "./components/ProfileSettings";
+import LeaderboardHost from "./components/LeaderboardHost";
+import Monitor from "./components/Monitor";
 
 export default function App() {
   return (
@@ -28,6 +30,8 @@ export default function App() {
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/profile" element={<ProfilePage />} />
+           <Route path="/monitor" element={<Monitor />} />
+      <Route path="/leaderboard/:level" element={<LeaderboardHost />} />
     </Routes>
   );
 }

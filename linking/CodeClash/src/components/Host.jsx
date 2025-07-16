@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom"; // ✅ Added for navigation
 import "../styles/Host.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
@@ -37,6 +38,8 @@ const Host = () => {
       end: Date.now() + 56 * 60 * 1000,
     },
   ]);
+
+  const navigate = useNavigate(); // ✅ Added here
 
   const startCompetition = () => {
     if (!title.trim()) return;
@@ -100,7 +103,7 @@ const Host = () => {
                   <Timer endTime={c.end} />
                   <button
                     className="monitor-btn"
-                    onClick={() => alert("🚧 Feature coming soon!")}
+                    onClick={() => navigate("/monitor")} // ✅ Navigation here
                   >
                     Monitor Submissions
                   </button>

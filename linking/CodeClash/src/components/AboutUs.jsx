@@ -1,15 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import '../styles/AboutUs.css';
 import Header from '../Shared/Header';
 import Footer from '../Shared/Footer';
 
 const AboutUs = () => {
-  const [lightTheme, setLightTheme] = useState(false);
-
-  const toggleTheme = () => {
-    setLightTheme(prev => !prev);
-  };
-
   const handleSmoothScroll = useCallback((e) => {
     const href = e.target.getAttribute('href');
     if (href && href.startsWith('#')) {
@@ -33,7 +27,7 @@ const AboutUs = () => {
   return (
     <>
       <Header />
-      <main className={`about-container ${lightTheme ? 'about-light-theme' : 'about-dark-theme'}`}>
+      <main className="about-container about-dark-theme">
         <h1 id="about-top">About Us</h1>
         <p>
           CODECLASH is where coding meets creativity. We believe that writing code can be as expressive as painting a canvas or composing a song.
@@ -69,12 +63,10 @@ const AboutUs = () => {
           Whether you’re just starting out or looking for your next spark of inspiration, CODECLASH is a launchpad for talent and self-expression.
         </p>
 
-        <button className="about-button" onClick={toggleTheme} aria-label="Toggle light/dark theme">
-          Toggle Theme
-        </button>
-
         <p className="about-links">
-          <a href="#about-top" className="go-to-top-link">↑ Go to Top</a>
+<a href="#about-top" className="go-to-top-link">
+  <button className="about-top-button" aria-label="Go to Top">↑</button>
+</a>
         </p>
       </main>
       <Footer />
