@@ -1,12 +1,19 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Anta&display=swap');
 
 .leaderboard-app {
-  font-family: 'Inter', sans-serif;
-  background-color: #0A1E26;
-  color: white;
-  padding-bottom: 2rem;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  background-color: #0A1E26;
+  font-family: 'Inter', sans-serif;
+  color: white;
 }
+
+.leaderboard-main {
+  flex: 1;
+  padding-bottom: 2rem;
+}
+
 
 .prompt-title {
   font-size: 2.8rem;
@@ -80,7 +87,7 @@
 .avatar {
   width: 54px;
   height: 54px;
-  background-color: #444;
+  background-color: #070313;
   border-radius: 50%;
   margin-bottom: 12px;
   display: flex;
