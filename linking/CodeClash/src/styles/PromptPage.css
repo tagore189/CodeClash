@@ -103,6 +103,12 @@
   transform: scale(1.05);
 }
 
+/* ✅ NEW: Selected level button style */
+.prompt-page .level-btn.selected {
+  background-color: #0f5132; /* dark green */
+  color: #fff;
+}
+
 .prompt-page .level-right {
   margin-top: 10px;
   display: flex;
