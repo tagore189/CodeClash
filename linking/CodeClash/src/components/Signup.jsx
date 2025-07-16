@@ -1,6 +1,7 @@
 import { useState } from "react";
 import "../styles/loginsignup.css";
 import { useNavigate, Link } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -10,6 +11,7 @@ export default function Signup() {
   const navigate = useNavigate();
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
   const checkPasswordStrength = (pwd) => {
     if (pwd.length < 6) return "Weak";
     if (pwd.match(/[A-Z]/) && pwd.match(/[0-9]/) && pwd.length >= 8) return "Strong";
@@ -67,15 +69,32 @@ export default function Signup() {
           className={!validEmail(email) && email ? "input-error" : ""}
         />
 
-        <input
-          type={showPassword ? "text" : "password"}
-          placeholder="Password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            setPasswordStrength(checkPasswordStrength(e.target.value));
-          }}
-        />
+        {/* Password with eye icon */}
+        <div style={{ position: "relative", width: "100%" }}>
+          <input
+            type={showPassword ? "text" : "password"}
+            placeholder="Password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setPasswordStrength(checkPasswordStrength(e.target.value));
+            }}
+            style={{ width: "100%", paddingRight: "36px" }}
+          />
+          <div
+            onClick={() => setShowPassword(!showPassword)}
+            style={{
+              position: "absolute",
+              top: "50%",
+              right: "10px",
+              transform: "translateY(-50%)",
+              cursor: "pointer",
+              color: "#666"
+            }}
+          >
+            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+          </div>
+        </div>
 
         {password && (
           <p style={{
@@ -90,10 +109,6 @@ export default function Signup() {
             Password Strength: {passwordStrength}
           </p>
         )}
-
-        <button onClick={() => setShowPassword(!showPassword)}>
-          {showPassword ? "Hide Password" : "Show Password"}
-        </button>
 
         <button
           onClick={handleSignup}
@@ -110,31 +125,6 @@ export default function Signup() {
           <span className="link" onClick={() => navigate("/login")}>Log in</span>
         </p>
       </div>
-
-      {/* Footer */}
-      <footer className="shared-footer">
-        <div className="shared-footer-content">
-          <div className="shared-footer-section">
-            <h3 className="shared-footer-title">CodeClash</h3>
-            <p className="shared-footer-text">
-              A creative coding arena where developers race with imagination and code to build inspiring, interactive experiences.
-            </p>
-          </div>
-          <div className="shared-footer-section">
-            <h4 className="shared-footer-subtitle">Quick Links</h4>
-            <Link to="/about">About Us</Link>
-            <Link to="/contact">Contact Us</Link>
-            <Link to="/terms">Terms & Conditions</Link>
-            <Link to="/leaderboard">Leaderboard</Link>
-          </div>
-          <div className="shared-footer-section">
-            <h4 className="shared-footer-subtitle">Contact Info</h4>
-            <p className="shared-footer-text">📧 support@codeclash.dev</p>
-            <p className="shared-footer-text">📞 +91 98765 43210</p>
-            <p className="shared-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
