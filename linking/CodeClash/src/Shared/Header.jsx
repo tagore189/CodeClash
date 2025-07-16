@@ -1,4 +1,3 @@
-// src/Shared/Header.jsx
 import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "../Header.css";
@@ -29,6 +28,7 @@ const Header = () => {
           <span onClick={() => navigate("/")}>Home</span>
           <span onClick={() => navigate("/about")}>About</span>
           <span onClick={() => navigate("/leaderboard")}>Leaderboard</span>
+          <span onClick={() => navigate("/contact")}>Contact</span>
         </div>
 
         {showAuthControls && (

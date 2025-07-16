@@ -40,8 +40,11 @@ const ContactPage = () => {
 
       <div className="contact-page-container">
         <main className="contact-container">
-          <h2 className="contact-heading">Get in Touch</h2>
-          <p className="contact-subtext">We’d love to hear from you! Fill out the form below and we’ll respond as soon as we can.</p>
+       <h2 className="contact-heading">Say Hello</h2>
+<p className="contact-subtext">We’ll get back to you shortly.</p>
+
+
+
 
           <form className="contact-form" onSubmit={handleSubmit}>
             <div className="contact-form-group">

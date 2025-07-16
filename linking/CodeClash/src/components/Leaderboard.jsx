@@ -64,7 +64,7 @@ function LeaderList({ users }) {
   );
 }
 
-// Main Component
+// Main Leaderboard Component
 export default function Leaderboard() {
   const topThree = leaderboard.slice(0, 3);
   const others = leaderboard.slice(3);
@@ -72,9 +72,14 @@ export default function Leaderboard() {
   return (
     <div className="leaderboard-app">
       <Header />
-      <h2 className="prompt-title">LEADER BOARD THIS WEEK!</h2>
-      <Podium topThree={topThree} />
-      <LeaderList users={others} />
+      
+      {/* Main content section that pushes footer down */}
+      <main className="leaderboard-main">
+        <h2 className="prompt-title">LEADER BOARD THIS WEEK!</h2>
+        <Podium topThree={topThree} />
+        <LeaderList users={others} />
+      </main>
+
       <Footer />
     </div>
   );
