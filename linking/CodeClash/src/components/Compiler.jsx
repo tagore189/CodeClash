@@ -100,7 +100,7 @@ export default function Compiler() {
             <div className="compiler-editor">
               <div className="editor-top">
                 <button className="add-file-btn" onClick={handleAddFile}>
-                  ➕ Add File
+                  ➕  Add File
                 </button>
                 <button
                   className={`submit-btn ${submitted ? "submitted" : ""}`}

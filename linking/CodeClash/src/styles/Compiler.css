@@ -40,7 +40,8 @@
   border-radius: 6px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: all 0.2s ease;
+  
 }
 
 .add-file-btn {
@@ -101,6 +102,22 @@
 .file-item.active {
   color: #90cdf4;
   font-weight: bold;
+}
+
+.add-file-btn {
+  background: #6366f1;
+  color: #fff;
+  padding: 12px 24px; /* Increased padding */
+  font-size: 16px;     /* Larger text */
+  border-radius: 8px;  /* Slightly more rounded */
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.add-file-btn:hover {
+  background: #4f46e5;
 }
 
 .remove-file-btn {
