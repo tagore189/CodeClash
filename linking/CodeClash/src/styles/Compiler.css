@@ -58,8 +58,7 @@
 }
 
 .submit-btn:hover {
-  background: #22c55e;
-  align-items: end; /* darker green on hover */
+  background: #22c55e; /* darker green on hover */
 }
 
 .submit-btn.submitted {
