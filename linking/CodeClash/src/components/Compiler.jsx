@@ -1,9 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import "../styles/compiler.css";
-import Header from "../Shared/Header";
+import "./Compile.css";
 
-export default function Compiler() {
+export default function App() {
   const [activeTab, setActiveTab] = useState("index.html");
   const [files, setFiles] = useState({
     "index.html": "<h1>Hello CODECLASH!</h1>",
@@ -11,9 +9,6 @@ export default function Compiler() {
     "styles.css": "h1 { color: cyan; text-align: center; }",
   });
   const [fullPreview, setFullPreview] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const navigate = useNavigate();
 
   const srcDoc = `
     <html>
@@ -37,33 +32,18 @@ export default function Compiler() {
   `;
 
   const handleSubmit = () => {
-    console.log("✅ Submitted code:", files);
-    setSubmitted(true);
-    setTimeout(() => {
-      navigate("/leaderboard");
-    }, 1000);
+    console.log("Submitted code:", files);
+    alert("✅ Code submitted!");
   };
 
   const handleAddFile = () => {
-    const fileType = prompt("Enter file type: html, css, or js")?.toLowerCase();
+    const fileType = prompt("Enter file type: html, css, or js").toLowerCase();
     if (!["html", "css", "js"].includes(fileType)) {
       alert("❌ Invalid file type!");
       return;
     }
 
-    const baseName = prompt("Enter file name (without extension):")?.trim();
-    if (!baseName) {
-      alert("❌ File name cannot be empty.");
-      return;
-    }
-
-    let fileName = `${baseName}.${fileType}`;
-    let counter = 1;
-    while (files[fileName]) {
-      fileName = `${baseName}_${counter}.${fileType}`;
-      counter++;
-    }
-
+    const newName = `${fileType}_file_${Date.now()}.${fileType}`;
     const defaultContent =
       fileType === "html"
         ? "<!-- New HTML file -->"
@@ -71,8 +51,8 @@ export default function Compiler() {
         ? "/* New CSS file */"
         : "// New JS file";
 
-    setFiles({ ...files, [fileName]: defaultContent });
-    setActiveTab(fileName);
+    setFiles({ ...files, [newName]: defaultContent });
+    setActiveTab(newName);
   };
 
   const handleRemoveFile = (file) => {
@@ -91,43 +71,43 @@ export default function Compiler() {
   };
 
   return (
-    <div className={`compiler-app ${fullPreview ? "full-preview" : ""}`}>
+    <div className={`app ${fullPreview ? "full-preview" : ""}`}>
       {!fullPreview && (
         <>
-          <Header />
-
-          <main className="compiler-main">
-            <div className="compiler-editor">
+          {/* Header */}
+          <header className="header">
+            <div className="logo-section">
+              <img src="/logo.jpg" alt="Logo" className="logo-image" />
+              <h1>CODECLASH</h1>
+            </div>
+            <div className="header-icons">
+              <button>🔔</button>
+              <button>👤</button>
+              <button>☰</button>
+            </div>
+          </header>
+          <main className="main">
+            <div className="editor">
               <div className="editor-top">
                 <button className="add-file-btn" onClick={handleAddFile}>
                   ➕ Add File
                 </button>
-                <button
-                  className={`submit-btn ${submitted ? "submitted" : ""}`}
-                  onClick={handleSubmit}
-                  disabled={submitted}
-                >
-                  {submitted ? "✅ Submitted!" : "✅ Submit Code"}
+                <button className="submit-btn" onClick={handleSubmit}>
+                  Submit Code
                 </button>
               </div>
-
               <div className="editor-body">
                 <div className="file-list">
                   {Object.keys(files).map((file) => (
                     <div
                       key={file}
-                      className={`file-item ${
-                        activeTab === file ? "active" : ""
-                      }`}
+                      className={`file-item ${activeTab === file ? "active" : ""}`}
                     >
                       <span onClick={() => setActiveTab(file)}>{file}</span>
-                      {!["index.html", "styles.css", "script.js"].includes(
-                        file
-                      ) && (
+                      {!["index.html", "styles.css", "script.js"].includes(file) && (
                         <button
                           className="remove-file-btn"
                           onClick={() => handleRemoveFile(file)}
-                          title="Remove File"
                         >
                           ✖
                         </button>
@@ -135,15 +115,12 @@ export default function Compiler() {
                     </div>
                   ))}
                 </div>
-
                 <div className="editor-panel">
                   <div className="tabs">
                     {Object.keys(files).map((file) => (
                       <div
                         key={file}
-                        className={`tab ${
-                          activeTab === file ? "active" : ""
-                        }`}
+                        className={`tab ${activeTab === file ? "active" : ""}`}
                         onClick={() => setActiveTab(file)}
                       >
                         {file}
@@ -160,8 +137,7 @@ export default function Compiler() {
                 </div>
               </div>
             </div>
-
-            <div className="compiler-preview">
+            <div className="preview">
               <div className="preview-header">
                 <h2>Preview</h2>
                 <button
@@ -178,9 +154,14 @@ export default function Compiler() {
               ></iframe>
             </div>
           </main>
+          <footer className="footer">
+            <a href="#">Contact Us</a>
+            <a href="#">About Us</a>
+            <a href="#">Terms and Conditions</a>
+            <span>CODECLASH</span>
+          </footer>
         </>
       )}
-
       {fullPreview && (
         <div className="overlay">
           <div className="full-preview-container">
@@ -194,7 +175,6 @@ export default function Compiler() {
               title="Full Preview"
               sandbox="allow-scripts"
               srcDoc={srcDoc}
-              style={{ flex: 1, width: "100%", border: "none" }}
             ></iframe>
           </div>
         </div>
@@ -202,3 +182,4 @@ export default function Compiler() {
     </div>
   );
 }
+
