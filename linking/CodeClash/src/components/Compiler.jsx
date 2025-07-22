@@ -1,5 +1,5 @@
 import { useState } from "react";
-import "./Compile.css";
+import "../styles/Compiler.css";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState("index.html");
