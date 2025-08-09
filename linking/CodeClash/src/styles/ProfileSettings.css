@@ -1,0 +1,186 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+
+.profile-page {
+  font-family: 'Inter', sans-serif;
+  background-color: #0A1E26;
+  color: #f4f4f4;
+  min-height: 100vh;
+}
+
+/* Main Container */
+.profile-page .codeclash-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Profile Settings Box */
+.profile-page .profile-settings {
+  max-width: 1000px;
+  margin: 40px auto;
+  background: #11252F;
+  padding: 40px 50px;
+  border-radius: 12px;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.35);
+}
+
+.profile-page .profile-settings h2 {
+  font-size: 28px;
+  margin-bottom: 30px;
+  color: #ffffff;
+  text-align: left;
+}
+
+/* Layout */
+.profile-page .profile-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+}
+
+/* Avatar */
+.profile-page .profile-picture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 200px;
+}
+
+.profile-page .avatar {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background-color: #d9d9d9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  color: #222;
+}
+
+.profile-page .avatar-text {
+  font-size: 12px;
+  color: #666;
+  margin-top: 4px;
+}
+
+/* Bio Length Progress */
+.profile-page .bio-length {
+  margin-top: 12px;
+  text-align: center;
+  color: #aaa;
+  font-size: 14px;
+}
+
+.profile-page .bio-length progress {
+  width: 100px;
+  height: 6px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* Form */
+.profile-page .profile-form {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: #0F1E25;
+  padding: 24px;
+  border-radius: 10px;
+  border: 1px solid #1f3a46;
+}
+
+.profile-page .profile-form label {
+  font-weight: 600;
+  color: #ddd;
+  text-align: left;
+  margin-bottom: 4px;
+  display: block;
+}
+
+.profile-page input[type="text"],
+.profile-page input[type="email"],
+.profile-page input[type="password"] {
+  padding: 12px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background-color: #1b1b1b;
+  color: #e6e6e6;
+  font-size: 15px;
+  transition: border-color 0.3s ease;
+  width: 100%;
+}
+
+.profile-page input:focus {
+  border-color: #62d4f0;
+  outline: none;
+}
+
+/* Switch */
+.profile-page .switch-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.profile-page .switch {
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 24px;
+}
+
+.profile-page .switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.profile-page .slider {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #444;
+  border-radius: 24px;
+  transition: 0.4s;
+}
+
+.profile-page .slider::before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  border-radius: 50%;
+  transition: 0.4s;
+}
+
+.profile-page input:checked + .slider {
+  background-color: #4fc1e9;
+}
+
+.profile-page input:checked + .slider::before {
+  transform: translateX(26px);
+}
+
+/* Button */
+.profile-page .save-btn {
+  padding: 12px 24px;
+  background-color: #b284d3;
+  border: none;
+  border-radius: 30px;
+  color: white;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  align-self: flex-start;
+}
+
+.profile-page .save-btn:hover {
+  background-color: #a06bc7;
+}

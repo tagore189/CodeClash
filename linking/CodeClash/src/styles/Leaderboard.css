@@ -1,0 +1,158 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Anta&display=swap');
+
+.leaderboard-app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: #0A1E26;
+  font-family: 'Inter', sans-serif;
+  color: white;
+}
+
+.leaderboard-main {
+  flex: 1;
+  padding-bottom: 2rem;
+}
+
+
+.prompt-title {
+  font-size: 2.8rem;
+  margin: 40px 30px 0;
+  color: #f3f1ea;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  text-shadow: 0 0 10px #141103;
+  animation: glow 10s infinite alternate;
+  align-self: flex-start;
+}
+
+@keyframes glow {
+  from {
+    text-shadow: 0 0 8px #d78383;
+  }
+  to {
+    text-shadow: 0 0 16px #ffccd5;
+  }
+}
+
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 36px;
+  margin-top: 60px;
+  padding: 0 24px;
+}
+
+.podium-box {
+  width: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+  border-radius: 16px;
+  font-weight: bold;
+  padding: 12px 0;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+  transition: transform 0.3s;
+}
+
+.podium-box:hover {
+  transform: translateY(-6px);
+}
+
+.podium-box.gold {
+  background: linear-gradient(135deg, #ffec99, #f5d76e);
+  color: #4a3700;
+  box-shadow: 0 0 14px #f5d76e;
+  height: 240px;
+}
+
+.podium-box.silver {
+  background: linear-gradient(135deg, #e0e0e0, #cfcfcf);
+  color: #2b2b2b;
+  box-shadow: 0 0 14px #d9d9d9;
+  height: 200px;
+}
+
+.podium-box.bronze {
+  background: linear-gradient(135deg, #cd8f65, #a85b2d);
+  color: #3c2a20;
+  box-shadow: 0 0 14px #a85b2d;
+  height: 180px;
+}
+
+.avatar {
+  width: 54px;
+  height: 54px;
+  background-color: #041721;
+  border-radius: 50%;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: white;
+}
+
+.trophy {
+  position: absolute;
+  top: -20px;
+  font-size: 26px;
+}
+
+.position {
+  margin-bottom: 8px;
+  font-size: 1.3rem;
+}
+
+.score {
+  font-size: 1.05rem;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.list {
+  margin: 60px 20px 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.list-item {
+  background: linear-gradient(to right, #7b4397, #dc2430);
+  color: white;
+  padding: 22px 34px;
+  border-radius: 18px;
+  max-width: 520px;
+  width: 90%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+
+.list-item:hover {
+  transform: scale(1.03);
+}
+
+.rank {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-right: 15px;
+}
+
+.username {
+  flex: 1;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.points {
+  font-size: 1rem;
+  font-weight: bold;
+}

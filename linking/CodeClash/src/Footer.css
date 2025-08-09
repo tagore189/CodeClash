@@ -1,36 +1,71 @@
-footer {
-  margin-top: auto;
-  padding: 20px 0;
-  font-size: 0.8rem;
-  text-align: center;
-  color: gray;
-  border-top: 1px solid #444;
+.footer-cc {
   background-color: #111;
+  color: #ccc;
+  padding: 20px 30px; /* Reduced vertical padding */
+  border-top: 1px solid #333;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.85rem; /* Smaller base font size */
 }
 
-.footer-links {
+.footer-cc-grid {
   display: flex;
-  gap: 40px;
-  font-size: 0.9rem;
-  color: #888;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin-top: 10px;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 40px; /* Reduced gap between boxes */
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
-.footer-links a {
-  color: #888;
+.footer-cc-box {
+  flex: 1;
+  min-width: 200px;
+  text-align: left;
+}
+
+.footer-cc-title {
+  color: #8cdacf;
+  font-size: 1.2rem; /* Smaller title */
+  font-family: 'Anta', sans-serif;
+  margin-bottom: 6px;
+}
+
+.footer-cc-subtitle {
+  color: #8cdacf;
+  font-size: 0.95rem;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+
+.footer-cc-box p,
+.footer-cc-box a {
+  font-size: 0.8rem; /* Smaller text and links */
+  color: #ccc;
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: color 0.2s ease;
+  line-height: 1.4; /* Tighter line height */
 }
 
-.footer-links a:hover {
+.footer-cc-box p {
+  margin: 2px 0;
+}
+
+.footer-cc-box a {
+  display: block;
+  margin-bottom: 3px; /* Smaller spacing between links */
+}
+
+.footer-cc-box a:hover {
   color: #fff;
 }
 
-.footer-links a[href*="website"]::after {
-  content: '@codeclash';
-  color: #ff9;
-  font-weight: bold;
-  margin-left: 5px;
+@media (max-width: 768px) {
+  .footer-cc-grid {
+    flex-direction: column;
+    gap: 20px; /* Smaller gap on mobile too */
+    padding: 0 10px;
+  }
+
+  .footer-cc-box {
+    min-width: unset;
+  }
 }

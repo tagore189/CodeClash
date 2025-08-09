@@ -1,14 +1,12 @@
 import { useState, useEffect } from "react";
 import "../styles/loginsignup.css";
-import { useNavigate } from "react-router-dom";
-import Header from "../Shared/Header";
-import Footer from "../Shared/Footer";
+import { useNavigate, Link } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react"; // Lucide icons
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [passwordStrength, setPasswordStrength] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -20,11 +18,6 @@ export default function Login() {
   }, [navigate]);
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  const checkPasswordStrength = (pwd) => {
-    if (pwd.length < 6) return "Weak";
-    if (pwd.match(/[A-Z]/) && pwd.match(/[0-9]/) && pwd.length >= 8) return "Strong";
-    return "Medium";
-  };
 
   const handleLogin = () => {
     if (!email || !password) {
@@ -34,9 +27,9 @@ export default function Login() {
     } else if (email === "test@example.com" && password === "12345678") {
       setLoading(true);
       setTimeout(() => {
-        alert("Login successful!");
         localStorage.setItem("loggedIn", "true");
-        navigate("/prompt");
+        const userType = localStorage.getItem("userType");
+        navigate(userType === "host" ? "/host" : "/prompt");
       }, 1000);
     } else {
       alert("Invalid credentials. Try 'test@example.com' and '12345678'.");
@@ -44,10 +37,23 @@ export default function Login() {
   };
 
   return (
-    <div className="page-wrapper">
-      <Header />
+    <div className="login-wrapper">
+      {/* Header */}
+      <header className="login-header">
+        <div className="logo-group" onClick={() => navigate("/")}>
+          <img src="/logo.jpg" alt="Logo" className="logo-img" />
+          <span className="logo-text">CODECLASH</span>
+        </div>
+        <div className="nav-group">
+          <span onClick={() => navigate("/")} className="nav-link">Home</span>
+          <span onClick={() => navigate("/about")} className="nav-link">About</span>
+          <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
+          <button onClick={() => navigate("/signup")} className="nav-btn">Signup</button>
+        </div>
+      </header>
 
-      <div className="auth-container">
+      {/* Form */}
+      <div className="auth-box">
         <div className="social-buttons">
           <button onClick={() => alert("Google Login coming soon!")}>
             <img src="/google.webp" height="20" alt="Google" /> Google
@@ -67,25 +73,29 @@ export default function Login() {
           className={!validEmail(email) && email ? "input-error" : ""}
         />
 
-        <input
-          type={showPassword ? "text" : "password"}
-          placeholder="Password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            setPasswordStrength(checkPasswordStrength(e.target.value));
-          }}
-        />
-
-        {password && (
-          <p className={`strength ${passwordStrength.toLowerCase()}`}>
-            Password Strength: {passwordStrength}
-          </p>
-        )}
-
-        <button onClick={() => setShowPassword(!showPassword)}>
-          {showPassword ? "Hide Password" : "Show Password"}
-        </button>
+        {/* Password input with icon */}
+        <div style={{ position: "relative", width: "100%" }}>
+          <input
+            type={showPassword ? "text" : "password"}
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={{ width: "100%", paddingRight: "36px" }}
+          />
+          <div
+            onClick={() => setShowPassword(!showPassword)}
+            style={{
+              position: "absolute",
+              top: "50%",
+              right: "10px",
+              transform: "translateY(-50%)",
+              cursor: "pointer",
+              color: "#666"
+            }}
+          >
+            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+          </div>
+        </div>
 
         <button
           onClick={handleLogin}
@@ -101,13 +111,9 @@ export default function Login() {
         </p>
         <p>
           Need an account?{" "}
-          <span className="link" onClick={() => navigate("/signup")}>
-            Sign up
-          </span>
+          <span className="link" onClick={() => navigate("/signup")}>Sign up</span>
         </p>
       </div>
-
-      <Footer />
     </div>
   );
 }

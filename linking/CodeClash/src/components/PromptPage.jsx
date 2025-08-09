@@ -7,19 +7,18 @@ import Footer from "../Shared/Footer";
 export default function PromptPage() {
   const navigate = useNavigate();
 
-  // Set fixed countdown targets ONCE
   const deadlineMain = Date.now() + 28 * 60 * 60 * 1000 + 24 * 60 * 1000 + 45 * 1000;
   const deadlineOther = Date.now() + 48 * 60 * 60 * 1000 + 20 * 60 * 1000 + 15 * 1000;
 
   const [timeLeftMain, setTimeLeftMain] = useState(getTimeRemaining(deadlineMain));
   const [timeLeftOther, setTimeLeftOther] = useState(getTimeRemaining(deadlineOther));
+  const [selectedLevel, setSelectedLevel] = useState(""); // <-- NEW STATE
 
   useEffect(() => {
     const interval = setInterval(() => {
       setTimeLeftMain(getTimeRemaining(deadlineMain));
       setTimeLeftOther(getTimeRemaining(deadlineOther));
     }, 1000);
-
     return () => clearInterval(interval);
   }, []);
 
@@ -33,58 +32,71 @@ export default function PromptPage() {
     return `${days}d ${hours}h ${minutes}m ${seconds}s`;
   }
 
-  const handleLevelClick = (level) => {
-    alert(`You are being redirected to the ${level} level competition.`);
-  };
+  function handleLevelClick(level) {
+    setSelectedLevel(level);
+  }
+
+  function handleJoinClick() {
+    navigate("/compiler");
+    setSelectedLevel(""); // clear selected level if you want
+  }
 
   return (
-    <div className="page-wrapper">
-      <Header />
+    <div className="prompt-page">
+      <div className="page-wrapper">
+        <Header />
+        <div className="container">
+          <h2 className="live-heading">Live Now:</h2>
 
-      <div className="container">
-        <h2 className="live-heading">Live Now:</h2>
+          <div className="card">
+            <div className="card-header">
+              <h3><strong>CORE CHALLENGE</strong></h3>
+              <span className="timer">{timeLeftMain}</span>
+            </div>
+            <div className="card-content">
+              <p><strong>Prompt:</strong> <em>To build a Book Memory Vault</em></p>
+              <p><strong>Description:</strong> Track books you've read and organize them with personalized tags based on mood, genre, or emotional impact.</p>
 
-        <div className="card">
-          <div className="card-header">
-            <h3><strong>CORE CHALLENGE</strong></h3>
-            <span className="timer">{timeLeftMain}</span>
-          </div>
-          <div className="card-content">
-            <p><strong>Prompt:</strong> <em>To build a Book Memory Vault</em></p>
-            <p><strong>Description:</strong> Track books you've read and organize them with personalized tags based on mood, genre, or emotional impact.</p>
-
-            <div className="level-section">
-              <div className="level-left">
-                <span><strong>Select your level</strong></span>
-                <div className="level-buttons">
-                  <button className="level-btn" onClick={() => handleLevelClick("Beginner")} title="Beginner: HTML & CSS only.">Beginner</button>
-                  <button className="level-btn" onClick={() => handleLevelClick("Intermediate")} title="Intermediate: HTML, CSS, and JavaScript.">Intermediate</button>
-                  <button className="level-btn" onClick={() => handleLevelClick("Advanced")} title="Advanced: Use all technologies for best output.">Advanced</button>
+              <div className="level-section">
+                <div className="level-left">
+                  <span><strong>Select your level</strong></span>
+                  <div className="level-buttons">
+                    {["Beginner", "Intermediate", "Advanced"].map(level => (
+                      <button
+                        key={level}
+                        className={`level-btn ${selectedLevel === level ? "selected" : ""}`}
+                        onClick={() => handleLevelClick(level)}
+                      >
+                        {level}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="level-right">
+                  <button className="start-btn" onClick={handleJoinClick}>
+                    Join Now →
+                  </button>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <div className="card-header">
+              <h3>OTHER CHALLENGES</h3>
+              <span className="timer">{timeLeftOther}</span>
+            </div>
+            <div className="card-content">
+              <p><strong>@TechSolutions has hosted:</strong></p>
+              <p><em>Prompt: Build a Color Palette Picker</em></p>
               <div className="level-right">
-                <button className="start-btn" onClick={() => navigate("/compiler")}>Join Now →</button>
+                <button className="start-btn" onClick={handleJoinClick}>Join Now →</button>
               </div>
             </div>
           </div>
         </div>
-
-        <div className="card">
-          <div className="card-header">
-            <h3>OTHER CHALLENGES</h3>
-            <span className="timer">{timeLeftOther}</span>
-          </div>
-          <div className="card-content">
-            <p><strong>@TechSolutions has hosted:</strong></p>
-            <p><em>Prompt: Build a Color Palette Picker</em></p>
-            <div className="level-right">
-              <button className="start-btn" onClick={() => navigate("/compiler")}>Join Now →</button>
-            </div>
-          </div>
-        </div>
+        <Footer />
       </div>
-
-      <Footer />
     </div>
   );
 }
