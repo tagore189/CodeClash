@@ -1,0 +1,183 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: #0A1E26;
+  color: white;
+  font-size: 16px;
+  margin: 0;
+  padding: 0;
+}
+
+.monitor-container {
+  padding: 40px;
+  min-height: 100vh;
+  text-align: center;
+}
+
+.monitor-title {
+  font-size: 2.2rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.monitor-subtitle {
+  color: #94a3b8;
+  margin-bottom: 30px;
+  font-size: 1.5rem;
+}
+
+.monitor-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.monitor-button {
+  background: #122E38;
+  color: white;
+  border: 2px solid #334155;
+  padding: 12px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitor-button:hover {
+  background: #1e293b;
+}
+
+.monitor-stats {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+
+.monitor-stats div {
+  background: #122E38;
+  padding: 18px 20px;
+  border: 2px solid #1e293b;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.monitor-filters {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 30px;
+}
+
+.monitor-filters input,
+.monitor-filters select {
+  background: #122E38;
+  border: 2px solid #334155;
+  color: white;
+  padding: 12px 16px;
+  border-radius: 10px;
+  outline: none;
+  font-size: 1rem;
+  width: 320px;
+}
+
+.monitor-table {
+  width: 100%;
+  background: #122E38;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 3px solid #1e293b;
+  margin: 0 auto 30px auto;
+  text-align: left;
+}
+
+.monitor-table th,
+.monitor-table td {
+  padding: 14px 18px;
+  text-align: left;
+  border-bottom: 2px solid #1e293b;
+  font-size: 1rem;
+}
+
+.monitor-table th {
+  background: #1e293b;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+.monitor-table tr:last-child td {
+  border-bottom: none;
+}
+
+.monitor-table tr:hover {
+  background: #1e293b;
+}
+
+.level-badge {
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.level-badge.beginner {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+}
+
+.level-badge.intermediate {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.level-badge.advanced {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.monitor-actions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.monitor-actions svg {
+  cursor: pointer;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.2s, color 0.2s;
+}
+
+.monitor-actions svg:hover {
+  transform: scale(1.2);
+  color: #3b82f6;
+}
+
+.monitor-leaderboard-button {
+  background: linear-gradient(90deg, #34d399, #10b981);
+  border: none;
+  padding: 14px 24px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: white;
+  font-weight: 700;
+  font-size: 1.2rem;
+  transition: transform 0.2s;
+}
+
+.monitor-leaderboard-button:hover {
+  transform: scale(1.05);
+}

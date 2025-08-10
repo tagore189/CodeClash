@@ -1,0 +1,142 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Anta&display=swap');
+
+.prompt-page {
+  font-family: 'Inter', sans-serif;
+  background-color: #0A1E26;
+  color: #e6ecf0;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+.prompt-page .page-wrapper {
+  display: flex;
+  flex-direction: column;
+  background-color: #0c1e27;
+  min-height: 100vh;
+}
+
+.prompt-page .container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+.prompt-page .live-heading {
+  font-size: 1.7rem;
+  margin-bottom: 16px;
+  color: #d8eaf3;
+  text-align: left;
+  font-weight: 600;
+  animation: fadeIn 1s ease-in-out;
+}
+
+.prompt-page .card {
+  background: #0e2733;
+  border-radius: 30px;
+  padding: 24px;
+  margin: 24px 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: transform 0.3s ease, box-shadow 0.3s;
+  animation: fadeIn 1s ease-in;
+}
+
+.prompt-page .card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+}
+
+.prompt-page .card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 5px;
+}
+
+.prompt-page .card-content p {
+  margin: 10px 0;
+  font-size: 1.1rem;
+  color: #e2e4dd;
+  text-align: left;
+}
+
+.prompt-page .level-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-top: 20px;
+  font-size: 1.15rem;
+  flex-wrap: wrap;
+}
+
+.prompt-page .level-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 70%;
+  text-align: left;
+}
+
+.prompt-page .level-buttons {
+  display: flex;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.prompt-page .level-btn {
+  background-color: #66916d;
+  color: #fff;
+  border: none;
+  padding: 10px 18px;
+  font-weight: 500;
+  font-size: 1.15rem;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.2s;
+}
+
+.prompt-page .level-btn:hover {
+  background-color: #347048;
+  transform: scale(1.05);
+}
+
+/* ✅ NEW: Selected level button style */
+.prompt-page .level-btn.selected {
+  background-color: #0f5132; /* dark green */
+  color: #fff;
+}
+
+.prompt-page .level-right {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.prompt-page .start-btn {
+  background-color: #beaf91;
+  color: #111;
+  border: none;
+  padding: 12px 28px;
+  border-radius: 30px;
+  font-weight: 600;
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.2s;
+}
+
+.prompt-page .start-btn:hover {
+  background-color: #cec7b7;
+  transform: scale(1.05);
+}
+
+.prompt-page .timer {
+  background: #b13238;
+  padding: 8px 14px;
+  border-radius: 100px;
+  font-weight: 500;
+  font-size: 1.1rem;
+  transition: background-color 0.3s ease;
+}
