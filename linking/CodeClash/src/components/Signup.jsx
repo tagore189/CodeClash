@@ -8,6 +8,8 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [passwordStrength, setPasswordStrength] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const navigate = useNavigate();
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -18,18 +20,45 @@ export default function Signup() {
     return "Medium";
   };
 
-  const handleSignup = () => {
+  const handleSignup = async () => {
+    setErrorMsg("");
     if (!email || !password) {
-      alert("Please fill in all fields.");
+      setErrorMsg("Please fill in all fields.");
+      return;
     } else if (!validEmail(email)) {
-      alert("Please enter a valid email address.");
+      setErrorMsg("Please enter a valid email address.");
+      return;
     } else if (password.length < 8) {
-      alert("Password should be at least 8 characters long.");
-    } else {
-      alert(`Account created for ${email}`);
-      const userType = localStorage.getItem("userType");
-      navigate(userType === "host" ? "/host" : "/prompt");
+      setErrorMsg("Password should be at least 8 characters long.");
+      return;
     }
+    setLoading(true);
+
+    try {
+      const userType = localStorage.getItem("userType");
+      const res = await fetch("http://localhost:5000/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          userType, // 'host' or 'participant'
+        }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        // Optionally save JWT: localStorage.setItem("token", data.token);
+        localStorage.setItem("loggedIn", "true");
+        navigate(data.redirect); // "/host" or "/prompt"
+      } else {
+        setErrorMsg(data.message || "Signup failed. Please try again.");
+      }
+    } catch (err) {
+      setErrorMsg("Server error. Please try again later.");
+    }
+    setLoading(false);
   };
 
   return (
@@ -89,7 +118,7 @@ export default function Signup() {
               right: "10px",
               transform: "translateY(-50%)",
               cursor: "pointer",
-              color: "#666"
+              color: "#666",
             }}
           >
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -97,24 +126,34 @@ export default function Signup() {
         </div>
 
         {password && (
-          <p style={{
-            fontSize: "14px",
-            marginTop: "5px",
-            textAlign: "left",
-            color:
-              passwordStrength === "Weak" ? "#ff4d4d" :
-              passwordStrength === "Medium" ? "#ffc107" :
-              "#4caf50"
-          }}>
+          <p
+            style={{
+              fontSize: "14px",
+              marginTop: "5px",
+              textAlign: "left",
+              color:
+                passwordStrength === "Weak"
+                  ? "#ff4d4d"
+                  : passwordStrength === "Medium"
+                  ? "#ffc107"
+                  : "#4caf50",
+            }}
+          >
             Password Strength: {passwordStrength}
           </p>
         )}
 
+        {errorMsg && (
+          <div style={{ color: "red", fontSize: "14px", margin: "8px 0" }}>
+            {errorMsg}
+          </div>
+        )}
+
         <button
           onClick={handleSignup}
-          disabled={!validEmail(email) || password.length < 8}
+          disabled={!validEmail(email) || password.length < 8 || loading}
         >
-          Sign up for free
+          {loading ? "Signing up..." : "Sign up for free"}
         </button>
 
         <p style={{ fontSize: "12px", color: "#aaa" }}>

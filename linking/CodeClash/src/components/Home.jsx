@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import "../styles/Home.css";
 
@@ -68,9 +68,7 @@ const TechBackground = () => {
   return (
     <div className="tech-background">
       {codeSnippets.map((snippet, index) => (
-        <div
-          key={`snippet-${index}`}
-          className="floating-code"
+        <div key={`snippet-${index}`} className="floating-code"
           style={{
             left: `${Math.random() * 100}%`,
             top: `${Math.random() * 100}%`,
@@ -82,9 +80,7 @@ const TechBackground = () => {
         </div>
       ))}
       {techSymbols.map((symbol, index) => (
-        <div
-          key={`symbol-${index}`}
-          className="floating-symbol"
+        <div key={`symbol-${index}`} className="floating-symbol"
           style={{
             left: `${Math.random() * 100}%`,
             top: `${Math.random() * 100}%`,
@@ -96,9 +92,7 @@ const TechBackground = () => {
         </div>
       ))}
       {Array.from({ length: 50 }, (_, index) => (
-        <div
-          key={`binary-${index}`}
-          className="floating-binary"
+        <div key={`binary-${index}`} className="floating-binary"
           style={{
             left: `${Math.random() * 100}%`,
             top: `${Math.random() * 100}%`,
@@ -109,9 +103,7 @@ const TechBackground = () => {
         </div>
       ))}
       {Array.from({ length: 30 }, (_, index) => (
-        <div
-          key={`tech-${index}`}
-          className="floating-tech"
+        <div key={`tech-${index}`} className="floating-tech"
           style={{
             left: `${Math.random() * 100}%`,
             top: `${Math.random() * 100}%`,
@@ -129,6 +121,17 @@ const TechBackground = () => {
 
 const Home = () => {
   const navigate = useNavigate();
+
+  const handleChoice = (type) => {
+    localStorage.setItem("userType", type);
+
+    // If already logged in, go directly to their page
+    if (localStorage.getItem("loggedIn") === "true") {
+      navigate(type === "host" ? "/host" : "/prompt");
+    } else {
+      navigate("/login");
+    }
+  };
 
   return (
     <div className="home-page">
@@ -183,19 +186,13 @@ const Home = () => {
         <div className="hero-buttons">
           <button
             className="action-button"
-            onClick={() => {
-              localStorage.setItem("userType", "participant");
-              navigate("/login");
-            }}
+            onClick={() => handleChoice("participant")}
           >
             JOIN THE RACE
           </button>
           <button
             className="action-button"
-            onClick={() => {
-              localStorage.setItem("userType", "host");
-              navigate("/login");
-            }}
+            onClick={() => handleChoice("host")}
           >
             HOST A RACE
           </button>

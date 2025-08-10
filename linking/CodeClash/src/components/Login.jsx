@@ -1,17 +1,22 @@
 import { useState, useEffect } from "react";
 import "../styles/loginsignup.css";
 import { useNavigate, Link } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react"; // Lucide icons
+import { Eye, EyeOff } from "lucide-react";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (window.location.pathname === "/login" && localStorage.getItem("loggedIn") === "true") {
+    // If already logged in, auto-redirect based on userType
+    if (
+      window.location.pathname === "/login" &&
+      localStorage.getItem("loggedIn") === "true"
+    ) {
       const userType = localStorage.getItem("userType");
       navigate(userType === "host" ? "/host" : "/prompt");
     }
@@ -19,21 +24,42 @@ export default function Login() {
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
+    setErrorMsg("");
     if (!email || !password) {
-      alert("Please fill in all fields.");
+      setErrorMsg("Please fill in all fields.");
+      return;
     } else if (!validEmail(email)) {
-      alert("Please enter a valid email address.");
-    } else if (email === "test@example.com" && password === "12345678") {
-      setLoading(true);
-      setTimeout(() => {
-        localStorage.setItem("loggedIn", "true");
-        const userType = localStorage.getItem("userType");
-        navigate(userType === "host" ? "/host" : "/prompt");
-      }, 1000);
-    } else {
-      alert("Invalid credentials. Try 'test@example.com' and '12345678'.");
+      setErrorMsg("Please enter a valid email address.");
+      return;
     }
+
+    setLoading(true);
+
+    try {
+      const res = await fetch("http://localhost:5000/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          userType: localStorage.getItem("userType"), // 'host' or 'participant'
+        }),
+      });
+
+      const data = await res.json();
+
+      if (res.ok) {
+        localStorage.setItem("loggedIn", "true");
+        // Optionally save JWT if needed: localStorage.setItem("token", data.token);
+        navigate(data.redirect); // "/host" or "/prompt"
+      } else {
+        setErrorMsg(data.message || "Login failed. Please try again.");
+      }
+    } catch (err) {
+      setErrorMsg("Server error. Please try again later.");
+    }
+    setLoading(false);
   };
 
   return (
@@ -96,6 +122,12 @@ export default function Login() {
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </div>
         </div>
+
+        {errorMsg && (
+          <div style={{ color: "red", fontSize: "14px", margin: "8px 0" }}>
+            {errorMsg}
+          </div>
+        )}
 
         <button
           onClick={handleLogin}
