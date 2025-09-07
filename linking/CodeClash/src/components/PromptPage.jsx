@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import "../styles/PromptPage.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
@@ -7,23 +8,25 @@ import Footer from "../Shared/Footer";
 export default function PromptPage() {
   const navigate = useNavigate();
 
-  const deadlineMain = Date.now() + 28 * 60 * 60 * 1000 + 24 * 60 * 1000 + 45 * 1000;
-  const deadlineOther = Date.now() + 48 * 60 * 60 * 1000 + 20 * 60 * 1000 + 15 * 1000;
-
-  const [timeLeftMain, setTimeLeftMain] = useState(getTimeRemaining(deadlineMain));
-  const [timeLeftOther, setTimeLeftOther] = useState(getTimeRemaining(deadlineOther));
-  const [selectedLevel, setSelectedLevel] = useState(""); // <-- NEW STATE
+  const [challenges, setChallenges] = useState([]);
+  const [selectedLevel, setSelectedLevel] = useState("");
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeLeftMain(getTimeRemaining(deadlineMain));
-      setTimeLeftOther(getTimeRemaining(deadlineOther));
-    }, 1000);
-    return () => clearInterval(interval);
+    // Fetch challenges from backend
+    axios
+      .get("http://localhost:5000/api/challenges")
+      .then((res) => {
+        setChallenges(res.data);
+      })
+      .catch((err) => {
+        console.error("Error fetching challenges:", err);
+      });
   }, []);
 
+  // Format countdown timer
   function getTimeRemaining(endTime) {
-    const total = endTime - Date.now();
+    if (!endTime) return "No deadline";
+    const total = new Date(endTime).getTime() - Date.now();
     if (total <= 0) return "0d 0h 0m 0s";
     const seconds = Math.floor((total / 1000) % 60);
     const minutes = Math.floor((total / 1000 / 60) % 60);
@@ -32,13 +35,20 @@ export default function PromptPage() {
     return `${days}d ${hours}h ${minutes}m ${seconds}s`;
   }
 
+  // Timer refresh
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => setTick((prev) => prev + 1), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   function handleLevelClick(level) {
     setSelectedLevel(level);
   }
 
-  function handleJoinClick() {
-    navigate("/compiler");
-    setSelectedLevel(""); // clear selected level if you want
+  function handleJoinClick(challengeId) {
+    navigate(`/compiler/${challengeId}`, { state: { level: selectedLevel } });
+    setSelectedLevel("");
   }
 
   return (
@@ -46,54 +56,58 @@ export default function PromptPage() {
       <div className="page-wrapper">
         <Header />
         <div className="container">
-          <h2 className="live-heading">Live Now:</h2>
+          <h2 className="live-heading">Live Challenges</h2>
 
-          <div className="card">
-            <div className="card-header">
-              <h3><strong>CORE CHALLENGE</strong></h3>
-              <span className="timer">{timeLeftMain}</span>
-            </div>
-            <div className="card-content">
-              <p><strong>Prompt:</strong> <em>To build a Book Memory Vault</em></p>
-              <p><strong>Description:</strong> Track books you've read and organize them with personalized tags based on mood, genre, or emotional impact.</p>
+          {challenges.map((challenge) => (
+            <div key={challenge._id} className="card">
+              <div className="card-header">
+                <h3>
+                  <strong>{challenge.title}</strong>
+                </h3>
+                <span className="timer">
+                  {getTimeRemaining(challenge.endTime)}
+                </span>
+              </div>
+              <div className="card-content">
+                <p>
+                  <strong>Prompt:</strong> <em>{challenge.prompt}</em>
+                </p>
+                <p>
+                  <strong>Description:</strong> {challenge.description}
+                </p>
 
-              <div className="level-section">
-                <div className="level-left">
-                  <span><strong>Select your level</strong></span>
-                  <div className="level-buttons">
-                    {["Beginner", "Intermediate", "Advanced"].map(level => (
-                      <button
-                        key={level}
-                        className={`level-btn ${selectedLevel === level ? "selected" : ""}`}
-                        onClick={() => handleLevelClick(level)}
-                      >
-                        {level}
-                      </button>
-                    ))}
+                <div className="level-section">
+                  <div className="level-left">
+                    <span>
+                      <strong>Select your level</strong>
+                    </span>
+                    <div className="level-buttons">
+                      {["Beginner", "Intermediate", "Advanced"].map((level) => (
+                        <button
+                          key={level}
+                          className={`level-btn ${
+                            selectedLevel === level ? "selected" : ""
+                          }`}
+                          onClick={() => handleLevelClick(level)}
+                        >
+                          {level}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="level-right">
+                    <button
+                      className="start-btn"
+                      onClick={() => handleJoinClick(challenge._id)}
+                      disabled={!selectedLevel}
+                    >
+                      Join Now →
+                    </button>
                   </div>
                 </div>
-                <div className="level-right">
-                  <button className="start-btn" onClick={handleJoinClick}>
-                    Join Now →
-                  </button>
-                </div>
               </div>
             </div>
-          </div>
-
-          <div className="card">
-            <div className="card-header">
-              <h3>OTHER CHALLENGES</h3>
-              <span className="timer">{timeLeftOther}</span>
-            </div>
-            <div className="card-content">
-              <p><strong>@TechSolutions has hosted:</strong></p>
-              <p><em>Prompt: Build a Color Palette Picker</em></p>
-              <div className="level-right">
-                <button className="start-btn" onClick={handleJoinClick}>Join Now →</button>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
         <Footer />
       </div>
