@@ -1,0 +1,10 @@
+{
+  "name": "25aacr16",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "concurrently -n backend,codeclash,host,participant -c blue,green,yellow,magenta \"npm run dev --prefix backend\" \"npm run dev --prefix codeclash-backend\" \"npm run dev --prefix host-backend\" \"npm run dev --prefix participant\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}
