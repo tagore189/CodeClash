@@ -1,11 +1,14 @@
-const express = require('express');
+import express from "express";
+
 const router = express.Router();
-const leaderboardController = require('../controllers/leaderboardController');
 
-// Get overall leaderboard with optional level filter
-router.get('/', leaderboardController.getOverallLeaderboard);
+// Example: static leaderboard
+router.get("/", (req, res) => {
+  res.json([
+    { username: "Alice", score: 120 },
+    { username: "Bob", score: 95 },
+    { username: "Charlie", score: 80 },
+  ]);
+});
 
-// Get contest-specific leaderboard
-router.get('/contest/:contestId', leaderboardController.getContestLeaderboard);
-
-module.exports = router;
+export default router;
