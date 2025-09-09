@@ -1,0 +1,12 @@
+{
+  "name": "codeclash-root",
+  "private": true,
+  "scripts": {
+    "start": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd codeclash-backend && npm start",
+    "client": "cd codeclash && npm run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^8.0.0"
+  }
+}
