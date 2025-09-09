@@ -26,12 +26,12 @@ export default function App() {
       <Route path="/prompt" element={<PromptPage />} />
       <Route path="/compiler" element={<Compiler />} />
       <Route path="/leaderboard" element={<Leaderboard />} />
+      <Route path="/leaderboard/:level" element={<LeaderboardHost />} />
+      <Route path="/monitor" element={<Monitor />} />
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/profile" element={<ProfilePage />} />
-           <Route path="/monitor" element={<Monitor />} />
-      <Route path="/leaderboard/:level" element={<LeaderboardHost />} />
     </Routes>
   );
 }

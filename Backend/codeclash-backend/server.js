@@ -1,27 +1,50 @@
-// server.js
+// codeclash-backend/server.js
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
-dotenv.config();
-
 import authRoutes from "./routes/authRoutes.js";
 
+dotenv.config();
+
 const app = express();
+
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-mongoose.connect(process.env.MONGO_URI, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-})
-.then(() => console.log("MongoDB Connected"))
-.catch(err => {
-  console.log("MongoDB connection error:", err);
-  process.exit(1);
+// Root route
+app.get("/", (req, res) => {
+  res.json({
+    status: "🚀 CodeClash backend is running",
+    endpoints: {
+      auth: "/auth",
+    },
+    timestamp: new Date().toISOString(),
+  });
 });
 
-// Use auth routes
-app.use("/", authRoutes);
+// Routes
+app.use("/auth", authRoutes);
 
-app.listen(5000, () => console.log("Server running on port 5000"));
+// Database connection
+const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/codeclash";
+mongoose
+  .connect(MONGO_URI)
+  .then(() => console.log("✅ MongoDB Connected"))
+  .catch((err) => {
+    console.error("❌ MongoDB connection error:", err.message);
+    process.exit(1);
+  });
+
+// Server
+const PORT = process.env.PORT || 5004;
+app.listen(PORT, () => {
+  console.log(`🚀 CodeClash backend running at http://localhost:${PORT}`);
+});
+
+// Graceful shutdown
+process.on("SIGINT", async () => {
+  console.log("\n🛑 Shutting down CodeClash backend...");
+  process.exit(0);
+});

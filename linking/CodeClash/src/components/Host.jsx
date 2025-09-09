@@ -115,7 +115,6 @@ const Host = () => {
   return (
     <div className="host-container">
       <Header />
-      
       <main className="host-content">
         <section className="create-challenge">
           <h2>Create New Challenge</h2>

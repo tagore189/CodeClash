@@ -1,11 +1,14 @@
-const express = require('express');
+import express from "express";
+
 const router = express.Router();
-const scoreController = require('../controllers/scoreController');
 
-// Evaluate a submission
-router.post('/evaluate/:submissionId', scoreController.evaluateSubmission);
+// Example: add a score
+router.post("/", (req, res) => {
+  const { username, score } = req.body;
+  if (!username || !score) {
+    return res.status(400).json({ message: "Username and score are required" });
+  }
+  res.json({ message: "Score added", username, score });
+});
 
-// Get user statistics
-router.get('/user-stats/:userId', scoreController.getUserStats);
-
-module.exports = router;
+export default router;

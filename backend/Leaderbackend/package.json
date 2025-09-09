@@ -1,6 +1,7 @@
 {
   "name": "leaderbackend",
   "version": "1.0.0",
+  "type":"module",
   "description": "Backend for CodeClash leaderboard system",
   "main": "server.js",
   "scripts": {
