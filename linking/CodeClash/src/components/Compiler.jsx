@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/compiler.css";
 import Header from "../Shared/Header";
+import { submitCode } from "../api/compiler";
 
 export default function Compiler() {
   const [activeTab, setActiveTab] = useState("index.html");
@@ -36,13 +37,17 @@ export default function Compiler() {
     </html>
   `;
 
-  const handleSubmit = () => {
-    console.log("✅ Submitted code:", files);
+const handleSubmit = async () => {
+  try {
+    const res = await submitCode(files, "currentUserId", "currentChallengeId");
+    console.log("✅ Submitted:", res.data);
     setSubmitted(true);
-    setTimeout(() => {
-      navigate("/leaderboard");
-    }, 1000);
-  };
+    setTimeout(() => navigate("/leaderboard"), 1000);
+  } catch (err) {
+    console.error("❌ Submission failed:", err);
+    alert("Failed to submit code. Try again.");
+  }
+};
 
   const handleAddFile = () => {
     const fileType = prompt("Enter file type: html, css, or js")?.toLowerCase();

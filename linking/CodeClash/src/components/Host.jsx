@@ -4,7 +4,7 @@ import '../styles/Host.css';
 import Header from '../Shared/Header';
 import Footer from '../Shared/Footer';
 
-const API_URL = "http://localhost:3000/challenges";
+const API_URL = "http://localhost:5000/api/challenges";
 
 const Timer = ({ endTime }) => {
   const calculateTimeLeft = () => {
@@ -115,7 +115,6 @@ const Host = () => {
   return (
     <div className="host-container">
       <Header />
-      
       <main className="host-content">
         <section className="create-challenge">
           <h2>Create New Challenge</h2>

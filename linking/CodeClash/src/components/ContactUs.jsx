@@ -3,6 +3,7 @@ import '../styles/ContactUs.css';
 import { useNavigate } from "react-router-dom";
 import Header from '../Shared/Header';
 import Footer from '../Shared/Footer';
+import { sendContact } from "../api/contact";
 
 const ContactPage = () => {
   const navigate = useNavigate();
@@ -19,20 +20,17 @@ const ContactPage = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const { fullname, email, subject, message } = formData;
-
-    if (!fullname.trim()) return alert('Please enter your full name.');
-    if (!email.trim()) return alert('Please enter your email.');
-    if (!subject.trim()) return alert('Please enter a subject.');
-    if (!message.trim()) return alert('Please enter your message.');
-
-    alert(`Thanks, ${fullname.trim()}! We'll get back to you soon.`);
-    console.log('Submitted Data:', formData);
-
-    setFormData({ fullname: '', email: '', subject: '', phone: '', message: '' });
-  };
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+  try {
+    await sendContact(formData);
+    alert(`Thanks, ${formData.fullname}! We'll get back to you soon.`);
+    setFormData({ fullname: "", email: "", subject: "", phone: "", message: "" });
+  } catch (err) {
+    console.error("❌ Error:", err);
+    alert("Something went wrong. Please try again.");
+  }
+};
 
   return (
     <>
