@@ -10,7 +10,7 @@ const leaderboard = [
   { name: "user09216", points: 865 },
   { name: "user0675", points: 749 },
   { name: "user2675", points: 699 }
-.,];
+];
 
 // Podium Component
 function Podium({ topThree }) {
