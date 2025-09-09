@@ -27,7 +27,7 @@ export default function App() {
       <Route path="/compiler/:projectId?" element={<Compiler />} />
       <Route path="/leaderboard" element={<Leaderboard />} />
       <Route path="/leaderboard/:level" element={<LeaderboardHost />} />
-      <Route path="/monitor" element={<Monitor />} />
+      <Route path="/monitor/:id" element={<Monitor />} /> 
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/about" element={<AboutPage />} />
