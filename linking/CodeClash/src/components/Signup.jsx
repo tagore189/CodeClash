@@ -1,7 +1,8 @@
 import { useState } from "react";
 import "../styles/loginsignup.css";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
+import API_BASES from "../api/apiConfig"; // Correct import path
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -22,42 +23,46 @@ export default function Signup() {
 
   const handleSignup = async () => {
     setErrorMsg("");
+
     if (!email || !password) {
       setErrorMsg("Please fill in all fields.");
       return;
-    } else if (!validEmail(email)) {
+    }
+
+    if (!validEmail(email)) {
       setErrorMsg("Please enter a valid email address.");
       return;
-    } else if (password.length < 8) {
+    }
+
+    if (password.length < 8) {
       setErrorMsg("Password should be at least 8 characters long.");
       return;
     }
+
     setLoading(true);
 
     try {
-      const userType = localStorage.getItem("userType");
-      const res = await fetch("http://localhost:5004/signup", {
+      const userType = localStorage.getItem("userType"); // 'host' or 'participant'
+
+      const res = await fetch(`${API_BASES.codeclash}/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password,
-          userType, // 'host' or 'participant'
-        }),
+        body: JSON.stringify({ email, password, userType }),
       });
 
       const data = await res.json();
 
       if (res.ok) {
-        // Optionally save JWT: localStorage.setItem("token", data.token);
         localStorage.setItem("loggedIn", "true");
-        navigate(data.redirect); // "/host" or "/prompt"
+        navigate(data.redirect || "/"); // fallback redirect if not provided
       } else {
         setErrorMsg(data.message || "Signup failed. Please try again.");
       }
     } catch (err) {
       setErrorMsg("Server error. Please try again later.");
+      console.error("Signup error:", err); // optional: for debugging
     }
+
     setLoading(false);
   };
 
@@ -77,7 +82,7 @@ export default function Signup() {
         </div>
       </header>
 
-      {/* Form */}
+      {/* Signup Form */}
       <div className="auth-box">
         <div className="social-buttons">
           <button onClick={() => alert("Google Signup coming soon!")}>
@@ -98,7 +103,7 @@ export default function Signup() {
           className={!validEmail(email) && email ? "input-error" : ""}
         />
 
-        {/* Password with eye icon */}
+        {/* Password with eye toggle */}
         <div style={{ position: "relative", width: "100%" }}>
           <input
             type={showPassword ? "text" : "password"}
