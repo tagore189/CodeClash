@@ -2,7 +2,7 @@ import { useState } from "react";
 import "../styles/loginsignup.css";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
-import API_BASES from "../api/apiConfig"; // Correct import path
+import API_BASES from "../api/apiConfig"; // Correct import
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -39,12 +39,16 @@ export default function Signup() {
       return;
     }
 
+    const userType = localStorage.getItem("userType"); // 'host' or 'participant'
+    if (!userType) {
+      setErrorMsg("User type not selected. Please go back and select host or participant.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const userType = localStorage.getItem("userType"); // 'host' or 'participant'
-
-      const res = await fetch(`${API_BASES.codeclash}/signup`, {
+      const res = await fetch(`${API_BASES.codeclash}/auth/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, userType }),
@@ -54,13 +58,14 @@ export default function Signup() {
 
       if (res.ok) {
         localStorage.setItem("loggedIn", "true");
-        navigate(data.redirect || "/"); // fallback redirect if not provided
+        localStorage.setItem("token", data.token); // optional JWT
+        navigate(data.redirect || "/"); // fallback redirect
       } else {
         setErrorMsg(data.message || "Signup failed. Please try again.");
       }
     } catch (err) {
       setErrorMsg("Server error. Please try again later.");
-      console.error("Signup error:", err); // optional: for debugging
+      console.error("Signup error:", err);
     }
 
     setLoading(false);
