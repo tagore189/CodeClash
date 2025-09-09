@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import "../styles/Leaderboard.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
-import { getLeaderboard } from "../api/leaderboard"; // API call
+import { getLeaderboard } from "../api/leaderboard"; // Make sure this import exists
 
 // Podium Component
 function Podium({ topThree }) {
@@ -58,31 +58,29 @@ function LeaderList({ users }) {
 
 // Main Leaderboard Component
 export default function Leaderboard() {
-  const [leaderboard, setLeaderboard] = useState([]); 
-
+  const [leaderboard, setLeaderboard] = useState([]);
 
   // Function to fetch leaderboard
-  const fetchLeaderboard = () => {
-    getLeaderboard()
-      .then((data) => setLeaders(data))
-      .catch((err) => console.error("Error fetching leaderboard:", err));
+  const fetchLeaderboard = async () => {
+    try {
+      const data = await getLeaderboard();
+      setLeaderboard(data);
+    } catch (err) {
+      console.error("Error fetching leaderboard:", err);
+    }
   };
 
   useEffect(() => {
     const loadData = async () => {
-      try {
-        const data = await fetchLeaderboard();
-        setLeaderboard(data);
-      } catch (err) {
-        console.error("Failed to load leaderboard:", err);
-      }
+      await fetchLeaderboard();
     };
+
     loadData();
     const interval = setInterval(loadData, 10000); // refresh every 10s
     return () => clearInterval(interval);
-      }, []);
+  }, []);
 
-  if (leaders.length === 0) {
+  if (leaderboard.length === 0) {
     return (
       <div className="leaderboard-app">
         <Header />
@@ -95,8 +93,8 @@ export default function Leaderboard() {
     );
   }
 
-  const topThree = leaders.slice(0, 3);
-  const others = leaders.slice(3);
+  const topThree = leaderboard.slice(0, 3);
+  const others = leaderboard.slice(3);
 
   return (
     <div className="leaderboard-app">
