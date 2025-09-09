@@ -2,7 +2,15 @@ import React, { useEffect, useState } from "react";
 import "../styles/Leaderboard.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
-import { getLeaderboard } from "../api/leaderboard"; // API call
+
+// Sample leaderboard data
+const leaderboard = [
+  { name: "user09213", points: 1024 },
+  { name: "user09214", points: 965 },
+  { name: "user09216", points: 865 },
+  { name: "user0675", points: 749 },
+  { name: "user2675", points: 699 }
+.,];
 
 // Podium Component
 function Podium({ topThree }) {
