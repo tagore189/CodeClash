@@ -1,4 +1,3 @@
-// compiler-backend/server.js
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
@@ -8,6 +7,7 @@ const submissionRoutes = require("./routes/submissionRoutes");
 const Project = require("./models/Project");
 
 dotenv.config();
+connectDB();
 
 const app = express();
 
@@ -31,37 +31,24 @@ app.get("/", (req, res) => {
   });
 });
 
-// Connect to MongoDB and auto-create default project
-connectDB()
-  .then(async () => {
-    try {
-      const projectCount = await Project.countDocuments();
-      if (projectCount === 0) {
-        const defaultProject = new Project({
-          name: "Default Project",
-          description: "Auto-created default project",
-        });
-        await defaultProject.save();
-        console.log("✅ Default project created");
-      } else {
-        console.log("✅ Project(s) already exist, skipping auto-create");
-      }
-    } catch (err) {
-      console.error("❌ Error ensuring default project:", err.message);
+// Ensure default project exists
+(async () => {
+  try {
+    const count = await Project.countDocuments();
+    if (count === 0) {
+      await new Project({ name: "Default Project", description: "Auto-created default project" }).save();
+      console.log("✅ Default project created");
     }
-  })
-  .catch((err) => {
-    console.error("❌ MongoDB connection error:", err.message);
-    process.exit(1);
-  });
+  } catch (err) {
+    console.error("❌ Error ensuring default project:", err.message);
+  }
+})();
 
 const PORT = process.env.PORT || 5001;
-app.listen(PORT, () => {
-  console.log(`🚀 Compiler backend running at http://localhost:${PORT}`);
-});
+app.listen(PORT, () => console.log(`🚀 Compiler backend running at http://localhost:${PORT}`));
 
 // Graceful shutdown
-process.on("SIGINT", async () => {
+process.on("SIGINT", () => {
   console.log("\n🛑 Shutting down Compiler backend...");
   process.exit(0);
 });
