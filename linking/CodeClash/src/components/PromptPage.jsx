@@ -14,7 +14,7 @@ export default function PromptPage() {
   useEffect(() => {
     // Fetch challenges from backend
     axios
-      .get("http://localhost:5000/api/challenges")
+      .get("http://localhost:5003/api/challenges")
       .then((res) => {
         setChallenges(res.data);
       })
