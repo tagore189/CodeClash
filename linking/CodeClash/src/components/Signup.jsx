@@ -53,9 +53,7 @@ export default function Signup() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, userType }),
       });
-
       const data = await res.json();
-
       if (res.ok) {
         localStorage.setItem("loggedIn", "true");
         localStorage.setItem("token", data.token); // optional JWT
@@ -67,7 +65,6 @@ export default function Signup() {
       setErrorMsg("Server error. Please try again later.");
       console.error("Signup error:", err);
     }
-
     setLoading(false);
   };
 
