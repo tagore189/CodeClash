@@ -36,7 +36,7 @@ export default function Signup() {
 
     try {
       const userType = localStorage.getItem("userType");
-      const res = await fetch("http://localhost:5000/signup", {
+      const res = await fetch("http://localhost:5004/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

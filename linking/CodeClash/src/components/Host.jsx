@@ -4,7 +4,7 @@ import '../styles/Host.css';
 import Header from '../Shared/Header';
 import Footer from '../Shared/Footer';
 
-const API_URL = "http://localhost:5000/api/challenges";
+const API_URL = "http://localhost:3000/challenges";
 
 const Timer = ({ endTime }) => {
   const calculateTimeLeft = () => {
