@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import "../styles/Leaderboard.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
-import { getLeaderboard } from "../api/leaderboard"; // Make sure this import exists
+import { getLeaderboard } from "../api/leaderboard"; // Ensure this hits Leaderbackend API
 
 // Podium Component
 function Podium({ topThree }) {
@@ -60,23 +60,24 @@ function LeaderList({ users }) {
 export default function Leaderboard() {
   const [leaderboard, setLeaderboard] = useState([]);
 
-  // Function to fetch leaderboard
   const fetchLeaderboard = async () => {
     try {
-      const data = await getLeaderboard();
-      setLeaderboard(data);
+      const data = await getLeaderboard(); // GET /leaderboard from Leaderbackend
+      // Filter only graded submissions
+      const graded = data.filter((entry) => entry.status === "graded");
+      // Sort by score descending, then time ascending
+      graded.sort((a, b) =>
+        b.score === a.score ? new Date(a.submittedAt) - new Date(b.submittedAt) : b.score - a.score
+      );
+      setLeaderboard(graded);
     } catch (err) {
       console.error("Error fetching leaderboard:", err);
     }
   };
 
   useEffect(() => {
-    const loadData = async () => {
-      await fetchLeaderboard();
-    };
-
-    loadData();
-    const interval = setInterval(loadData, 10000); // refresh every 10s
+    fetchLeaderboard();
+    const interval = setInterval(fetchLeaderboard, 10000); // refresh every 10s
     return () => clearInterval(interval);
   }, []);
 
@@ -85,7 +86,7 @@ export default function Leaderboard() {
       <div className="leaderboard-app">
         <Header />
         <main className="leaderboard-main">
-          <h2 className="prompt-title">LEADER BOARD THIS WEEK!</h2>
+          <h2 className="prompt-title">LEADERBOARD THIS WEEK!</h2>
           <p>Loading leaderboard...</p>
         </main>
         <Footer />
@@ -99,13 +100,11 @@ export default function Leaderboard() {
   return (
     <div className="leaderboard-app">
       <Header />
-
       <main className="leaderboard-main">
-        <h2 className="prompt-title">LEADER BOARD THIS WEEK!</h2>
+        <h2 className="prompt-title">LEADERBOARD THIS WEEK!</h2>
         <Podium topThree={topThree} />
         <LeaderList users={others} />
       </main>
-
       <Footer />
     </div>
   );

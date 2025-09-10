@@ -3,12 +3,9 @@ import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import dotenv from "dotenv";
-
-import Host from "../models/Host.js";
-import Participant from "../models/Participant.js";
+import User from "../models/User.js";
 
 dotenv.config();
-
 const router = express.Router();
 
 // Utility function to generate JWT token
@@ -16,7 +13,9 @@ const generateToken = (id, role) => {
   return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: "1d" });
 };
 
+// ==========================
 // Signup Route
+// ==========================
 router.post("/signup", async (req, res) => {
   const { email, password, userType } = req.body;
 
@@ -25,63 +24,36 @@ router.post("/signup", async (req, res) => {
   }
 
   try {
+    // Check if email already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ message: "Email already registered." });
+    }
+
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    if (userType === "host") {
-      // Check if email already exists in participants
-      const existsInParticipant = await Participant.findOne({ email });
-      if (existsInParticipant) {
-        return res.status(400).json({
-          message:
-            "This email is already registered as a participant. Please use a different email.",
-        });
-      }
+    // Create new user with role
+    const newUser = new User({
+      email,
+      password: hashedPassword,
+      role: userType, // "host" or "participant"
+    });
+    await newUser.save();
 
-      // Check if already registered as host (optional but good)
-      const existsInHost = await Host.findOne({ email });
-      if (existsInHost) {
-        return res.status(400).json({ message: "Email already registered." });
-      }
+    const token = generateToken(newUser._id, newUser.role);
+    const redirectUrl = newUser.role === "host" ? "/host" : "/prompt";
 
-      // Create new host
-      const newHost = new Host({ email, password: hashedPassword });
-      await newHost.save();
-
-      const token = generateToken(newHost._id, "host");
-      return res.status(201).json({ token, redirect: "/host" });
-    } else if (userType === "participant") {
-      // Check if email already exists in hosts
-      const existsInHost = await Host.findOne({ email });
-      if (existsInHost) {
-        return res.status(400).json({
-          message:
-            "This email is already registered as a host. Please use a different email.",
-        });
-      }
-
-      // Check if already registered as participant
-      const existsInParticipant = await Participant.findOne({ email });
-      if (existsInParticipant) {
-        return res.status(400).json({ message: "Email already registered." });
-      }
-
-      // Create new participant
-      const newParticipant = new Participant({ email, password: hashedPassword });
-      await newParticipant.save();
-
-      const token = generateToken(newParticipant._id, "participant");
-      return res.status(201).json({ token, redirect: "/prompt" });
-    } else {
-      return res.status(400).json({ message: "Invalid user type." });
-    }
+    return res.status(201).json({ token, redirect: redirectUrl });
   } catch (error) {
     console.error("Signup error:", error);
     return res.status(500).json({ message: "Server error during signup." });
   }
 });
 
+// ==========================
 // Login Route
+// ==========================
 router.post("/login", async (req, res) => {
   const { email, password, userType } = req.body;
 
@@ -90,22 +62,12 @@ router.post("/login", async (req, res) => {
   }
 
   try {
-    let user = null;
-    if (userType === "host") {
-      user = await Host.findOne({ email });
-      if (!user)
-        return res.status(400).json({
-          message: "No host account found with this email. Please signup first.",
-        });
-    } else if (userType === "participant") {
-      user = await Participant.findOne({ email });
-      if (!user)
-        return res.status(400).json({
-          message:
-            "No participant account found with this email. Please signup first.",
-        });
-    } else {
-      return res.status(400).json({ message: "Invalid user type." });
+    // Find user with matching email + role
+    const user = await User.findOne({ email, role: userType });
+    if (!user) {
+      return res.status(400).json({
+        message: `No ${userType} account found with this email. Please signup first.`,
+      });
     }
 
     // Compare hashed password
@@ -114,9 +76,9 @@ router.post("/login", async (req, res) => {
       return res.status(400).json({ message: "Invalid credentials." });
     }
 
-    // Generate token & respond with redirect URL based on role
-    const token = generateToken(user._id, userType);
-    const redirectUrl = userType === "host" ? "/host" : "/prompt";
+    // Generate token & redirect
+    const token = generateToken(user._id, user.role);
+    const redirectUrl = user.role === "host" ? "/host" : "/prompt";
 
     return res.status(200).json({ token, redirect: redirectUrl });
   } catch (error) {

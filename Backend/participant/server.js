@@ -1,32 +1,25 @@
-// participant/server.js
-import dotenv from "dotenv";
+import express from "express";
 import mongoose from "mongoose";
-import app from "./app.js";
+import cors from "cors";
+import dotenv from "dotenv";
+import challengeRoutes from "./routes/challengeRoutes.js";
 
 dotenv.config();
 
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// Connect to the same shared DB
+mongoose.connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/codeclash")
+  .then(() => console.log("✅ MongoDB Connected (Participant)"))
+  .catch(err => console.log("❌ MongoDB Connection Error:", err));
+
+// Health check
+app.get("/api/health", (req, res) => res.json({ status: "Participant server running" }));
+
+// Routes
+app.use("/api/challenges", challengeRoutes);
+
 const PORT = process.env.PORT || 5003;
-const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/codeclash";
-
-// Database connection
-mongoose
-  .connect(MONGO_URI)
-  .then(() => {
-    console.log("✅ MongoDB connected");
-    
-    app.listen(PORT, () => {
-      console.log(`🚀 Participant-backend running at http://localhost:${PORT}`);
-      console.log(`📊 Health check: http://localhost:${PORT}/api/health`);
-    });
-  })
-  .catch((err) => {
-    console.error("❌ MongoDB connection error:", err.message);
-    process.exit(1);
-  });
-
-// Graceful shutdown
-process.on("SIGINT", async () => {
-  console.log("\n🛑 Shutting down Participant-backend...");
-  await mongoose.connection.close();
-  process.exit(0);
-});
+app.listen(PORT, () => console.log(`🚀 Participant server running on http://localhost:${PORT}`));

@@ -1,8 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
 import "../styles/compiler.css";
 import Header from "../Shared/Header";
-import { submitCode, getCurrentProject } from "../api/compiler";
+
+// Backend URLs
+const HOST_API = "http://localhost:5003/api/challenges"; // Host DB for challenges
+const LEADER_API = "http://localhost:5005/api/submissions"; // Leader DB for submissions
 
 export default function Compiler() {
   const [activeTab, setActiveTab] = useState("index.html");
@@ -13,24 +17,33 @@ export default function Compiler() {
   });
   const [fullPreview, setFullPreview] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [projectId, setProjectId] = useState(null);
+  const [challenge, setChallenge] = useState(null);
 
   const navigate = useNavigate();
+  const { challengeId } = useParams();
 
-  // Get current project ID from backend
+  // ✅ Fetch challenge by ID (from host DB)
   useEffect(() => {
-    const fetchProject = async () => {
+    const fetchChallenge = async () => {
       try {
-        const project = await getCurrentProject();
-        setProjectId(project._id);
+        const res = await axios.get(`${HOST_API}/${challengeId}`);
+        setChallenge(res.data);
+
+        // If backend provides starter files, load them
+        if (res.data.files && res.data.files.length > 0) {
+          const initialFiles = {};
+          res.data.files.forEach((f) => (initialFiles[f.filename] = f.content));
+          setFiles(initialFiles);
+          setActiveTab(Object.keys(initialFiles)[0]);
+        }
       } catch (err) {
-        console.error("❌ Failed to get current project:", err);
+        console.error("❌ Failed to fetch challenge:", err);
       }
     };
-    fetchProject();
-  }, []);
+    fetchChallenge();
+  }, [challengeId]);
 
-  // Construct iframe srcDoc
+  // ✅ Construct iframe srcDoc
   const srcDoc = `
     <!DOCTYPE html>
     <html lang="en">
@@ -56,22 +69,27 @@ export default function Compiler() {
     </html>
   `;
 
-  // Submit code
+  // ✅ Submit code to Leader DB
   const handleSubmit = async () => {
-    if (!projectId) {
-      alert("❌ Project not loaded yet!");
+    if (!challenge) {
+      alert("❌ Challenge not loaded yet!");
       return;
     }
 
-    const formattedFiles = Object.keys(files).map((filename) => ({
-      filename,
-      content: files[filename],
-    }));
+    const submissionPayload = {
+      challengeId: challenge._id,
+      challengeTitle: challenge.title,
+      files: Object.keys(files).map((filename) => ({
+        filename,
+        content: files[filename],
+      })),
+      submittedAt: new Date(),
+    };
 
     try {
-      const res = await submitCode(projectId, formattedFiles);
-      console.log("✅ Submitted:", res.data);
+      await axios.post(LEADER_API, submissionPayload);
       setSubmitted(true);
+      alert("✅ Code submitted successfully!");
       setTimeout(() => navigate("/leaderboard"), 1000);
     } catch (err) {
       console.error("❌ Submission failed:", err);

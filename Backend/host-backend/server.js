@@ -10,30 +10,25 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// MongoDB connection with simpler error handling
-mongoose.connect(process.env.MONGO_URI || "mongodb://localhost:27017/challenges")
-  .then(() => console.log("MongoDB Connected"))
-  .catch(err => console.log("MongoDB Connection Error:", err));
+// Connect to the shared DB
+mongoose.connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/codeclash")
+  .then(() => console.log("✅ MongoDB Connected (Host)"))
+  .catch(err => console.log("❌ MongoDB Connection Error:", err));
 
-// Enhanced root route with server info
+// Routes
+app.use("/challenges", challengeRoutes);
+
+// Root info
 app.get("/", (req, res) => {
   res.json({
-    status: "Server is running",
-    availableEndpoints: {
-      getChallenges: "GET /challenges",
-      addChallenge: "POST /challenges"
+    status: "Host server running",
+    endpoints: {
+      getChallenges: "/challenges",
+      addChallenge: "/challenges"
     },
     timestamp: new Date().toISOString()
   });
 });
 
-// Mount routes
-app.use("/challenges", challengeRoutes);
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-  console.log(`Test endpoints:`);
-  console.log(`- GET all challenges: http://localhost:${PORT}/challenges`);
-  console.log(`- POST new challenge: http://localhost:${PORT}/challenges`);
-});
+const PORT = process.env.PORT || 5001;
+app.listen(PORT, () => console.log(`🚀 Host server running on http://localhost:${PORT}`));
