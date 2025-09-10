@@ -1,15 +1,25 @@
-import dotenv from "dotenv";
+import express from "express";
 import mongoose from "mongoose";
-import app from "./app.js";
+import cors from "cors";
+import dotenv from "dotenv";
+import challengeRoutes from "./routes/challengeRoutes.js";
 
 dotenv.config();
 
-const PORT = process.env.PORT || 5000;
-const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/codeclash";
+const app = express();
+app.use(cors());
+app.use(express.json());
 
-mongoose.connect(MONGO_URI)
-  .then(() => {
-    console.log("✅ MongoDB connected");
-    app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
-  })
-  .catch((err) => console.error("❌ MongoDB connection error:", err));
+// Connect to the same shared DB
+mongoose.connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/codeclash")
+  .then(() => console.log("✅ MongoDB Connected (Participant)"))
+  .catch(err => console.log("❌ MongoDB Connection Error:", err));
+
+// Health check
+app.get("/api/health", (req, res) => res.json({ status: "Participant server running" }));
+
+// Routes
+app.use("/api/challenges", challengeRoutes);
+
+const PORT = process.env.PORT || 5003;
+app.listen(PORT, () => console.log(`🚀 Participant server running on http://localhost:${PORT}`));

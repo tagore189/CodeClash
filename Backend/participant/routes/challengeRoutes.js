@@ -1,26 +1,90 @@
+// routes/challengeRoutes.js
 import express from "express";
+import mongoose from "mongoose";
 import Challenge from "../models/Challenge.js";
 
 const router = express.Router();
 
-// POST → create challenge
-router.post("/", async (req, res) => {
+// GET all challenges
+router.get("/", async (req, res) => {
   try {
-    const challenge = new Challenge(req.body);
-    await challenge.save();
-    res.status(201).json(challenge);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
+    const challenges = await Challenge.find().sort({ createdAt: -1 });
+    res.json({
+      success: true,
+      count: challenges.length,
+      data: challenges
+    });
+  } catch (err) {
+    console.error("GET /challenges error:", err);
+    res.status(500).json({
+      success: false,
+      error: "Server error while fetching challenges"
+    });
   }
 });
 
-// GET → all challenges
-router.get("/", async (req, res) => {
+// POST new challenge
+router.post("/", async (req, res) => {
+  const { title, description, difficulty, end } = req.body;
+
+  if (!title || !description) {
+    return res.status(400).json({
+      success: false,
+      error: "Title and description are required"
+    });
+  }
+
   try {
-    const challenges = await Challenge.find();
-    res.json(challenges);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
+    const newChallenge = new Challenge({
+      title,
+      description,
+      difficulty: difficulty || "Easy",
+      end: end || Date.now() + 7 * 24 * 60 * 60 * 1000
+    });
+
+    const savedChallenge = await newChallenge.save();
+    res.status(201).json({
+      success: true,
+      data: savedChallenge
+    });
+  } catch (err) {
+    console.error("POST /challenges error:", err);
+    res.status(500).json({
+      success: false,
+      error: "Server error while saving challenge"
+    });
+  }
+});
+
+// DELETE challenge
+router.delete("/:id", async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid challenge ID"
+      });
+    }
+
+    const deleted = await Challenge.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      return res.status(404).json({
+        success: false,
+        error: "Challenge not found"
+      });
+    }
+
+    res.json({
+      success: true,
+      data: deleted,
+      message: "Challenge deleted"
+    });
+  } catch (err) {
+    console.error("DELETE error:", err);
+    res.status(500).json({
+      success: false,
+      error: err.message
+    });
   }
 });
 

@@ -1,7 +1,12 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
 import "../styles/compiler.css";
 import Header from "../Shared/Header";
+
+// Backend URLs
+const HOST_API = "http://localhost:5003/api/challenges"; // Host DB for challenges
+const LEADER_API = "http://localhost:5005/api/submissions"; // Leader DB for submissions
 
 export default function Compiler() {
   const [activeTab, setActiveTab] = useState("index.html");
@@ -12,11 +17,36 @@ export default function Compiler() {
   });
   const [fullPreview, setFullPreview] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [challenge, setChallenge] = useState(null);
 
   const navigate = useNavigate();
+  const { challengeId } = useParams();
 
+  // ✅ Fetch challenge by ID (from host DB)
+  useEffect(() => {
+    const fetchChallenge = async () => {
+      try {
+        const res = await axios.get(`${HOST_API}/${challengeId}`);
+        setChallenge(res.data);
+
+        // If backend provides starter files, load them
+        if (res.data.files && res.data.files.length > 0) {
+          const initialFiles = {};
+          res.data.files.forEach((f) => (initialFiles[f.filename] = f.content));
+          setFiles(initialFiles);
+          setActiveTab(Object.keys(initialFiles)[0]);
+        }
+      } catch (err) {
+        console.error("❌ Failed to fetch challenge:", err);
+      }
+    };
+    fetchChallenge();
+  }, [challengeId]);
+
+  // ✅ Construct iframe srcDoc
   const srcDoc = `
-    <html>
+    <!DOCTYPE html>
+    <html lang="en">
       <head>
         ${Object.keys(files)
           .filter((f) => f.endsWith(".css"))
@@ -29,29 +59,57 @@ export default function Compiler() {
           .map((html) => files[html])
           .join("\n")}
         ${Object.keys(files)
-          .filter((f) => f.endsWith(".js"))
-          .map((js) => `<script>${files[js]}</script>`)
+          .filter((js) => js.endsWith(".js"))
+          .map(
+            (js) =>
+              `<script>${files[js].replace(/<\/script>/g, "<\\/script>")}</script>`
+          )
           .join("\n")}
       </body>
     </html>
   `;
 
-  const handleSubmit = () => {
-    console.log("✅ Submitted code:", files);
-    setSubmitted(true);
-    setTimeout(() => {
-      navigate("/leaderboard");
-    }, 1000);
+  // ✅ Submit code to Leader DB
+  const handleSubmit = async () => {
+    if (!challenge) {
+      alert("❌ Challenge not loaded yet!");
+      return;
+    }
+
+    const submissionPayload = {
+      challengeId: challenge._id,
+      challengeTitle: challenge.title,
+      files: Object.keys(files).map((filename) => ({
+        filename,
+        content: files[filename],
+      })),
+      submittedAt: new Date(),
+    };
+
+    try {
+      await axios.post(LEADER_API, submissionPayload);
+      setSubmitted(true);
+      alert("✅ Code submitted successfully!");
+      setTimeout(() => navigate("/leaderboard"), 1000);
+    } catch (err) {
+      console.error("❌ Submission failed:", err);
+      alert("Failed to submit code. Try again.");
+    }
   };
 
+  // Add new file
   const handleAddFile = () => {
-    const fileType = prompt("Enter file type: html, css, or js")?.toLowerCase();
+    const fileTypeInput = prompt("Enter file type: html, css, or js");
+    if (!fileTypeInput) return;
+    const fileType = fileTypeInput.toLowerCase();
     if (!["html", "css", "js"].includes(fileType)) {
       alert("❌ Invalid file type!");
       return;
     }
 
-    const baseName = prompt("Enter file name (without extension):")?.trim();
+    const baseNameInput = prompt("Enter file name (without extension):");
+    if (!baseNameInput) return;
+    const baseName = baseNameInput.trim();
     if (!baseName) {
       alert("❌ File name cannot be empty.");
       return;
@@ -71,22 +129,23 @@ export default function Compiler() {
         ? "/* New CSS file */"
         : "// New JS file";
 
-    setFiles({ ...files, [fileName]: defaultContent });
+    setFiles((prevFiles) => ({ ...prevFiles, [fileName]: defaultContent }));
     setActiveTab(fileName);
   };
 
+  // Remove file
   const handleRemoveFile = (file) => {
     if (["index.html", "styles.css", "script.js"].includes(file)) {
-      alert("❌ You cannot remove core files!");
+      alert("❌ Cannot remove core files!");
       return;
     }
-    if (window.confirm(`Are you sure you want to delete ${file}?`)) {
-      const updated = { ...files };
-      delete updated[file];
-      setFiles(updated);
-      if (activeTab === file) {
-        setActiveTab("index.html");
-      }
+    if (window.confirm(`Delete ${file}?`)) {
+      setFiles((prevFiles) => {
+        const updated = { ...prevFiles };
+        delete updated[file];
+        return updated;
+      });
+      if (activeTab === file) setActiveTab("index.html");
     }
   };
 
@@ -95,12 +154,11 @@ export default function Compiler() {
       {!fullPreview && (
         <>
           <Header />
-
           <main className="compiler-main">
             <div className="compiler-editor">
               <div className="editor-top">
                 <button className="add-file-btn" onClick={handleAddFile}>
-                  ➕  Add File
+                  ➕ Add File
                 </button>
                 <button
                   className={`submit-btn ${submitted ? "submitted" : ""}`}
@@ -116,14 +174,10 @@ export default function Compiler() {
                   {Object.keys(files).map((file) => (
                     <div
                       key={file}
-                      className={`file-item ${
-                        activeTab === file ? "active" : ""
-                      }`}
+                      className={`file-item ${activeTab === file ? "active" : ""}`}
                     >
                       <span onClick={() => setActiveTab(file)}>{file}</span>
-                      {!["index.html", "styles.css", "script.js"].includes(
-                        file
-                      ) && (
+                      {!["index.html", "styles.css", "script.js"].includes(file) && (
                         <button
                           className="remove-file-btn"
                           onClick={() => handleRemoveFile(file)}
@@ -141,9 +195,7 @@ export default function Compiler() {
                     {Object.keys(files).map((file) => (
                       <div
                         key={file}
-                        className={`tab ${
-                          activeTab === file ? "active" : ""
-                        }`}
+                        className={`tab ${activeTab === file ? "active" : ""}`}
                         onClick={() => setActiveTab(file)}
                       >
                         {file}
@@ -154,9 +206,9 @@ export default function Compiler() {
                     className="code-area"
                     value={files[activeTab]}
                     onChange={(e) =>
-                      setFiles({ ...files, [activeTab]: e.target.value })
+                      setFiles((prev) => ({ ...prev, [activeTab]: e.target.value }))
                     }
-                  ></textarea>
+                  />
                 </div>
               </div>
             </div>
@@ -164,18 +216,11 @@ export default function Compiler() {
             <div className="compiler-preview">
               <div className="preview-header">
                 <h2>Preview</h2>
-                <button
-                  className="expand-btn"
-                  onClick={() => setFullPreview(true)}
-                >
+                <button className="expand-btn" onClick={() => setFullPreview(true)}>
                   ⛶ Expand
                 </button>
               </div>
-              <iframe
-                title="Preview"
-                sandbox="allow-scripts"
-                srcDoc={srcDoc}
-              ></iframe>
+              <iframe title="Preview" sandbox="allow-scripts" srcDoc={srcDoc}></iframe>
             </div>
           </main>
         </>
@@ -195,7 +240,7 @@ export default function Compiler() {
               sandbox="allow-scripts"
               srcDoc={srcDoc}
               style={{ flex: 1, width: "100%", border: "none" }}
-            ></iframe>
+            />
           </div>
         </div>
       )}

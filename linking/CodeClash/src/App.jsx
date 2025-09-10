@@ -24,14 +24,14 @@ export default function App() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/host" element={<Host />} />
       <Route path="/prompt" element={<PromptPage />} />
-      <Route path="/compiler" element={<Compiler />} />
+      <Route path="/compiler/:projectId?" element={<Compiler />} />
       <Route path="/leaderboard" element={<Leaderboard />} />
+      <Route path="/leaderboard/:level" element={<LeaderboardHost />} />
+      <Route path="/monitor/:id" element={<Monitor />} /> 
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/profile" element={<ProfilePage />} />
-           <Route path="/monitor" element={<Monitor />} />
-      <Route path="/leaderboard/:level" element={<LeaderboardHost />} />
     </Routes>
   );
 }
