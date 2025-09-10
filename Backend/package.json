@@ -1,0 +1,14 @@
+{
+  "name": "25aacr16",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -n codeclash,participant,host,leader,compiler -c green,magenta,yellow,red,cyan \"npm run dev --prefix codeclash-backend\" \"npm run dev --prefix participant\" \"npm run dev --prefix host-backend\" \"npm run dev --prefix Leaderbackend\" \"npm run dev --prefix compiler-backend\""
+  },
+  "devDependencies": {
+    "concurrently": "^3.5.1"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0"
+  }
+}
