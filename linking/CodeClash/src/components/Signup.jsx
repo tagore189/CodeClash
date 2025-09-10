@@ -2,7 +2,7 @@ import { useState } from "react";
 import "../styles/loginsignup.css";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
-import API_BASES from "../api/apiConfig"; // Correct import
+import API_BASES from "../api/apiConfig"; // ✅ correct import
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -39,7 +39,7 @@ export default function Signup() {
       return;
     }
 
-    const userType = localStorage.getItem("userType"); // 'host' or 'participant'
+    const userType = localStorage.getItem("userType"); // host | participant
     if (!userType) {
       setErrorMsg("User type not selected. Please go back and select host or participant.");
       return;
@@ -53,11 +53,14 @@ export default function Signup() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, userType }),
       });
+
       const data = await res.json();
+
       if (res.ok) {
         localStorage.setItem("loggedIn", "true");
-        localStorage.setItem("token", data.token); // optional JWT
-        navigate(data.redirect || "/"); // fallback redirect
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("userType", userType);
+        navigate(data.redirect || "/");
       } else {
         setErrorMsg(data.message || "Signup failed. Please try again.");
       }

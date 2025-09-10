@@ -1,18 +1,14 @@
 import axios from "axios";
+import API_BASES from "./apiConfig";
 
-const API_BASE = "http://localhost:5001/api";
-
-// Submit code for a project
 export const submitCode = (projectId, files) => {
-  return axios.post(`${API_BASE}/submit`, {
+  return axios.post(`${API_BASES.compiler}/submit`, {
     projectId,
-    files, // array of { filename, content }
-    level: "Easy",
+    files,
   });
 };
 
-// Get current project
 export const getCurrentProject = async () => {
-  const res = await axios.get(`${API_BASE}/projects/current`);
+  const res = await axios.get(`${API_BASES.compiler}/projects/current`);
   return res.data;
 };

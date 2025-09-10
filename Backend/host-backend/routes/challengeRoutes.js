@@ -1,3 +1,4 @@
+// routes/challengeRoutes.js
 import express from "express";
 import mongoose from "mongoose";
 import Challenge from "../models/Challenge.js";
@@ -24,7 +25,9 @@ router.get("/", async (req, res) => {
 
 // POST new challenge
 router.post("/", async (req, res) => {
-  if (!req.body.title || !req.body.description) {
+  const { title, description, difficulty, end } = req.body;
+
+  if (!title || !description) {
     return res.status(400).json({
       success: false,
       error: "Title and description are required"
@@ -33,9 +36,10 @@ router.post("/", async (req, res) => {
 
   try {
     const newChallenge = new Challenge({
-      title: req.body.title,
-      description: req.body.description,
-      end: req.body.end || Date.now() + 7*24*60*60*1000 // Default 1 week
+      title,
+      description,
+      difficulty: difficulty || "Easy",
+      end: end || Date.now() + 7 * 24 * 60 * 60 * 1000
     });
 
     const savedChallenge = await newChallenge.save();
@@ -69,7 +73,7 @@ router.delete("/:id", async (req, res) => {
         error: "Challenge not found"
       });
     }
-    
+
     res.json({
       success: true,
       data: deleted,

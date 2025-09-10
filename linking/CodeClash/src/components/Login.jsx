@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import "../styles/loginsignup.css";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
+import API_BASES from "../api/apiConfig"; // ✅ correct base config
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -12,7 +13,6 @@ export default function Login() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // If already logged in, auto-redirect based on userType
     if (
       window.location.pathname === "/login" &&
       localStorage.getItem("loggedIn") === "true"
@@ -34,30 +34,34 @@ export default function Login() {
       return;
     }
 
+    const userType = localStorage.getItem("userType"); // host | participant
+    if (!userType) {
+      setErrorMsg("User type not selected. Please go back and choose host/participant.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      const res = await fetch("http://localhost:5000/login", {
+      const res = await fetch(`${API_BASES.codeclash}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email,
-          password,
-          userType: localStorage.getItem("userType"), // 'host' or 'participant'
-        }),
+        body: JSON.stringify({ email, password, userType }),
       });
 
       const data = await res.json();
 
       if (res.ok) {
         localStorage.setItem("loggedIn", "true");
-        // Optionally save JWT if needed: localStorage.setItem("token", data.token);
+        localStorage.setItem("token", data.token);
+        localStorage.setItem("userType", userType);
         navigate(data.redirect); // "/host" or "/prompt"
       } else {
         setErrorMsg(data.message || "Login failed. Please try again.");
       }
     } catch (err) {
       setErrorMsg("Server error. Please try again later.");
+      console.error("Login error:", err);
     }
     setLoading(false);
   };
@@ -116,7 +120,7 @@ export default function Login() {
               right: "10px",
               transform: "translateY(-50%)",
               cursor: "pointer",
-              color: "#666"
+              color: "#666",
             }}
           >
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}

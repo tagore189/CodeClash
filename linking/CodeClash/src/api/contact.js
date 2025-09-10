@@ -1,7 +1,7 @@
 import axios from "axios";
+import API_BASES from "./apiConfig";
 
-const PARTICIPANT_API = "http://localhost:5003/api"; // participant-backend
-
+// Contact form
 export const sendContact = async (formData) => {
-  return axios.post(`${PARTICIPANT_API}/contact`, formData);
+  return axios.post(`${API_BASES.participant}/contact`, formData);
 };
