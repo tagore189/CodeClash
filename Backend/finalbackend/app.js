@@ -1,33 +1,32 @@
+// app.js
 const express = require('express');
-const mongoose = require('mongoose');
-const dotenv = require('dotenv');
 const cors = require('cors');
+const mongoose = require('mongoose');
 
-dotenv.config();
+const contactRoutes = require('./routes/contact');
+const profileRoutes = require('./routes/profile');
+
 const app = express();
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
+// MongoDB connection
+mongoose.connect('mongodb://127.0.0.1:27017/contactdb', {
+    useNewUrlParser: true,
+    useUnifiedTopology: true,
+})
+.then(() => console.log('✅ MongoDB connected successfully'))
+.catch(err => console.error('❌ MongoDB connection error:', err));
+
 // Routes
-const profileRoutes = require('./routes/profile');
-const contactRoutes = require('./routes/contact');
-const adminRoutes = require('./routes/admin');
-const codeReviewRoutes = require('./routes/codeReview');
-
-app.use('/api/profile', profileRoutes);
 app.use('/api/contact', contactRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/code-review', codeReviewRoutes);
+app.use('/api/profile', profileRoutes);
 
-mongoose.connect("mongodb://127.0.0.1:27017/myNewDB", {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
+// Test route
+app.get('/', (req, res) => {
+    res.send('🚀 Contact & Profile API is running');
 });
 
-
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`🚀 Server running on port ${PORT}`);
-});
+module.exports = app;
