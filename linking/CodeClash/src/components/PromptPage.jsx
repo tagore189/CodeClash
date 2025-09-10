@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import "../styles/PromptPage.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
-import { getChallenges } from "../api/challenges"; // participant API wrapper
+import { getChallenges } from "../api/challenges"; // ✅ fixed wrapper
 
 export default function PromptPage() {
   const navigate = useNavigate();
@@ -14,7 +14,7 @@ export default function PromptPage() {
   // Fetch challenges from participant backend
   const fetchChallenges = async () => {
     try {
-      const data = await getChallenges(); // GET /challenges
+      const data = await getChallenges(); // ✅ returns array of challenges
       setChallenges(data);
     } catch (err) {
       console.error("❌ Error fetching challenges:", err);
@@ -61,7 +61,9 @@ export default function PromptPage() {
             challenges.map((challenge) => (
               <div key={challenge._id} className="card">
                 <div className="card-header">
-                  <h3><strong>{challenge.title}</strong></h3>
+                  <h3>
+                    <strong>{challenge.title}</strong>
+                  </h3>
                   <span className="timer">{getTimeRemaining(challenge.end)}</span>
                 </div>
                 <div className="card-content">
@@ -71,7 +73,9 @@ export default function PromptPage() {
 
                   <div className="level-section">
                     <div className="level-left">
-                      <span><strong>Select your level</strong></span>
+                      <span>
+                        <strong>Select your level</strong>
+                      </span>
                       <div className="level-buttons">
                         {["Beginner", "Intermediate", "Advanced"].map((level) => (
                           <button
