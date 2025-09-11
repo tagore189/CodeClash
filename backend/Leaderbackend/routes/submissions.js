@@ -1,16 +1,14 @@
 import express from "express";
-import * as submissionController from "../controllers/submissionController.js";
 
 const router = express.Router();
 
-// GET /api/submissions
-router.get("/", submissionController.getSubmissions);
-
-// POST /api/submissions
-// Expect body: { userId, contestId, htmlCode, cssCode, jsCode }
-router.post("/", submissionController.createSubmission);
-
-// GET /api/submissions/:id
-router.get("/:id", submissionController.getSubmission);
+// Example: handle a code submission
+router.post("/", (req, res) => {
+  const { user, code } = req.body;
+  if (!user || !code) {
+    return res.status(400).json({ message: "User and code are required" });
+  }
+  res.json({ message: "Submission received", user, code });
+});
 
 export default router;

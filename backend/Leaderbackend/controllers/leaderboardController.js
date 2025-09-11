@@ -1,9 +1,9 @@
-import Leaderboard from '../models/Leaderboard.js';
-import Contest from '../models/Contest.js';
-import User from '../models/User.js';
+const Leaderboard = require('../models/Leaderboard');
+const Contest = require('../models/Contest');
+const User = require('../models/User');
 
 // Get overall leaderboard
-export const getOverallLeaderboard = async (req, res) => {
+exports.getOverallLeaderboard = async (req, res) => {
   try {
     const { level } = req.query;
     
@@ -31,7 +31,7 @@ export const getOverallLeaderboard = async (req, res) => {
 };
 
 // Get contest-specific leaderboard
-export const getContestLeaderboard = async (req, res) => {
+exports.getContestLeaderboard = async (req, res) => {
   try {
     const { contestId } = req.params;
     
@@ -57,7 +57,7 @@ export const getContestLeaderboard = async (req, res) => {
 };
 
 // Update leaderboard for a contest
-export const updateLeaderboard = async (contestId) => {
+exports.updateLeaderboard = async (contestId) => {
   try {
     const submissions = await Submission.find({ contest: contestId, evaluated: true })
       .populate('user', 'username')

@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+const mongoose = require('mongoose');
 
 const leaderboardSchema = new mongoose.Schema({
   contest: {
@@ -37,4 +37,4 @@ const leaderboardSchema = new mongoose.Schema({
   }
 });
 
-export default mongoose.model('Leaderboard', leaderboardSchema);
+module.exports = mongoose.model('Leaderboard', leaderboardSchema);
