@@ -1,10 +1,12 @@
 // src/api/apiConfig.js
 const API_BASES = {
-  codeclash: "http://localhost:5004",   // codeclash backend
-  participant: "http://localhost:5003/api", // participant backend
-  host: "http://localhost:3000",            // host backend base (no /api)
-  leader: "http://localhost:5002/api",      // leaderboard backend
-  compiler: "http://localhost:5005/api"     // compiler backend (if separate, adjust port)
+  unified: "http://localhost:5000/api",
+  // Backward-compatible keys (all point to unified)
+  codeclash: "http://localhost:5000/api",
+  participant: "http://localhost:5000/api",
+  host: "http://localhost:5000/api",
+  leader: "http://localhost:5000/api",
+  compiler: "http://localhost:5000/api",
 };
 
 export default API_BASES;

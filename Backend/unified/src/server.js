@@ -1,0 +1,38 @@
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import mongoose from "mongoose";
+
+import challengesRouter from "./routes/challenges.js";
+import submissionsRouter from "./routes/submissions.js";
+import leaderboardRouter from "./routes/leaderboard.js";
+
+dotenv.config();
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/codeclash";
+const PORT = process.env.PORT || 5000;
+
+mongoose
+  .connect(MONGO_URI)
+  .then(() => {
+    console.log("✅ MongoDB connected (unified)");
+    app.listen(PORT, () => console.log(`🚀 Unified backend at http://localhost:${PORT}`));
+  })
+  .catch((err) => {
+    console.error("❌ MongoDB error:", err.message);
+    process.exit(1);
+  });
+
+app.get("/", (req, res) => {
+  res.json({ status: "ok", services: ["challenges", "submissions", "leaderboard"], ts: new Date() });
+});
+
+app.use("/api/challenges", challengesRouter);
+app.use("/api/submissions", submissionsRouter);
+app.use("/api/leaderboard", leaderboardRouter);
+
+

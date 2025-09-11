@@ -25,10 +25,22 @@ export default function Compiler() {
   const { challengeId } = useParams();
   const location = useLocation();
   const selectedLevel = location.state?.level || "Beginner";
-  const username = localStorage.getItem("username") || "Anonymous";
+  let storedUsername = localStorage.getItem("username");
+  if (!storedUsername) {
+    const email = localStorage.getItem("email");
+    const derived = email && email.includes("@") ? email.split("@")[0] : `User-${Math.floor(Math.random() * 10000)}`;
+    localStorage.setItem("username", derived);
+    storedUsername = derived;
+  }
+  const username = storedUsername;
+  const email = localStorage.getItem("email") || "";
 
   // ✅ Fetch challenge by ID (from host DB)
   useEffect(() => {
+    // mark when user started the compiler session
+    if (!sessionStorage.getItem("compilerStartedAt")) {
+      sessionStorage.setItem("compilerStartedAt", new Date().toISOString());
+    }
     const fetchChallenge = async () => {
       try {
         const challengeData = await getChallengeById(challengeId);
@@ -94,19 +106,24 @@ export default function Compiler() {
       return acc;
     }, {});
 
-    // Backend expects userId, contestId, htmlCode, cssCode, jsCode
+    // Backend expects userId/username, contestId, htmlCode, cssCode, jsCode
     const userId = localStorage.getItem("userId");
     const contestId = challenge._id || challenge.id;
     const htmlCode = files["index.html"] || Object.entries(filesMap).find(([n]) => n.endsWith(".html"))?.[1] || "";
     const cssCode = files["styles.css"] || Object.entries(filesMap).find(([n]) => n.endsWith(".css"))?.[1] || "";
     const jsCode = files["script.js"] || Object.entries(filesMap).find(([n]) => n.endsWith(".js"))?.[1] || "";
+    const startedAt = sessionStorage.getItem("compilerStartedAt");
 
     const submissionPayload = {
       userId,
+      username,
+      email,
       contestId,
       htmlCode,
       cssCode,
       jsCode,
+      level: selectedLevel,
+      startedAt,
     };
 
     try {
