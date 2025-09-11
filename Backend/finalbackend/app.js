@@ -1,32 +1,25 @@
-// app.js
-const express = require('express');
-const cors = require('cors');
-const mongoose = require('mongoose');
-
-const contactRoutes = require('./routes/contact');
-const profileRoutes = require('./routes/profile');
+const express = require("express");
+const { connectProfileDB, connectContactDB } = require("./config/db");
 
 const app = express();
-
-// Middleware
-app.use(cors());
 app.use(express.json());
 
-// MongoDB connection
-mongoose.connect('mongodb://127.0.0.1:27017/contactdb', {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-})
-.then(() => console.log('✅ MongoDB connected successfully'))
-.catch(err => console.error('❌ MongoDB connection error:', err));
+(async () => {
+  // Connect to databases
+  const profileConn = await connectProfileDB();
+  const contactConn = await connectContactDB();
 
-// Routes
-app.use('/api/contact', contactRoutes);
-app.use('/api/profile', profileRoutes);
+  // Load models
+  const Profile = require("./models/Profile")(profileConn);
+  const Contact = require("./models/Contact")(contactConn);
 
-// Test route
-app.get('/', (req, res) => {
-    res.send('🚀 Contact & Profile API is running');
-});
+  // Load routes
+  const profileRoutes = require("./routes/profile")(Profile);
+  const contactRoutes = require("./routes/contact")(Contact);
+
+  // Register routes
+  app.use("/api/profile", profileRoutes);
+  app.use("/api/contact", contactRoutes);
+})();
 
 module.exports = app;
