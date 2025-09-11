@@ -1,33 +1,25 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const dotenv = require('dotenv');
-const cors = require('cors');
+const express = require("express");
+const { connectProfileDB, connectContactDB } = require("./config/db");
 
-dotenv.config();
 const app = express();
-
-app.use(cors());
 app.use(express.json());
 
-// Routes
-const profileRoutes = require('./routes/profile');
-const contactRoutes = require('./routes/contact');
-const adminRoutes = require('./routes/admin');
-const codeReviewRoutes = require('./routes/codeReview');
+(async () => {
+  // Connect to databases
+  const profileConn = await connectProfileDB();
+  const contactConn = await connectContactDB();
 
-app.use('/api/profile', profileRoutes);
-app.use('/api/contact', contactRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/code-review', codeReviewRoutes);
+  // Load models
+  const Profile = require("./models/Profile")(profileConn);
+  const Contact = require("./models/Contact")(contactConn);
 
-mongoose.connect("mongodb://127.0.0.1:27017/myNewDB", {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-});
+  // Load routes
+  const profileRoutes = require("./routes/profile")(Profile);
+  const contactRoutes = require("./routes/contact")(Contact);
 
+  // Register routes
+  app.use("/api/profile", profileRoutes);
+  app.use("/api/contact", contactRoutes);
+})();
 
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`🚀 Server running on port ${PORT}`);
-});
+module.exports = app;

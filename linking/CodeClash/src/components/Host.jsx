@@ -1,14 +1,14 @@
+// src/pages/Host.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/Host.css';
 import Header from '../Shared/Header';
 import Footer from '../Shared/Footer';
-
-const API_URL = "http://localhost:3000/challenges";
+import { getChallenges as apiGetChallenges, addChallenge as apiAddChallenge, deleteChallenge as apiDeleteChallenge } from '../api/challenges';
 
 const Timer = ({ endTime }) => {
   const calculateTimeLeft = () => {
-    const diff = Math.max(0, endTime - Date.now());
+    const diff = Math.max(0, new Date(endTime).getTime() - Date.now());
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff / (1000 * 60)) % 60);
     const seconds = Math.floor((diff / 1000) % 60);
@@ -31,7 +31,8 @@ const Host = () => {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    duration: 30
+    duration: 30,
+    difficulty: 'Easy'
   });
   const [challenges, setChallenges] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -41,8 +42,7 @@ const Host = () => {
   const fetchChallenges = async () => {
     setLoading(true);
     try {
-      const res = await fetch(API_URL);
-      const { data } = await res.json();
+      const data = await apiGetChallenges();
       setChallenges(data || []);
     } catch (err) {
       setError(err.message);
@@ -69,21 +69,14 @@ const Host = () => {
 
     try {
       setLoading(true);
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: form.title,
-          description: form.description,
-          end: Date.now() + form.duration * 60000
-        })
+      const data = await apiAddChallenge({
+        title: form.title,
+        description: form.description,
+        difficulty: form.difficulty,
+        end: Date.now() + form.duration * 60000
       });
-
-      const { data, error } = await res.json();
-      if (error) throw new Error(error);
-
       setChallenges(prev => [data, ...prev]);
-      setForm({ title: '', description: '', duration: 30 });
+      setForm({ title: '', description: '', duration: 30, difficulty: 'Easy' });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -93,17 +86,11 @@ const Host = () => {
 
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this challenge permanently?")) return;
-
     try {
-      const res = await fetch(`${API_URL}/${id}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" }
-      });
-
-      const { error } = await res.json();
-      if (error) throw new Error(error);
-
-      setChallenges(prev => prev.filter(c => c._id !== id));
+      const success = await apiDeleteChallenge(id);
+      if (success) {
+        setChallenges(prev => prev.filter(c => c._id !== id));
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -142,6 +129,15 @@ const Host = () => {
               <option value={1440}>1 day</option>
               <option value={10080}>1 week</option>
             </select>
+            <select
+              name="difficulty"
+              value={form.difficulty}
+              onChange={handleChange}
+            >
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
             <button type="submit" disabled={loading}>
               {loading ? "Creating..." : "Create Challenge"}
             </button>
@@ -160,6 +156,7 @@ const Host = () => {
                     <h3>{challenge.title}</h3>
                     <p>{challenge.description}</p>
                     <p>Ends in: <Timer endTime={challenge.end} /></p>
+                    <p>Difficulty: {challenge.difficulty}</p>
                   </div>
                   <div className="actions">
                     <button onClick={() => navigate(`/monitor/${challenge._id}`)}>

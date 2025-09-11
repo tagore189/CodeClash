@@ -1,27 +1,24 @@
-const express = require('express');
-const router = express.Router();
-const Contact = require('../models/Contact');
+const express = require("express");
 
-// POST - Add contact
-router.post('/', async (req, res) => {
+module.exports = (Contact) => {
+  const router = express.Router();
+
+  // Submit message
+  router.post("/", async (req, res) => {
     try {
-        const { name, email, message } = req.body;
-        const newContact = new Contact({ name, email, message });
-        await newContact.save();
-        res.status(201).json({ message: 'Contact saved successfully', contact: newContact });
-    } catch (error) {
-        res.status(500).json({ error: 'Server error' });
-    }
-});
+      const { name, email, message } = req.body;
+      if (!name || !email || !message) {
+        return res.status(400).json({ error: "Name, email, and message are required" });
+      }
 
-// GET - Fetch all contacts
-router.get('/', async (req, res) => {
-    try {
-        const contacts = await Contact.find();
-        res.json(contacts);
-    } catch (error) {
-        res.status(500).json({ error: 'Server error' });
+      const newContact = new Contact({ name, email, message });
+      await newContact.save();
+      res.status(201).json({ message: "Message submitted successfully" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: err.message });
     }
-});
+  });
 
-module.exports = router;
+  return router;
+};

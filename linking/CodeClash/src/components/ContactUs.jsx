@@ -21,28 +21,32 @@ const ContactPage = () => {
   };
 
   const handleSubmit = async (e) => {
-  e.preventDefault();
-  try {
-    await sendContact(formData);
-    alert(`Thanks, ${formData.fullname}! We'll get back to you soon.`);
-    setFormData({ fullname: "", email: "", subject: "", phone: "", message: "" });
-  } catch (err) {
-    console.error("❌ Error:", err);
-    alert("Something went wrong. Please try again.");
-  }
-};
+    e.preventDefault();
+    try {
+      // Send 'name' instead of 'fullname' to match backend
+      await sendContact({
+        name: formData.fullname,
+        email: formData.email,
+        message: formData.message,
+        subject: formData.subject, // optional
+        phone: formData.phone      // optional
+      });
+
+      alert(`Thanks, ${formData.fullname}! We'll get back to you soon.`);
+      setFormData({ fullname: "", email: "", subject: "", phone: "", message: "" });
+    } catch (err) {
+      console.error("❌ Error:", err);
+      alert("Something went wrong. Please try again.");
+    }
+  };
 
   return (
     <>
       <Header />
-
       <div className="contact-page-container">
         <main className="contact-container">
-       <h2 className="contact-heading">Say Hello</h2>
-<p className="contact-subtext">We’ll get back to you shortly.</p>
-
-
-
+          <h2 className="contact-heading">Say Hello</h2>
+          <p className="contact-subtext">We’ll get back to you shortly.</p>
 
           <form className="contact-form" onSubmit={handleSubmit}>
             <div className="contact-form-group">
@@ -113,7 +117,6 @@ const ContactPage = () => {
           </form>
         </main>
       </div>
-
       <Footer />
     </>
   );

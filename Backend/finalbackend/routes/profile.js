@@ -1,33 +1,48 @@
-// routes/profile.js
-const express = require('express');
-const router = express.Router();
-const Profile = require('../models/Profile');
+const express = require("express");
+const bcrypt = require("bcryptjs");
 
-// Create profile
-router.post('/', async (req, res) => {
+module.exports = (Profile) => {
+  const router = express.Router();
+
+  // Submit profile
+  router.post("/", async (req, res) => {
     try {
-        const { name, email, bio } = req.body;
+      const { username, bio, email, password, privateAccount, avatar } = req.body;
 
-        if (!name || !email) {
-            return res.status(400).json({ error: 'Name and email are required' });
-        }
+      if (!username || !email || !password) {
+        return res.status(400).json({ error: "Username, email, and password are required" });
+      }
 
-        const profile = new Profile({ name, email, bio });
-        await profile.save();
-        res.status(201).json(profile);
+      // Check if profile already exists (by email)
+      let profile = await Profile.findOne({ email });
+      if (profile) {
+        return res.json(profile); // return existing profile
+      }
+
+      profile = new Profile({ username, bio, email, password, privateAccount, avatar });
+      await profile.save();
+      res.status(201).json(profile);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+      console.error(err);
+      res.status(500).json({ error: err.message });
     }
-});
+  });
 
-// Get all profiles
-router.get('/', async (req, res) => {
+  // Get profile by email (to show submitted profile)
+  router.get("/", async (req, res) => {
     try {
-        const profiles = await Profile.find();
-        res.json(profiles);
-    } catch (err) {
-        res.status(500).json({ error: err.message });
-    }
-});
+      const { email } = req.query;
+      if (!email) return res.status(400).json({ error: "Email is required" });
 
-module.exports = router;
+      const profile = await Profile.findOne({ email }).select("-password");
+      if (!profile) return res.status(404).json({ error: "Profile not found" });
+
+      res.json(profile);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  return router;
+};
