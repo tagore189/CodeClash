@@ -1,17 +1,27 @@
+// src/api/challenges.js
 import axios from "axios";
 import API_BASES from "./apiConfig";
 
+// ✅ Fetch all challenges from Host backend
 export const getChallenges = async () => {
-  const res = await axios.get(`${API_BASES.codeclash}/challenges`);
-  return res.data;
+  const res = await axios.get(`${API_BASES.host}/challenges`);
+  return res.data.data; // host-backend returns { success, count, data }
 };
 
+// ✅ Create a new challenge
 export const addChallenge = async (challenge) => {
-  const res = await axios.post(`${API_BASES.codeclash}/challenges`, challenge);
-  return res.data;
+  const res = await axios.post(`${API_BASES.host}/challenges`, challenge);
+  return res.data.data;
 };
 
+// ✅ Get a single challenge by ID
 export const getChallengeById = async (id) => {
-  const res = await axios.get(`${API_BASES.codeclash}/challenges/${id}`);
-  return res.data;
+  const res = await axios.get(`${API_BASES.host}/challenges/${id}`);
+  return res.data.data;
+};
+
+// ✅ Delete a challenge by ID
+export const deleteChallenge = async (id) => {
+  const res = await axios.delete(`${API_BASES.host}/challenges/${id}`);
+  return res.data.success === true;
 };

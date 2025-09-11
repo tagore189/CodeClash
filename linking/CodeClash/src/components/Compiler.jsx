@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
 import "../styles/compiler.css";
 import Header from "../Shared/Header";
+import API_BASES from "../api/apiConfig";
 
 // Backend URLs
-const HOST_API = "http://localhost:5003/api/challenges"; // Host DB for challenges
-const LEADER_API = "http://localhost:5005/api/submissions"; // Leader DB for submissions
+const HOST_API = `${API_BASES.host}/challenges`; // Host DB for challenges
+const LEADER_API = `${API_BASES.leader}/submissions`; // Leader DB for submissions
 
 export default function Compiler() {
   const [activeTab, setActiveTab] = useState("index.html");
@@ -21,18 +22,26 @@ export default function Compiler() {
 
   const navigate = useNavigate();
   const { challengeId } = useParams();
+  const location = useLocation();
+  const selectedLevel = location.state?.level || "Beginner";
+  const username = localStorage.getItem("username") || "Anonymous";
 
   // ✅ Fetch challenge by ID (from host DB)
   useEffect(() => {
     const fetchChallenge = async () => {
       try {
         const res = await axios.get(`${HOST_API}/${challengeId}`);
-        setChallenge(res.data);
+        const challengeData = res.data?.data ?? res.data;
+        if (!challengeData || typeof challengeData !== "object") {
+          console.error("Unexpected challenge response:", res.data);
+          return;
+        }
+        setChallenge(challengeData);
 
         // If backend provides starter files, load them
-        if (res.data.files && res.data.files.length > 0) {
+        if (challengeData.files && challengeData.files.length > 0) {
           const initialFiles = {};
-          res.data.files.forEach((f) => (initialFiles[f.filename] = f.content));
+          challengeData.files.forEach((f) => (initialFiles[f.filename] = f.content));
           setFiles(initialFiles);
           setActiveTab(Object.keys(initialFiles)[0]);
         }
@@ -79,21 +88,28 @@ export default function Compiler() {
     const submissionPayload = {
       challengeId: challenge._id,
       challengeTitle: challenge.title,
+      username,
+      level: selectedLevel,
       files: Object.keys(files).map((filename) => ({
         filename,
         content: files[filename],
       })),
-      submittedAt: new Date(),
+      submittedAt: new Date().toISOString(),
     };
 
     try {
-      await axios.post(LEADER_API, submissionPayload);
+      const token = localStorage.getItem("token");
+      await axios.post(LEADER_API, submissionPayload, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       setSubmitted(true);
       alert("✅ Code submitted successfully!");
       setTimeout(() => navigate("/leaderboard"), 1000);
     } catch (err) {
-      console.error("❌ Submission failed:", err);
-      alert("Failed to submit code. Try again.");
+      const status = err.response?.status;
+      const message = err.response?.data?.message || err.message;
+      console.error("❌ Submission failed:", status, err.response?.data || err);
+      alert(`Failed to submit code${status ? ` (HTTP ${status})` : ""}. ${message || "Try again."}`);
     }
   };
 

@@ -24,7 +24,7 @@ export default function App() {
       <Route path="/signup" element={<Signup />} />
       <Route path="/host" element={<Host />} />
       <Route path="/prompt" element={<PromptPage />} />
-      <Route path="/compiler/:projectId?" element={<Compiler />} />
+      <Route path="/compiler/:challengeId" element={<Compiler />} />
       <Route path="/leaderboard" element={<Leaderboard />} />
       <Route path="/leaderboard/:level" element={<LeaderboardHost />} />
       <Route path="/monitor/:id" element={<Monitor />} /> 
