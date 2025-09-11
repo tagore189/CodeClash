@@ -1,7 +1,7 @@
-const Submission = require("../models/Submission");
+import Submission from "../models/Submission.js";
 
 // Create new submission
-exports.createSubmission = async (req, res) => {
+export const createSubmission = async (req, res) => {
   try {
     const { projectId, files, level } = req.body;
 
@@ -24,7 +24,7 @@ exports.createSubmission = async (req, res) => {
 };
 
 // Get all submissions by projectId
-exports.getSubmissionsByProject = async (req, res) => {
+export const getSubmissionsByProject = async (req, res) => {
   try {
     const { projectId } = req.params;
     if (!projectId) return res.status(400).json({ message: "projectId is required" });

@@ -1,5 +1,5 @@
-const express = require("express");
-const { createProject, getProjects, getCurrentProject } = require("../controllers/projectController");
+import express from "express";
+import { createProject, getProjects, getCurrentProject } from "../controllers/projectController.js";
 
 const router = express.Router();
 
@@ -7,4 +7,4 @@ router.post("/", createProject);
 router.get("/", getProjects);
 router.get("/current", getCurrentProject);
 
-module.exports = router;
+export default router;

@@ -1,7 +1,7 @@
-const Project = require("../models/Project");
+import Project from "../models/Project.js";
 
 // Create new project
-exports.createProject = async (req, res) => {
+export const createProject = async (req, res) => {
   try {
     const project = new Project(req.body);
     await project.save();
@@ -12,7 +12,7 @@ exports.createProject = async (req, res) => {
 };
 
 // Get all projects
-exports.getProjects = async (req, res) => {
+export const getProjects = async (req, res) => {
   try {
     const projects = await Project.find();
     res.json(projects);
@@ -22,7 +22,7 @@ exports.getProjects = async (req, res) => {
 };
 
 // Get latest project OR auto-create one
-exports.getCurrentProject = async (req, res) => {
+export const getCurrentProject = async (req, res) => {
   try {
     let project = await Project.findOne().sort({ createdAt: -1 });
     if (!project) {
