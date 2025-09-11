@@ -7,7 +7,15 @@ export async function getLeaderboard() {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   const data = await res.json();
-  return data?.data ?? data;
+  const arr = data?.data ?? data;
+  // Normalize entries so UI can render consistently
+  return (Array.isArray(arr) ? arr : []).map((e) => ({
+    _id: e._id || e.id,
+    username: e.username || e.user || e.user?.name || "Unknown",
+    score: e.score ?? 0,
+    submittedAt: e.submittedAt || e.createdAt || null,
+    status: e.status || (typeof e.score === "number" ? "graded" : "submitted"),
+  }));
 }
 
 // Fetch submissions
@@ -17,7 +25,23 @@ export async function getSubmissions() {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   const data = await res.json();
-  return data?.data ?? data;
+  const arr = data?.data ?? data;
+  return (Array.isArray(arr) ? arr : []).map((e) => ({
+    _id: e._id || e.id,
+    username: e.user?.username || e.username || "Unknown",
+    level: e.contest?.level || e.level || "Beginner",
+    score: e.score ?? null,
+    submittedAt: e.submittedAt || e.createdAt || null,
+    status: e.evaluated === true ? "graded" : (typeof e.score === "number" ? "graded" : "submitted"),
+    challengeId: e.contest?._id || e.contestId || null,
+    challengeTitle: e.contest?.title || e.challengeTitle || "Untitled",
+    code: [e.htmlCode, e.cssCode, e.jsCode].filter(Boolean).join("\n\n"),
+    files: [
+      e.htmlCode ? { filename: "index.html", content: e.htmlCode } : null,
+      e.cssCode ? { filename: "styles.css", content: e.cssCode } : null,
+      e.jsCode ? { filename: "script.js", content: e.jsCode } : null,
+    ].filter(Boolean),
+  }));
 }
 
 // Grade a submission

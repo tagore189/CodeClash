@@ -4,6 +4,7 @@ import axios from "axios";
 import "../styles/compiler.css";
 import Header from "../Shared/Header";
 import API_BASES from "../api/apiConfig";
+import { getChallengeById } from "../api/challenges";
 
 // Backend URLs
 const HOST_API = `${API_BASES.host}/challenges`; // Host DB for challenges
@@ -30,10 +31,9 @@ export default function Compiler() {
   useEffect(() => {
     const fetchChallenge = async () => {
       try {
-        const res = await axios.get(`${HOST_API}/${challengeId}`);
-        const challengeData = res.data?.data ?? res.data;
+        const challengeData = await getChallengeById(challengeId);
         if (!challengeData || typeof challengeData !== "object") {
-          console.error("Unexpected challenge response:", res.data);
+          console.error("Challenge not found for id:", challengeId);
           return;
         }
         setChallenge(challengeData);
@@ -85,16 +85,28 @@ export default function Compiler() {
       return;
     }
 
+    const codeBundle = Object.keys(files)
+      .map((filename) => `/* ${filename} */\n${files[filename]}`)
+      .join("\n\n");
+
+    const filesMap = Object.keys(files).reduce((acc, filename) => {
+      acc[filename] = files[filename];
+      return acc;
+    }, {});
+
+    // Backend expects userId, contestId, htmlCode, cssCode, jsCode
+    const userId = localStorage.getItem("userId");
+    const contestId = challenge._id || challenge.id;
+    const htmlCode = files["index.html"] || Object.entries(filesMap).find(([n]) => n.endsWith(".html"))?.[1] || "";
+    const cssCode = files["styles.css"] || Object.entries(filesMap).find(([n]) => n.endsWith(".css"))?.[1] || "";
+    const jsCode = files["script.js"] || Object.entries(filesMap).find(([n]) => n.endsWith(".js"))?.[1] || "";
+
     const submissionPayload = {
-      challengeId: challenge._id,
-      challengeTitle: challenge.title,
-      username,
-      level: selectedLevel,
-      files: Object.keys(files).map((filename) => ({
-        filename,
-        content: files[filename],
-      })),
-      submittedAt: new Date().toISOString(),
+      userId,
+      contestId,
+      htmlCode,
+      cssCode,
+      jsCode,
     };
 
     try {

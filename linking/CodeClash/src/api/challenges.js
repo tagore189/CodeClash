@@ -16,8 +16,9 @@ export const addChallenge = async (challenge) => {
 
 // ✅ Get a single challenge by ID
 export const getChallengeById = async (id) => {
-  const res = await axios.get(`${API_BASES.host}/challenges/${id}`);
-  return res.data.data;
+  // Some servers don't expose /challenges/:id; fetch all and find locally
+  const all = await getChallenges();
+  return all?.find?.((c) => String(c._id || c.id) === String(id)) || null;
 };
 
 // ✅ Delete a challenge by ID

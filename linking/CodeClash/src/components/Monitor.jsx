@@ -58,8 +58,18 @@ export default function Monitor() {
     }
   };
 
-  const filteredSubmissions = submissions.filter((u) => {
-    const matchesName = u.username.toLowerCase().includes(search.toLowerCase());
+  // Normalize incoming submissions to a consistent shape for rendering
+  const normalizedSubmissions = submissions.map((s) => ({
+    _id: s._id || s.id,
+    username: s.username || s.user?.name || s.user || "Unknown",
+    submittedAt: s.submittedAt || s.createdAt || "— Pending —",
+    level: s.level || s.difficulty || "Beginner",
+    score: s.score ?? null,
+  }));
+
+  const filteredSubmissions = normalizedSubmissions.filter((u) => {
+    const name = typeof u.username === "string" ? u.username : String(u.username || "");
+    const matchesName = name.toLowerCase().includes((search || "").toLowerCase());
     const matchesLevel = levelFilter === "All Levels" || u.level === levelFilter;
     return matchesName && matchesLevel;
   });
@@ -115,6 +125,9 @@ export default function Monitor() {
               <th>Name</th>
               <th>Submitted At</th>
               <th>Level</th>
+              <th>Challenge</th>
+              <th>Files</th>
+              <th>Preview</th>
               <th>Score</th>
               <th>Actions</th>
             </tr>
@@ -125,7 +138,12 @@ export default function Monitor() {
                 <td>{index + 1}</td>
                 <td>{u.username}</td>
                 <td>{u.submittedAt ?? "— Pending —"}</td>
-                <td className={`level-badge ${u.level.toLowerCase()}`}>{u.level}</td>
+                <td className={`level-badge ${(u.level || "").toLowerCase()}`}>{u.level}</td>
+                <td>{u.challengeTitle || "—"}</td>
+                <td>{Array.isArray(u.files) ? u.files.length : 0}</td>
+                <td>
+                  {(u.code || "").slice(0, 40)}{(u.code || "").length > 40 ? "…" : ""}
+                </td>
                 <td>
                   {editingId === u._id ? (
                     <input

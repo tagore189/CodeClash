@@ -1,5 +1,5 @@
-const express = require("express");
-const { connectProfileDB, connectContactDB } = require("./config/db");
+import express from "express";
+import { connectProfileDB, connectContactDB } from "./config/db.js";
 
 const app = express();
 app.use(express.json());
@@ -10,16 +10,20 @@ app.use(express.json());
   const contactConn = await connectContactDB();
 
   // Load models
-  const Profile = require("./models/Profile")(profileConn);
-  const Contact = require("./models/Contact")(contactConn);
+  const { default: ProfileFactory } = await import("./models/Profile.js");
+  const { default: ContactFactory } = await import("./models/Contact.js");
+  const Profile = ProfileFactory(profileConn);
+  const Contact = ContactFactory(contactConn);
 
   // Load routes
-  const profileRoutes = require("./routes/profile")(Profile);
-  const contactRoutes = require("./routes/contact")(Contact);
+  const { default: profileRoutesFactory } = await import("./routes/profile.js");
+  const { default: contactRoutesFactory } = await import("./routes/contact.js");
+  const profileRoutes = profileRoutesFactory(Profile);
+  const contactRoutes = contactRoutesFactory(Contact);
 
   // Register routes
   app.use("/api/profile", profileRoutes);
   app.use("/api/contact", contactRoutes);
 })();
 
-module.exports = app;
+export default app;

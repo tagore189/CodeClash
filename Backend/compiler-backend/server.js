@@ -1,10 +1,10 @@
-const express = require("express");
-const cors = require("cors");
-const dotenv = require("dotenv");
-const connectDB = require("./config/db");
-const projectRoutes = require("./routes/projectRoutes");
-const submissionRoutes = require("./routes/submissionRoutes");
-const Project = require("./models/Project");
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import connectDB from "./config/db.js";
+import projectRoutes from "./routes/projectRoutes.js";
+import submissionRoutes from "./routes/submissionRoutes.js";
+import Project from "./models/Project.js";
 
 dotenv.config();
 connectDB();

@@ -2,6 +2,7 @@
   "name": "25aacr16",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "concurrently -n codeclash,participant,host,leader,compiler -c green,magenta,yellow,red,cyan \"npm run dev --prefix codeclash-backend\" \"npm run dev --prefix participant\" \"npm run dev --prefix host-backend\" \"npm run dev --prefix Leaderbackend\" \"npm run dev --prefix compiler-backend\""
   },
