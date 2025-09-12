@@ -12,12 +12,12 @@
 .leaderboard-main {
   flex: 1;
   padding-bottom: 2rem;
+  padding: 0 20px;
 }
-
 
 .prompt-title {
   font-size: 2.8rem;
-  margin: 40px 30px 0;
+  margin: 40px 0 0;
   color: #f3f1ea;
   font-weight: 800;
   text-transform: uppercase;
@@ -56,11 +56,12 @@
   font-weight: bold;
   padding: 12px 0;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
-  transition: transform 0.3s;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
 .podium-box:hover {
   transform: translateY(-6px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4);
 }
 
 .podium-box.gold {
@@ -133,11 +134,12 @@
   align-items: center;
   justify-content: space-between;
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.3s ease;
 }
 
 .list-item:hover {
   transform: scale(1.03);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
 }
 
 .rank {
@@ -155,4 +157,41 @@
 .points {
   font-size: 1rem;
   font-weight: bold;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+  .podium {
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .podium-box {
+    width: 130px;
+    height: auto;
+    padding: 8px 0;
+  }
+
+  .list-item {
+    width: 100%;
+    max-width: 100%;
+    padding: 18px 28px;
+  }
+
+  .rank {
+    font-size: 1.2rem;
+  }
+
+  .username {
+    font-size: 1.1rem;
+  }
+
+  .points {
+    font-size: 0.95rem;
+  }
+
+  .prompt-title {
+    font-size: 2.4rem;
+  }
 }
