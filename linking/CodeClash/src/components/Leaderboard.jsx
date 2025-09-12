@@ -103,7 +103,7 @@ export default function Leaderboard() {
         {loading && leaderboard.length === 0 ? (
           <p>Loading leaderboard...</p>
         ) : leaderboard.length === 0 ? (
-          <p>Showing previous leaderboard:</p>
+          <p className="haha">Showing previous leaderboard:</p>
         ) : null}
         <Podium topThree={topThree} />
         <LeaderList users={others} />
