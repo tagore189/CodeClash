@@ -8,7 +8,7 @@ const router = express.Router();
 router.get("/", async (_req, res) => {
   const rows = await Submission.find()
     .populate("contest", "title level")
-    .populate("user", "username")
+    .populate("user", "username email")
     .sort({ submittedAt: -1 });
   res.json({ success: true, count: rows.length, data: rows });
 });
@@ -40,15 +40,12 @@ router.post("/", async (req, res) => {
     if (exists) return res.status(400).json({ message: "You have already submitted for this contest" });
 
     let resolvedUserId = userId;
-    if (!resolvedUserId && username) {
-      // use email if provided to avoid duplicate null unique index errors
-      const query = email ? { $or: [{ email }, { username }] } : { username };
-      const setOnInsert = email ? { username, email } : { username };
-      const userDoc = await User.findOneAndUpdate(
-        query,
-        { $setOnInsert: setOnInsert },
-        { new: true, upsert: true }
-      );
+    if (!resolvedUserId && (username || email)) {
+      const query = email ? { email } : { username };
+      let userDoc = await User.findOne(query);
+      if (!userDoc) {
+        userDoc = await User.create({ username: username || undefined, email: email || undefined });
+      }
       resolvedUserId = userDoc._id;
     }
 

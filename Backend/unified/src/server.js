@@ -6,6 +6,8 @@ import mongoose from "mongoose";
 import challengesRouter from "./routes/challenges.js";
 import submissionsRouter from "./routes/submissions.js";
 import leaderboardRouter from "./routes/leaderboard.js";
+import authRouter from "./routes/auth.js";
+import User from "./models/User.js";
 
 dotenv.config();
 
@@ -18,8 +20,14 @@ const PORT = process.env.PORT || 5000;
 
 mongoose
   .connect(MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log("✅ MongoDB connected (unified)");
+    try {
+      await User.syncIndexes();
+      console.log("🔧 User indexes synced");
+    } catch (e) {
+      console.error("Index sync error:", e.message);
+    }
     app.listen(PORT, () => console.log(`🚀 Unified backend at http://localhost:${PORT}`));
   })
   .catch((err) => {
@@ -28,11 +36,12 @@ mongoose
   });
 
 app.get("/", (req, res) => {
-  res.json({ status: "ok", services: ["challenges", "submissions", "leaderboard"], ts: new Date() });
+  res.json({ status: "ok", services: ["auth", "challenges", "submissions", "leaderboard"], ts: new Date() });
 });
 
 app.use("/api/challenges", challengesRouter);
 app.use("/api/submissions", submissionsRouter);
 app.use("/api/leaderboard", leaderboardRouter);
+app.use("/api/auth", authRouter);
 
 

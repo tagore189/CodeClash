@@ -10,7 +10,8 @@ const router = express.Router();
 
 // Utility function to generate JWT token
 const generateToken = (id, role) => {
-  return jwt.sign({ id, role }, process.env.JWT_SECRET, { expiresIn: "1d" });
+  const secret = process.env.JWT_SECRET || "dev_secret_change_me";
+  return jwt.sign({ id, role }, secret, { expiresIn: "1d" });
 };
 
 // ==========================
