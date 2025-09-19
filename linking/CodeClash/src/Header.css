@@ -124,3 +124,20 @@
   background-color: #dc2626;
 }
 
+.header-login-btn, .header-signup-btn {
+  background-color: #8dd4e1;
+  color: #0a1e26;
+  border: 1px solid #8dd4e1;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  margin-left: 8px;
+}
+
+.header-login-btn:hover, .header-signup-btn:hover {
+  background-color: #a7d6df;
+  color: #0A1E26;
+}
+

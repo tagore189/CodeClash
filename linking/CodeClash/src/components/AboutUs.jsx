@@ -25,7 +25,7 @@ const AboutUs = () => {
   }, [handleSmoothScroll]);
 
   return (
-    <>
+    <div className="about-page-wrapper">
       <Header />
       <main className="about-container about-dark-theme">
         <h1 id="about-top">About Us</h1>
@@ -70,7 +70,7 @@ const AboutUs = () => {
         </p>
       </main>
       <Footer />
-    </>
+    </div>
   );
 };
 
