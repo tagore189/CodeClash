@@ -106,18 +106,6 @@ html, body {
   color: #0A1E26;
 }
 
-.home-header-btn.logout-btn {
-  background-color: #f87171;
-  color: white;
-  border: 1px solid #f87171;
-}
-
-.home-header-btn.logout-btn:hover {
-  background-color: #dc2626;
-  border-color: #dc2626;
-  color: white;
-}
-
 .hero-section {
   position: relative;
   display: flex;

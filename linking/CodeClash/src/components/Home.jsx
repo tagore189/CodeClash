@@ -122,10 +122,6 @@ const TechBackground = () => {
 const Home = () => {
   const navigate = useNavigate();
 
-  // Check if user is logged in
-  const isLoggedIn = localStorage.getItem("loggedIn") === "true";
-  const userType = localStorage.getItem("userType");
-
   const handleChoice = (type) => {
     localStorage.setItem("userType", type);
 
@@ -135,13 +131,6 @@ const Home = () => {
     } else {
       navigate("/login");
     }
-  };
-
-  const handleLogout = () => {
-    localStorage.removeItem("loggedIn");
-    localStorage.removeItem("userType");
-    localStorage.removeItem("token");
-    navigate("/");
   };
 
   return (
@@ -155,17 +144,8 @@ const Home = () => {
           <span onClick={() => navigate("/")} className="nav-link">Home</span>
           <span onClick={() => navigate("/contact")} className="nav-link">Contact</span>
           <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
-          {isLoggedIn ? (
-            <>
-              <button onClick={() => navigate("/profile")} className="home-header-btn">Profile</button>
-              <button onClick={handleLogout} className="home-header-btn logout-btn">Logout</button>
-            </>
-          ) : (
-            <>
-              <button onClick={() => navigate("/login")} className="home-header-btn">Login</button>
-              <button onClick={() => navigate("/signup")} className="home-header-btn">Signup</button>
-            </>
-          )}
+          <button onClick={() => navigate("/login")} className="home-header-btn">Login</button>
+          <button onClick={() => navigate("/signup")} className="home-header-btn">Signup</button>
         </div>
       </header>
 

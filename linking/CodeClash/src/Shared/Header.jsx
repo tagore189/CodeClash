@@ -7,18 +7,13 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Check if user is logged in
-  const isLoggedIn = localStorage.getItem("loggedIn") === "true";
-  
-  // Hide auth controls only for login/signup pages
-  const hideForPaths = ["/login", "/signup"];
+  const hideForPaths = ["/", "/login", "/signup"];
   const showAuthControls = !hideForPaths.includes(location.pathname);
 
   const handleLogout = () => {
     localStorage.removeItem("loggedIn");
     localStorage.removeItem("userType");
-    localStorage.removeItem("token");
-    navigate("/");
+    navigate("/login");
   };
 
   return (
@@ -38,35 +33,16 @@ const Header = () => {
 
         {showAuthControls && (
           <>
-            {isLoggedIn ? (
-              <>
-                <img
-                  src={profileImg}
-                  alt="Profile"
-                  className="profile-icon"
-                  onClick={() => navigate("/profile")}
-                  style={{ cursor: "pointer" }}
-                />
-                <button className="logout-btn" onClick={handleLogout}>
-                  Logout
-                </button>
-              </>
-            ) : (
-              <>
-                <button 
-                  className="header-login-btn" 
-                  onClick={() => navigate("/login")}
-                >
-                  Login
-                </button>
-                <button 
-                  className="header-signup-btn" 
-                  onClick={() => navigate("/signup")}
-                >
-                  Signup
-                </button>
-              </>
-            )}
+            <img
+              src={profileImg}
+              alt="Profile"
+              className="profile-icon"
+              onClick={() => navigate("/profile")}
+              style={{ cursor: "pointer" }}
+            />
+            <button className="logout-btn" onClick={handleLogout}>
+              Logout
+            </button>
           </>
         )}
       </div>
