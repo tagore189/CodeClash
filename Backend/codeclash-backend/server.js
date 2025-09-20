@@ -19,6 +19,8 @@ app.get("/", (req, res) => {
     status: "🚀 CodeClash backend is running",
     endpoints: {
       auth: "/auth",
+      googleAuth: "/auth/google",
+      googleCallback: "/auth/google/callback"
     },
     timestamp: new Date().toISOString(),
   });

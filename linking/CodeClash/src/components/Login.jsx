@@ -24,6 +24,29 @@ export default function Login() {
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
+  const handleGoogleLogin = async () => {
+    const userType = localStorage.getItem("userType");
+    if (!userType) {
+      setErrorMsg("User type not selected. Please go back and choose host/participant.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASES.codeclash}/auth/google?userType=${userType}`);
+      const data = await res.json();
+      
+      if (res.ok) {
+        // Redirect to Google OAuth
+        window.location.href = data.authUrl;
+      } else {
+        setErrorMsg("Google login failed. Please try again.");
+      }
+    } catch (err) {
+      setErrorMsg("Server error. Please try again later.");
+      console.error("Google login error:", err);
+    }
+  };
+
   const handleLogin = async () => {
     setErrorMsg("");
     if (!email || !password) {
@@ -85,7 +108,7 @@ export default function Login() {
       {/* Form */}
       <div className="auth-box">
         <div className="social-buttons">
-          <button onClick={() => alert("Google Login coming soon!")}>
+          <button onClick={handleGoogleLogin}>
             <img src="/google.webp" height="20" alt="Google" /> Google
           </button>
           <button onClick={() => alert("GitHub Login coming soon!")}>

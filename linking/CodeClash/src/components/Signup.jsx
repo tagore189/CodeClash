@@ -21,6 +21,29 @@ export default function Signup() {
     return "Medium";
   };
 
+  const handleGoogleSignup = async () => {
+    const userType = localStorage.getItem("userType");
+    if (!userType) {
+      setErrorMsg("User type not selected. Please go back and select host or participant.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASES.codeclash}/auth/google?userType=${userType}`);
+      const data = await res.json();
+      
+      if (res.ok) {
+        // Redirect to Google OAuth
+        window.location.href = data.authUrl;
+      } else {
+        setErrorMsg("Google signup failed. Please try again.");
+      }
+    } catch (err) {
+      setErrorMsg("Server error. Please try again later.");
+      console.error("Google signup error:", err);
+    }
+  };
+
   const handleSignup = async () => {
     setErrorMsg("");
 
@@ -90,7 +113,7 @@ export default function Signup() {
       {/* Signup Form */}
       <div className="auth-box">
         <div className="social-buttons">
-          <button onClick={() => alert("Google Signup coming soon!")}>
+          <button onClick={handleGoogleSignup}>
             <img src="/google.webp" height="20" alt="Google" /> Google
           </button>
           <button onClick={() => alert("GitHub Signup coming soon!")}>
