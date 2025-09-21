@@ -1,29 +1,30 @@
-import express from "express";
-import { connectProfileDB, connectContactDB } from "./config/db.js";
+const express = require("express");
+const cors = require("cors");
+const { connectCodeClashDB } = require("./config/db");
 
 const app = express();
+app.use(cors());
 app.use(express.json());
 
-(async () => {
-  // Connect to databases
-  const profileConn = await connectProfileDB();
-  const contactConn = await connectContactDB();
+// Connect to CodeClash database
+connectCodeClashDB();
 
-  // Load models
-  const { default: ProfileFactory } = await import("./models/Profile.js");
-  const { default: ContactFactory } = await import("./models/Contact.js");
-  const Profile = ProfileFactory(profileConn);
-  const Contact = ContactFactory(contactConn);
+// Load routes
+const profileRoutes = require("./routes/profile");
+const contactRoutes = require("./routes/contact");
 
-  // Load routes
-  const { default: profileRoutesFactory } = await import("./routes/profile.js");
-  const { default: contactRoutesFactory } = await import("./routes/contact.js");
-  const profileRoutes = profileRoutesFactory(Profile);
-  const contactRoutes = contactRoutesFactory(Contact);
+// Register routes
+app.use("/api/profile", profileRoutes);
+app.use("/api/contact", contactRoutes);
 
-  // Register routes
-  app.use("/api/profile", profileRoutes);
-  app.use("/api/contact", contactRoutes);
-})();
+// Health check endpoint
+app.get("/", (req, res) => {
+  res.json({ 
+    status: "ok", 
+    services: ["profile", "contact"], 
+    database: "codeclash",
+    timestamp: new Date() 
+  });
+});
 
-export default app;
+module.exports = app;

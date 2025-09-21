@@ -3,26 +3,16 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
-const connectProfileDB = async () => {
+const connectCodeClashDB = async () => {
   try {
-    const conn = await mongoose.createConnection(process.env.PROFILE_DB_URI);
-    console.log("✅ Connected to profileDB");
+    const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/codeclash";
+    const conn = await mongoose.connect(MONGO_URI);
+    console.log("✅ Connected to CodeClash database");
     return conn;
   } catch (err) {
-    console.error("❌ Error connecting to profileDB:", err.message);
+    console.error("❌ Error connecting to CodeClash database:", err.message);
     process.exit(1);
   }
 };
 
-const connectContactDB = async () => {
-  try {
-    const conn = await mongoose.createConnection(process.env.CONTACT_DB_URI);
-    console.log("✅ Connected to contactDB");
-    return conn;
-  } catch (err) {
-    console.error("❌ Error connecting to contactDB:", err.message);
-    process.exit(1);
-  }
-};
-
-module.exports = { connectProfileDB, connectContactDB };
+module.exports = { connectCodeClashDB };

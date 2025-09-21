@@ -107,7 +107,19 @@ export default function Compiler() {
     }, {});
 
     // Backend expects userId/username, contestId, htmlCode, cssCode, jsCode
-    const userId = localStorage.getItem("userId");
+    const token = localStorage.getItem("token");
+    let userId = null;
+    
+    // Extract userId from JWT token
+    if (token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        userId = payload.id;
+      } catch (e) {
+        console.error("Error decoding token:", e);
+      }
+    }
+    
     const contestId = challenge._id || challenge.id;
     const htmlCode = files["index.html"] || Object.entries(filesMap).find(([n]) => n.endsWith(".html"))?.[1] || "";
     const cssCode = files["styles.css"] || Object.entries(filesMap).find(([n]) => n.endsWith(".css"))?.[1] || "";
@@ -127,7 +139,6 @@ export default function Compiler() {
     };
 
     try {
-      const token = localStorage.getItem("token");
       await axios.post(LEADER_API, submissionPayload, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });

@@ -9,6 +9,12 @@ import leaderboardRouter from "./routes/leaderboard.js";
 import authRouter from "./routes/auth.js";
 import User from "./models/User.js";
 
+// Import profile and contact models and routes
+import Profile from "./models/Profile.js";
+import Contact from "./models/Contact.js";
+import profileRouter from "./routes/profile.js";
+import contactRouter from "./routes/contact.js";
+
 dotenv.config();
 
 const app = express();
@@ -36,12 +42,19 @@ mongoose
   });
 
 app.get("/", (req, res) => {
-  res.json({ status: "ok", services: ["auth", "challenges", "submissions", "leaderboard"], ts: new Date() });
+  res.json({ 
+    status: "ok", 
+    services: ["auth", "challenges", "submissions", "leaderboard", "profile", "contact"], 
+    database: "codeclash",
+    ts: new Date() 
+  });
 });
 
 app.use("/api/challenges", challengesRouter);
 app.use("/api/submissions", submissionsRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/auth", authRouter);
+app.use("/api/profile", profileRouter);
+app.use("/api/contact", contactRouter);
 
 

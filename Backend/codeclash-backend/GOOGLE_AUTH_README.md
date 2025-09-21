@@ -181,3 +181,5 @@ The User model now includes:
 - All users (local or Google) get the same JWT token format
 - The same middleware and protected routes work for both authentication methods
 
+
+

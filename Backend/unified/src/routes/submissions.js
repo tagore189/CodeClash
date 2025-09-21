@@ -44,7 +44,13 @@ router.post("/", async (req, res) => {
       const query = email ? { email } : { username };
       let userDoc = await User.findOne(query);
       if (!userDoc) {
-        userDoc = await User.create({ username: username || undefined, email: email || undefined });
+        // Create user with a temporary password for submissions
+        userDoc = await User.create({ 
+          username: username || undefined, 
+          email: email || undefined,
+          password: 'temp_password_for_submission',
+          authProvider: 'submission'
+        });
       }
       resolvedUserId = userDoc._id;
     }
