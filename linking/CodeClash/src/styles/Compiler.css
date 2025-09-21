@@ -1,25 +1,21 @@
-/* Reset and layout */
-body, html, #root {
-  margin: 0;
-  height: 100%;
-  font-family: monospace;
-  color: #fff;
-  background: #222;
-}
-
-.compiler-app {
+/* Scoped Compiler Styles */
+.compiler-app-container {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  font-family: monospace;
+  background: #222;
+  color: #fff;
 }
 
-.compiler-main {
+/* Main Layout */
+.compiler-main-section {
   display: flex;
   flex: 1;
   overflow: hidden;
 }
 
-/* Editor Section */
+/* ================= Editor ================= */
 .compiler-editor {
   flex: 2;
   display: flex;
@@ -28,8 +24,7 @@ body, html, #root {
   background: #1a1a1a;
 }
 
-/* Header section inside editor */
-.editor-top {
+.editor-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -38,27 +33,25 @@ body, html, #root {
   border-bottom: 1px solid #444;
 }
 
-.add-file-btn {
+.btn {
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  border-radius: 5px;
+  padding: 6px 16px;
+}
+
+.btn.add-file {
   background: #6366f1;
-  color: white;
-  border: none;
-  padding: 6px 16px;
-  font-weight: bold;
-  border-radius: 5px;
-  cursor: pointer;
+  color: #fff;
 }
 
-.submit-btn {
+.btn.submit {
   background: #4ade80;
-  color: black;
-  border: none;
-  padding: 6px 16px;
-  font-weight: bold;
-  border-radius: 5px;
-  cursor: pointer;
+  color: #000;
 }
 
-.submit-btn.submitted {
+.btn.submit.submitted {
   background: #22c55e;
   opacity: 0.8;
   cursor: not-allowed;
@@ -71,7 +64,7 @@ body, html, #root {
   overflow: hidden;
 }
 
-/* File list on left side */
+/* File List */
 .file-list {
   width: 160px;
   background: #111;
@@ -106,7 +99,7 @@ body, html, #root {
   color: #ef4444;
 }
 
-/* Tabs for files */
+/* Tabs & Code Editor */
 .editor-panel {
   flex: 1;
   display: flex;
@@ -131,8 +124,7 @@ body, html, #root {
   color: #90cdf4;
 }
 
-/* Code Area */
-.code-area {
+.code-editor {
   flex: 1;
   background: #111;
   color: #fff;
@@ -143,7 +135,7 @@ body, html, #root {
   resize: none;
 }
 
-/* Preview section */
+/* ================= Preview ================= */
 .compiler-preview {
   flex: 1;
   background: #f0f0f0;
@@ -161,13 +153,11 @@ body, html, #root {
   border-bottom: 1px solid #ccc;
 }
 
-.expand-btn {
+.btn.expand {
   background: #90cdf4;
-  border: none;
-  padding: 5px 10px;
-  cursor: pointer;
-  font-weight: bold;
+  color: #000;
   border-radius: 3px;
+  padding: 5px 10px;
 }
 
 iframe {
@@ -177,7 +167,7 @@ iframe {
   background: #fff;
 }
 
-/* Fullscreen overlay for expanded preview */
+/* ================= Full Preview ================= */
 .overlay {
   position: fixed;
   top: 0;
@@ -196,12 +186,11 @@ iframe {
   flex-direction: column;
 }
 
-.close-preview-btn {
+.btn.close-preview {
   background: #111;
-  color: white;
+  color: #fff;
   padding: 10px 20px;
-  border: none;
   font-size: 16px;
-  text-align: right;
+  border: none;
   cursor: pointer;
 }

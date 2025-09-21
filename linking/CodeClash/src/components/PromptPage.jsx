@@ -42,11 +42,25 @@ export default function PromptPage() {
     return `${days}d ${hours}h ${minutes}m ${seconds}s`;
   };
 
-  const handleLevelClick = (level) => setSelectedLevel(level);
+  // Check if competition has ended
+  const isCompetitionEnded = (endTime) => {
+    if (!endTime) return false;
+    return new Date(endTime).getTime() <= Date.now();
+  };
 
-  const handleJoinClick = (challengeId) => {
+  const handleLevelClick = (level, challengeId) => {
+    setSelectedLevel(level);
+    // Store level selection per challenge
+    localStorage.setItem(`level_${challengeId}`, level);
+  };
+
+  const handleJoinClick = (challengeId, endTime) => {
+    if (isCompetitionEnded(endTime)) {
+      alert("❌ This competition has ended. You cannot join it anymore.");
+      return;
+    }
     navigate(`/compiler/${challengeId}`, { state: { level: selectedLevel } });
-    setSelectedLevel("");
+    // Don't clear selectedLevel here - let each challenge maintain its own state
   };
 
   return (
@@ -65,7 +79,9 @@ export default function PromptPage() {
                   <h3>
                     <strong>{challenge.title}</strong>
                   </h3>
-                  <span className="timer">{getTimeRemaining(challenge.end)}</span>
+                  <span className={`timer ${isCompetitionEnded(challenge.end) ? 'ended' : ''}`}>
+                    {isCompetitionEnded(challenge.end) ? 'ENDED' : getTimeRemaining(challenge.end)}
+                  </span>
                 </div>
                 <div className="card-content">
                   <p>
@@ -78,24 +94,28 @@ export default function PromptPage() {
                         <strong>Select your level</strong>
                       </span>
                       <div className="level-buttons">
-                        {["Beginner", "Intermediate", "Advanced"].map((level) => (
-                          <button
-                            key={level}
-                            className={`level-btn ${selectedLevel === level ? "selected" : ""}`}
-                            onClick={() => handleLevelClick(level)}
-                          >
-                            {level}
-                          </button>
-                        ))}
+                        {["Beginner", "Intermediate", "Advanced"].map((level) => {
+                          const storedLevel = localStorage.getItem(`level_${challenge._id}`);
+                          const isSelected = selectedLevel === level || storedLevel === level;
+                          return (
+                            <button
+                              key={level}
+                              className={`level-btn ${isSelected ? "selected" : ""}`}
+                              onClick={() => handleLevelClick(level, challenge._id)}
+                            >
+                              {level}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                     <div className="level-right">
                       <button
-                        className="start-btn"
-                        onClick={() => handleJoinClick(challenge._id)}
-                        disabled={!selectedLevel}
+                        className={`start-btn ${isCompetitionEnded(challenge.end) ? 'disabled' : ''}`}
+                        onClick={() => handleJoinClick(challenge._id, challenge.end)}
+                        disabled={isCompetitionEnded(challenge.end) || (!selectedLevel && !localStorage.getItem(`level_${challenge._id}`))}
                       >
-                        Join Now →
+                        {isCompetitionEnded(challenge.end) ? 'Competition Ended' : 'Join Now →'}
                       </button>
                     </div>
                   </div>

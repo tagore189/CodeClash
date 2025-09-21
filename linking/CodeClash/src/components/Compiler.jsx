@@ -7,8 +7,8 @@ import API_BASES from "../api/apiConfig";
 import { getChallengeById } from "../api/challenges";
 
 // Backend URLs
-const HOST_API = `${API_BASES.host}/challenges`; // Host DB for challenges
-const LEADER_API = `${API_BASES.leader}/submissions`; // Leader DB for submissions
+const HOST_API = `${API_BASES.host}/challenges`; 
+const LEADER_API = `${API_BASES.leader}/submissions`; 
 
 export default function Compiler() {
   const [activeTab, setActiveTab] = useState("index.html");
@@ -24,20 +24,26 @@ export default function Compiler() {
   const navigate = useNavigate();
   const { challengeId } = useParams();
   const location = useLocation();
-  const selectedLevel = location.state?.level || "Beginner";
+  const selectedLevel =
+    location.state?.level ||
+    localStorage.getItem(`level_${challengeId}`) ||
+    "Beginner";
+
   let storedUsername = localStorage.getItem("username");
   if (!storedUsername) {
     const email = localStorage.getItem("email");
-    const derived = email && email.includes("@") ? email.split("@")[0] : `User-${Math.floor(Math.random() * 10000)}`;
+    const derived =
+      email && email.includes("@")
+        ? email.split("@")[0]
+        : `User-${Math.floor(Math.random() * 10000)}`;
     localStorage.setItem("username", derived);
     storedUsername = derived;
   }
   const username = storedUsername;
   const email = localStorage.getItem("email") || "";
 
-  // ✅ Fetch challenge by ID (from host DB)
+  // ✅ Fetch challenge
   useEffect(() => {
-    // mark when user started the compiler session
     if (!sessionStorage.getItem("compilerStartedAt")) {
       sessionStorage.setItem("compilerStartedAt", new Date().toISOString());
     }
@@ -50,10 +56,20 @@ export default function Compiler() {
         }
         setChallenge(challengeData);
 
-        // If backend provides starter files, load them
+        if (
+          challengeData.end &&
+          new Date(challengeData.end).getTime() <= Date.now()
+        ) {
+          alert("❌ This competition has ended. You cannot participate anymore.");
+          navigate("/prompt");
+          return;
+        }
+
         if (challengeData.files && challengeData.files.length > 0) {
           const initialFiles = {};
-          challengeData.files.forEach((f) => (initialFiles[f.filename] = f.content));
+          challengeData.files.forEach(
+            (f) => (initialFiles[f.filename] = f.content)
+          );
           setFiles(initialFiles);
           setActiveTab(Object.keys(initialFiles)[0]);
         }
@@ -83,47 +99,53 @@ export default function Compiler() {
           .filter((js) => js.endsWith(".js"))
           .map(
             (js) =>
-              `<script>${files[js].replace(/<\/script>/g, "<\\/script>")}</script>`
+              `<script>${files[js].replace(
+                /<\/script>/g,
+                "<\\/script>"
+              )}</script>`
           )
           .join("\n")}
       </body>
     </html>
   `;
 
-  // ✅ Submit code to Leader DB
+  // ✅ Submit
   const handleSubmit = async () => {
     if (!challenge) {
       alert("❌ Challenge not loaded yet!");
       return;
     }
 
-    const codeBundle = Object.keys(files)
-      .map((filename) => `/* ${filename} */\n${files[filename]}`)
-      .join("\n\n");
-
     const filesMap = Object.keys(files).reduce((acc, filename) => {
       acc[filename] = files[filename];
       return acc;
     }, {});
 
-    // Backend expects userId/username, contestId, htmlCode, cssCode, jsCode
     const token = localStorage.getItem("token");
     let userId = null;
-    
-    // Extract userId from JWT token
+
     if (token) {
       try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
+        const payload = JSON.parse(atob(token.split(".")[1]));
         userId = payload.id;
       } catch (e) {
         console.error("Error decoding token:", e);
       }
     }
-    
+
     const contestId = challenge._id || challenge.id;
-    const htmlCode = files["index.html"] || Object.entries(filesMap).find(([n]) => n.endsWith(".html"))?.[1] || "";
-    const cssCode = files["styles.css"] || Object.entries(filesMap).find(([n]) => n.endsWith(".css"))?.[1] || "";
-    const jsCode = files["script.js"] || Object.entries(filesMap).find(([n]) => n.endsWith(".js"))?.[1] || "";
+    const htmlCode =
+      files["index.html"] ||
+      Object.entries(filesMap).find(([n]) => n.endsWith(".html"))?.[1] ||
+      "";
+    const cssCode =
+      files["styles.css"] ||
+      Object.entries(filesMap).find(([n]) => n.endsWith(".css"))?.[1] ||
+      "";
+    const jsCode =
+      files["script.js"] ||
+      Object.entries(filesMap).find(([n]) => n.endsWith(".js"))?.[1] ||
+      "";
     const startedAt = sessionStorage.getItem("compilerStartedAt");
 
     const submissionPayload = {
@@ -149,11 +171,15 @@ export default function Compiler() {
       const status = err.response?.status;
       const message = err.response?.data?.message || err.message;
       console.error("❌ Submission failed:", status, err.response?.data || err);
-      alert(`Failed to submit code${status ? ` (HTTP ${status})` : ""}. ${message || "Try again."}`);
+      alert(
+        `Failed to submit code${
+          status ? ` (HTTP ${status})` : ""
+        }. ${message || "Try again."}`
+      );
     }
   };
 
-  // Add new file
+  // Add file
   const handleAddFile = () => {
     const fileTypeInput = prompt("Enter file type: html, css, or js");
     if (!fileTypeInput) return;
@@ -206,18 +232,21 @@ export default function Compiler() {
   };
 
   return (
-    <div className={`compiler-app ${fullPreview ? "full-preview" : ""}`}>
+    <div
+      className={`compiler-app-container ${fullPreview ? "full-preview" : ""}`}
+    >
       {!fullPreview && (
         <>
           <Header />
-          <main className="compiler-main">
-            <div className="compiler-editor">
-              <div className="editor-top">
-                <button className="add-file-btn" onClick={handleAddFile}>
+          <main className="compiler-main-section">
+            {/* Left Side: Editor */}
+            <section className="compiler-editor">
+              <div className="editor-header">
+                <button className="btn add-file" onClick={handleAddFile}>
                   ➕ Add File
                 </button>
                 <button
-                  className={`submit-btn ${submitted ? "submitted" : ""}`}
+                  className={`btn submit ${submitted ? "submitted" : ""}`}
                   onClick={handleSubmit}
                   disabled={submitted}
                 >
@@ -226,14 +255,19 @@ export default function Compiler() {
               </div>
 
               <div className="editor-body">
-                <div className="file-list">
+                {/* File List */}
+                <aside className="file-list">
                   {Object.keys(files).map((file) => (
                     <div
                       key={file}
-                      className={`file-item ${activeTab === file ? "active" : ""}`}
+                      className={`file-item ${
+                        activeTab === file ? "active" : ""
+                      }`}
                     >
                       <span onClick={() => setActiveTab(file)}>{file}</span>
-                      {!["index.html", "styles.css", "script.js"].includes(file) && (
+                      {!["index.html", "styles.css", "script.js"].includes(
+                        file
+                      ) && (
                         <button
                           className="remove-file-btn"
                           onClick={() => handleRemoveFile(file)}
@@ -244,8 +278,9 @@ export default function Compiler() {
                       )}
                     </div>
                   ))}
-                </div>
+                </aside>
 
+                {/* Tabs + Editor */}
                 <div className="editor-panel">
                   <div className="tabs">
                     {Object.keys(files).map((file) => (
@@ -259,34 +294,46 @@ export default function Compiler() {
                     ))}
                   </div>
                   <textarea
-                    className="code-area"
+                    className="code-editor"
                     value={files[activeTab]}
                     onChange={(e) =>
-                      setFiles((prev) => ({ ...prev, [activeTab]: e.target.value }))
+                      setFiles((prev) => ({
+                        ...prev,
+                        [activeTab]: e.target.value,
+                      }))
                     }
                   />
                 </div>
               </div>
-            </div>
+            </section>
 
-            <div className="compiler-preview">
+            {/* Right Side: Preview */}
+            <section className="compiler-preview">
               <div className="preview-header">
                 <h2>Preview</h2>
-                <button className="expand-btn" onClick={() => setFullPreview(true)}>
+                <button
+                  className="btn expand"
+                  onClick={() => setFullPreview(true)}
+                >
                   ⛶ Expand
                 </button>
               </div>
-              <iframe title="Preview" sandbox="allow-scripts" srcDoc={srcDoc}></iframe>
-            </div>
+              <iframe
+                title="Preview"
+                sandbox="allow-scripts"
+                srcDoc={srcDoc}
+              ></iframe>
+            </section>
           </main>
         </>
       )}
 
+      {/* Full Preview Overlay */}
       {fullPreview && (
         <div className="overlay">
           <div className="full-preview-container">
             <button
-              className="close-preview-btn"
+              className="btn close-preview"
               onClick={() => setFullPreview(false)}
             >
               ✖ Close Preview

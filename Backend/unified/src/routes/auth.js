@@ -67,7 +67,9 @@ router.post("/signup", async (req, res) => {
 	try {
 		const existing = await User.findOne({ email });
 		if (existing) {
-			return res.status(400).json({ message: "Email already registered." });
+			return res.status(400).json({ 
+				message: `Email already registered as ${existing.role}. Please login instead or use a different email.` 
+			});
 		}
 		const hashed = await bcrypt.hash(password, 10);
 		const user = await User.create({ email, password: hashed, role: userType });
@@ -86,12 +88,20 @@ router.post("/login", async (req, res) => {
 		return res.status(400).json({ message: "All fields required" });
 	}
 	try {
-		const user = await User.findOne({ email, role: userType });
+		const user = await User.findOne({ email });
 		if (!user) {
 			return res.status(400).json({
-				message: `No ${userType} account found with this email. Please signup first.`,
+				message: `No account found with this email. Please signup first.`,
 			});
 		}
+		
+		// Check if user is trying to login with different role
+		if (user.role !== userType) {
+			return res.status(400).json({
+				message: `This email is registered as ${user.role}, but you're trying to login as ${userType}. Please use the correct login page.`,
+			});
+		}
+		
 		const ok = await bcrypt.compare(password, user.password);
 		if (!ok) {
 			return res.status(400).json({ message: "Invalid credentials." });
