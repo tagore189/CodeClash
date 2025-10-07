@@ -26,3 +26,15 @@ export const deleteChallenge = async (id) => {
   const res = await axios.delete(`${API_BASES.host}/challenges/${id}`);
   return res.data.success === true;
 };
+
+// ✅ Update a challenge by ID
+export const updateChallenge = async (id, updates) => {
+  const res = await axios.put(`${API_BASES.host}/challenges/${id}`, updates);
+  return res.data.data;
+};
+
+// ✅ Bulk reassign deadlines (start this week, 2 weeks apart)
+export const reassignDeadlines = async () => {
+  const res = await axios.patch(`${API_BASES.host}/challenges/reassign-deadlines`);
+  return res.data.data;
+};

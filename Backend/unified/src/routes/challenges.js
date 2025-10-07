@@ -18,6 +18,67 @@ router.post("/", async (req, res) => {
   }
 });
 
+// DELETE a challenge by ID
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deleted = await Challenge.findByIdAndDelete(id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, error: "Challenge not found" });
+    }
+    return res.json({ success: true, data: deleted, message: "Challenge deleted" });
+  } catch (e) {
+    return res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+// UPDATE a challenge by ID
+router.put("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { title, description, difficulty, end, files } = req.body;
+    const updated = await Challenge.findByIdAndUpdate(
+      id,
+      { title, description, difficulty, end, files },
+      { new: true, runValidators: true }
+    );
+    if (!updated) {
+      return res.status(404).json({ success: false, error: "Challenge not found" });
+    }
+    return res.json({ success: true, data: updated });
+  } catch (e) {
+    return res.status(400).json({ success: false, error: e.message });
+  }
+});
+
+// Reassign deadlines starting this week, 2-week gap between each
+router.patch("/reassign-deadlines", async (_req, res) => {
+  try {
+    const challenges = await Challenge.find().sort({ createdAt: 1 });
+    // Start of current week (Monday 00:00)
+    const now = new Date();
+    const day = now.getDay(); // 0 (Sun) - 6 (Sat)
+    const diffToMonday = (day + 6) % 7; // days since Monday
+    const startOfWeek = new Date(now);
+    startOfWeek.setHours(0, 0, 0, 0);
+    startOfWeek.setDate(startOfWeek.getDate() - diffToMonday);
+
+    const twoWeeksMs = 14 * 24 * 60 * 60 * 1000;
+
+    const updates = await Promise.all(
+      challenges.map(async (c, index) => {
+        const end = new Date(startOfWeek.getTime() + (index + 1) * twoWeeksMs);
+        c.end = end;
+        return c.save();
+      })
+    );
+
+    return res.json({ success: true, count: updates.length, data: updates });
+  } catch (e) {
+    return res.status(500).json({ success: false, error: e.message });
+  }
+});
+
 export default router;
 
 

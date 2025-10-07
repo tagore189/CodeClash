@@ -4,7 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import '../styles/Host.css';
 import Header from '../Shared/Header';
 import Footer from '../Shared/Footer';
-import { getChallenges as apiGetChallenges, addChallenge as apiAddChallenge, deleteChallenge as apiDeleteChallenge } from '../api/challenges';
+import {
+  getChallenges as apiGetChallenges,
+  addChallenge as apiAddChallenge,
+  deleteChallenge as apiDeleteChallenge,
+  updateChallenge as apiUpdateChallenge,
+  reassignDeadlines as apiReassignDeadlines
+} from '../api/challenges';
 
 const Timer = ({ endTime }) => {
   const calculateTimeLeft = () => {
@@ -18,13 +24,11 @@ const Timer = ({ endTime }) => {
   const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeLeft(calculateTimeLeft());
-    }, 1000);
+    const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
     return () => clearInterval(timer);
   }, [endTime]);
 
-  return <span className="timer">{timeLeft}</span>;
+  return <span className="timer-pill">{timeLeft}</span>;
 };
 
 const Host = () => {
@@ -35,6 +39,13 @@ const Host = () => {
     difficulty: 'Easy'
   });
   const [challenges, setChallenges] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+  const [editForm, setEditForm] = useState({
+    title: '',
+    description: '',
+    difficulty: 'Easy',
+    end: ''
+  });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
@@ -84,13 +95,53 @@ const Host = () => {
     }
   };
 
+  const startEdit = (challenge) => {
+    setEditingId(challenge._id);
+    setEditForm({
+      title: challenge.title || '',
+      description: challenge.description || '',
+      difficulty: challenge.difficulty || 'Easy',
+      end: new Date(challenge.end || Date.now()).toISOString().slice(0, 16)
+    });
+  };
+
+  const cancelEdit = () => setEditingId(null);
+
+  const handleEditChange = (e) => {
+    const { name, value } = e.target;
+    setEditForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const saveEdit = async (id) => {
+    try {
+      const updated = await apiUpdateChallenge(id, {
+        title: editForm.title,
+        description: editForm.description,
+        difficulty: editForm.difficulty,
+        end: new Date(editForm.end).toISOString()
+      });
+      setChallenges(prev => prev.map(c => c._id === id ? updated : c));
+      setEditingId(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const bulkReassignDeadlines = async () => {
+    try {
+      const updates = await apiReassignDeadlines();
+      const updatedById = Object.fromEntries((updates || []).map(u => [String(u._id), u]));
+      setChallenges(prev => prev.map(c => updatedById[String(c._id)] || c));
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this challenge permanently?")) return;
     try {
       const success = await apiDeleteChallenge(id);
-      if (success) {
-        setChallenges(prev => prev.filter(c => c._id !== id));
-      }
+      if (success) setChallenges(prev => prev.filter(c => c._id !== id));
     } catch (err) {
       setError(err.message);
     }
@@ -103,6 +154,7 @@ const Host = () => {
     <div className="host-container">
       <Header />
       <main className="host-content">
+        {/* Create Challenge */}
         <section className="create-challenge">
           <h2>Create New Challenge</h2>
           <form onSubmit={handleSubmit}>
@@ -119,21 +171,13 @@ const Host = () => {
               onChange={handleChange}
               placeholder="Description"
             />
-            <select
-              name="duration"
-              value={form.duration}
-              onChange={handleChange}
-            >
+            <select name="duration" value={form.duration} onChange={handleChange}>
               <option value={30}>30 minutes</option>
               <option value={60}>1 hour</option>
               <option value={1440}>1 day</option>
               <option value={10080}>1 week</option>
             </select>
-            <select
-              name="difficulty"
-              value={form.difficulty}
-              onChange={handleChange}
-            >
+            <select name="difficulty" value={form.difficulty} onChange={handleChange}>
               <option value="Easy">Easy</option>
               <option value="Medium">Medium</option>
               <option value="Hard">Hard</option>
@@ -144,6 +188,7 @@ const Host = () => {
           </form>
         </section>
 
+        {/* Challenges List */}
         <section className="challenges-list">
           <h2>Your Challenges</h2>
           {challenges.length === 0 ? (
@@ -152,30 +197,70 @@ const Host = () => {
             <ul>
               {challenges.map(challenge => (
                 <li key={challenge._id}>
-                  <div>
-                    <h3>{challenge.title}</h3>
-                    <p>{challenge.description}</p>
-                    <p>Ends in: <Timer endTime={challenge.end} /></p>
-                    <p>Difficulty: {challenge.difficulty}</p>
-                  </div>
-                  <div className="actions">
-                    <button className='newig' onClick={() => navigate(`/monitor/${challenge._id}`)}>
-                      View
-                    </button>
-                    <button 
-                      className="delete-btn"
-                      onClick={() => handleDelete(challenge._id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
+                  {/* Edit Mode */}
+                  {editingId === challenge._id ? (
+                    <div className="edit-mode">
+                      <input
+                        name="title"
+                        value={editForm.title}
+                        onChange={handleEditChange}
+                        placeholder="Title"
+                      />
+                      <textarea
+                        name="description"
+                        value={editForm.description}
+                        onChange={handleEditChange}
+                        placeholder="Description"
+                      />
+                      <select
+                        name="difficulty"
+                        value={editForm.difficulty}
+                        onChange={handleEditChange}
+                      >
+                        <option value="Easy">Easy</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Hard">Hard</option>
+                      </select>
+                      <input
+                        type="datetime-local"
+                        name="end"
+                        value={editForm.end}
+                        onChange={handleEditChange}
+                      />
+                      <div className="actions">
+                        <button className="save-btn" onClick={() => saveEdit(challenge._id)}>Save</button>
+                        <button className="cancel-btn" onClick={cancelEdit}>Cancel</button>
+                        <button className="delete-btn" onClick={() => handleDelete(challenge._id)}>Delete</button>
+                      </div>
+                    </div>
+                  ) : (
+                    /* Display Mode */
+                    <>
+                      <div>
+                        <h3>{challenge.title}</h3>
+                        <p>{challenge.description}</p>
+                        <p>Ends in: <Timer endTime={challenge.end} /></p>
+                        <p>Difficulty: {challenge.difficulty}</p>
+                      </div>
+                      <div className="actions">
+                        <button className='newig' onClick={() => navigate(`/monitor/${challenge._id}`)}>View</button>
+                        <button className="btn-edit" onClick={() => startEdit(challenge)}>Edit</button>
+                        <button className="delete-btn" onClick={() => handleDelete(challenge._id)}>Delete</button>
+                      </div>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>
           )}
         </section>
-      </main>
 
+        <section>
+          <button className="btn btn-accent" onClick={bulkReassignDeadlines}>
+            Reassign Deadlines (2 weeks apart)
+          </button>
+        </section>
+      </main>
       <Footer />
     </div>
   );

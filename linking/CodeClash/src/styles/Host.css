@@ -62,17 +62,17 @@ h1, h2, h3, h4, p, span, button {
 
 /* Form Styles */
 .create-challenge {
-  background: #0e2733;
-  padding: 2rem;
-  border-radius: 20px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  margin-bottom: 2rem;
-  border: 1px solid #1a3a4d;
+  background: linear-gradient(135deg, #0e2733 0%, #112c3b 100%);
+  padding: 2.5rem 2rem;
+  border-radius: 25px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  border: 1px solid #1f4b62;
+  transition: transform 0.3s, box-shadow 0.3s;
 }
 
 .create-challenge:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+  transform: translateY(-5px);
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.6);
 }
 
 .create-challenge form {
@@ -190,13 +190,10 @@ h1, h2, h3, h4, p, span, button {
 
 /* Timer */
 .timer-pill {
-  background-color: #b13238;
   color: white;
-  padding: 0.5rem 1.25rem;
   border-radius: 30px;
   font-size: 0.9rem;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   user-select: none;
   display: inline-block;
   min-width: 120px;
@@ -226,6 +223,105 @@ h1, h2, h3, h4, p, span, button {
 .monitor-btn:hover {
   background-color: #7a8f4a;
   transform: translateY(-1px);
+}
+/* Edit Mode Styles */
+.edit-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  background-color: #0b2531;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid #1a3a4d;
+}
+
+.edit-mode input[type="text"],
+.edit-mode textarea,
+.edit-mode select,
+.edit-mode input[type="datetime-local"] {
+  background-color: #111725;
+  color: #e4edf2;
+  border: 1px solid #32465e;
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  font-size: 0.95rem;
+  font-family: 'Inter', sans-serif;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.edit-mode textarea {
+  min-height: 60px;
+  resize: vertical;
+}
+
+.edit-mode input:focus,
+.edit-mode textarea:focus,
+.edit-mode select:focus {
+  border-color: #5d7a9a;
+  box-shadow: 0 0 0 2px rgba(93, 122, 154, 0.3);
+  outline: none;
+}
+
+/* Buttons inside edit mode */
+.edit-mode .actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.edit-mode .actions button {
+  padding: 0.5rem 1.25rem;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.edit-mode .actions .save-btn {
+  background-color: #8da556;
+  color: #fff;
+  border: none;
+}
+
+.edit-mode .actions .save-btn:hover {
+  background-color: #7a8f4a;
+  transform: translateY(-1px);
+}
+
+.edit-mode .actions .cancel-btn {
+  background-color: #bcbcbc;
+  color: #111;
+  border: none;
+}
+
+.edit-mode .actions .cancel-btn:hover {
+  background-color: #ddd;
+  transform: translateY(-1px);
+}
+
+.edit-mode .actions .delete-btn {
+  background-color: #b13238;
+  color: #fff;
+}
+
+.edit-mode .actions .delete-btn:hover {
+  background-color: #8a272c;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(177, 50, 56, 0.3);
+}
+.edit-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.edit-mode input,
+.edit-mode textarea,
+.edit-mode select {
+  flex: 1 1 200px; /* inputs grow but have a min width */
 }
 
 .delete-btn {
@@ -283,6 +379,23 @@ button:disabled {
   padding: 8px 18px;
   cursor: pointer;
   transition: all 0.3s ease;
+}
+
+.btn-edit {
+  border: 2px solid #111725;
+  border-radius: 50px;
+  background: rgb(156, 113, 182);
+  color: #ffffff;
+  font-weight: 600;
+  padding: 8px 18px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-edit:hover {
+  background: #bb80e2;
+  color: #fff;
+  transform: translateY(-2px);
 }
 
 .newig:hover {
