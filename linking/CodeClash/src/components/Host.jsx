@@ -159,7 +159,7 @@ const Host = () => {
                     <p>Difficulty: {challenge.difficulty}</p>
                   </div>
                   <div className="actions">
-                    <button onClick={() => navigate(`/monitor/${challenge._id}`)}>
+                    <button className='newig' onClick={() => navigate(`/monitor/${challenge._id}`)}>
                       View
                     </button>
                     <button 

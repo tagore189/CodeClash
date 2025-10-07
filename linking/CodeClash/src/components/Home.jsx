@@ -152,7 +152,7 @@ const Home = () => {
           <span className="logo-text">CODECLASH</span>
         </div>
         <div className="home-nav-group">
-  <span onClick={() => navigate("/")} className="nav-link">Home</span>
+  <span onClick={() => navigate("/prompt")} className="nav-link">Home</span>
   <span onClick={() => navigate("/about")} className="nav-link">About</span>
   <span onClick={() => navigate("/contact")} className="nav-link">Contact</span>
   <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
