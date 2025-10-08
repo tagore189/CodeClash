@@ -13,6 +13,8 @@ export default function Monitor() {
   const [editingId, setEditingId] = useState(null);
   const [editScore, setEditScore] = useState("");
   const [loading, setLoading] = useState(true);
+  const [viewingSubmission, setViewingSubmission] = useState(null);
+  const [showCodeModal, setShowCodeModal] = useState(false);
 
   const navigate = useNavigate();
 
@@ -58,6 +60,18 @@ export default function Monitor() {
     }
   };
 
+  // View submission code
+  const handleViewCode = (submission) => {
+    setViewingSubmission(submission);
+    setShowCodeModal(true);
+  };
+
+  // Close code modal
+  const handleCloseModal = () => {
+    setShowCodeModal(false);
+    setViewingSubmission(null);
+  };
+
   // Normalize incoming submissions to a consistent shape for rendering
   const normalizedSubmissions = submissions.map((s) => ({
     _id: s._id || s.id,
@@ -65,6 +79,10 @@ export default function Monitor() {
     submittedAt: s.submittedAt || s.createdAt || "— Pending —",
     level: s.level || s.difficulty || "Beginner",
     score: s.score ?? null,
+    htmlCode: s.htmlCode || "",
+    cssCode: s.cssCode || "",
+    jsCode: s.jsCode || "",
+    challengeTitle: s.contest?.title || s.challengeTitle || "—",
   }));
 
   const filteredSubmissions = normalizedSubmissions.filter((u) => {
@@ -163,13 +181,85 @@ export default function Monitor() {
                 </td>
                 <td className="monitor-actions">
                   <Pencil size={18} onClick={() => handleStartEditing(u._id, u.score)} />
-                  <Eye size={18} />
+                  <Eye size={18} onClick={() => handleViewCode(u)} style={{ cursor: 'pointer' }} />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {/* Code View Modal */}
+      {showCodeModal && viewingSubmission && (
+        <div className="code-modal-overlay" onClick={handleCloseModal}>
+          <div className="code-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="code-modal-header">
+              <h3>Code Submission - {viewingSubmission.username}</h3>
+              <button className="close-modal-btn" onClick={handleCloseModal}>×</button>
+            </div>
+            
+            <div className="code-modal-content">
+              <div className="submission-info">
+                <p><strong>Participant:</strong> {viewingSubmission.username}</p>
+                <p><strong>Level:</strong> {viewingSubmission.level}</p>
+                <p><strong>Submitted:</strong> {viewingSubmission.submittedAt}</p>
+                <p><strong>Score:</strong> {viewingSubmission.score ?? "Not graded"}</p>
+              </div>
+
+              <div className="code-tabs">
+                <div className="code-tab active">HTML</div>
+                <div className="code-tab">CSS</div>
+                <div className="code-tab">JavaScript</div>
+              </div>
+
+              <div className="code-viewer">
+                <div className="code-section">
+                  <h4>HTML Code</h4>
+                  <pre className="code-block">
+                    <code>{viewingSubmission.htmlCode || "No HTML code available"}</code>
+                  </pre>
+                </div>
+
+                <div className="code-section">
+                  <h4>CSS Code</h4>
+                  <pre className="code-block">
+                    <code>{viewingSubmission.cssCode || "No CSS code available"}</code>
+                  </pre>
+                </div>
+
+                <div className="code-section">
+                  <h4>JavaScript Code</h4>
+                  <pre className="code-block">
+                    <code>{viewingSubmission.jsCode || "No JavaScript code available"}</code>
+                  </pre>
+                </div>
+              </div>
+
+              <div className="code-preview">
+                <h4>Live Preview</h4>
+                <iframe
+                  title="Code Preview"
+                  sandbox="allow-scripts"
+                  srcDoc={`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                      <style>${viewingSubmission.cssCode || ""}</style>
+                    </head>
+                    <body>
+                      ${viewingSubmission.htmlCode || ""}
+                      <script>${viewingSubmission.jsCode || ""}</script>
+                    </body>
+                    </html>
+                  `}
+                  className="preview-iframe"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Footer />
     </>
   );
