@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
+import { io } from "socket.io-client";
 import "../styles/compiler.css";
 import Header from "../Shared/Header";
 import API_BASES from "../api/apiConfig";
@@ -16,6 +17,10 @@ export default function Compiler() {
   const [fullPreview, setFullPreview] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [challenge, setChallenge] = useState(null);
+  const [socket, setSocket] = useState(null);
+  const [isConnected, setIsConnected] = useState(false);
+  const autoSaveTimeoutRef = useRef(null);
+  const previewTimeoutRef = useRef(null);
 
   const navigate = useNavigate();
   const { challengeId } = useParams();
@@ -75,6 +80,31 @@ export default function Compiler() {
   }
   const username = storedUsername;
   const email = localStorage.getItem("email") || "";
+
+  // Initialize WebSocket connection
+  useEffect(() => {
+    if (challengeId) {
+      const newSocket = io('http://localhost:5000');
+      
+      newSocket.on('connect', () => {
+        console.log('🔌 Connected to WebSocket server');
+        setIsConnected(true);
+        // Join the challenge room
+        newSocket.emit('join-challenge', challengeId);
+      });
+
+      newSocket.on('disconnect', () => {
+        console.log('🔌 Disconnected from WebSocket server');
+        setIsConnected(false);
+      });
+
+      setSocket(newSocket);
+
+      return () => {
+        newSocket.close();
+      };
+    }
+  }, [challengeId]);
 
   // ✅ Fetch challenge
   useEffect(() => {
@@ -192,6 +222,80 @@ export default function Compiler() {
   };
   
   const srcDoc = generateSrcDoc();
+
+  // Auto-save function with debouncing
+  const sendCodeUpdate = (updatedFiles) => {
+    if (!socket || !isConnected || !challengeId) return;
+
+    const htmlFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.html'));
+    const cssFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.css'));
+    const jsFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.js') || name.endsWith('.ts'));
+    
+    const htmlCode = htmlFiles.find(([name]) => name.includes('index') || name.includes('main'))?.[1] || 
+                     htmlFiles[0]?.[1] || "";
+    const cssCode = cssFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('style'))?.[1] || 
+                    cssFiles[0]?.[1] || "";
+    const jsCode = jsFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('script'))?.[1] || 
+                   jsFiles[0]?.[1] || "";
+
+    socket.emit('code-update', {
+      challengeId,
+      userId: localStorage.getItem('userId'),
+      username,
+      htmlCode,
+      cssCode,
+      jsCode,
+      level: selectedLevel
+    });
+  };
+
+  // Send preview update
+  const sendPreviewUpdate = () => {
+    if (!socket || !isConnected || !challengeId) return;
+
+    socket.emit('preview-update', {
+      challengeId,
+      userId: localStorage.getItem('userId'),
+      username,
+      previewHtml: srcDoc
+    });
+  };
+
+  // Handle file changes with auto-save
+  const handleFileChange = (fileName, newValue) => {
+    setFiles((prev) => {
+      const updatedFiles = { ...prev, [fileName]: newValue };
+      
+      // Clear existing timeout
+      if (autoSaveTimeoutRef.current) {
+        clearTimeout(autoSaveTimeoutRef.current);
+      }
+      
+      // Set new timeout for auto-save (debounced)
+      autoSaveTimeoutRef.current = setTimeout(() => {
+        sendCodeUpdate(updatedFiles);
+      }, 1000); // 1 second delay
+      
+      return updatedFiles;
+    });
+  };
+
+  // Auto-update preview with debouncing
+  useEffect(() => {
+    if (previewTimeoutRef.current) {
+      clearTimeout(previewTimeoutRef.current);
+    }
+    
+    previewTimeoutRef.current = setTimeout(() => {
+      sendPreviewUpdate();
+    }, 2000); // 2 second delay for preview updates
+
+    return () => {
+      if (previewTimeoutRef.current) {
+        clearTimeout(previewTimeoutRef.current);
+      }
+    };
+  }, [srcDoc, socket, isConnected, challengeId]);
 
   // ✅ Submit
   const handleSubmit = async () => {
@@ -430,6 +534,9 @@ export default function Compiler() {
               </h1>
               <div className="challenge-level">
                 Level: {selectedLevel}
+                <span className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
+                  {isConnected ? '🟢 Live' : '🔴 Offline'}
+                </span>
               </div>
             </div>
             
@@ -511,10 +618,7 @@ export default function Compiler() {
                     className="code-editor"
                     value={files[activeTab]}
                     onChange={(e) =>
-                      setFiles((prev) => ({
-                        ...prev,
-                        [activeTab]: e.target.value,
-                      }))
+                      handleFileChange(activeTab, e.target.value)
                     }
                   />
                 </div>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Eye, Pencil, Users, Award, RefreshCcw, Trophy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { io } from "socket.io-client";
 import "../styles/Monitor.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
@@ -15,8 +16,50 @@ export default function Monitor() {
   const [loading, setLoading] = useState(true);
   const [viewingSubmission, setViewingSubmission] = useState(null);
   const [showCodeModal, setShowCodeModal] = useState(false);
+  const [socket, setSocket] = useState(null);
+  const [liveParticipants, setLiveParticipants] = useState({});
+  const [activeTab, setActiveTab] = useState('html');
 
   const navigate = useNavigate();
+
+  // Initialize WebSocket connection
+  useEffect(() => {
+    const newSocket = io('http://localhost:5000');
+    
+    newSocket.on('connect', () => {
+      console.log('🔌 Monitor connected to WebSocket server');
+    });
+
+    newSocket.on('participant-code-update', (data) => {
+      console.log('📝 Received code update:', data);
+      setLiveParticipants(prev => ({
+        ...prev,
+        [data.userId]: {
+          ...prev[data.userId],
+          ...data,
+          lastUpdate: new Date().toISOString()
+        }
+      }));
+    });
+
+    newSocket.on('participant-preview-update', (data) => {
+      console.log('👁️ Received preview update:', data);
+      setLiveParticipants(prev => ({
+        ...prev,
+        [data.userId]: {
+          ...prev[data.userId],
+          previewHtml: data.previewHtml,
+          previewUpdate: new Date().toISOString()
+        }
+      }));
+    });
+
+    setSocket(newSocket);
+
+    return () => {
+      newSocket.close();
+    };
+  }, []);
 
   // Fetch submissions from backend
   const fetchSubmissions = async () => {
@@ -64,6 +107,13 @@ export default function Monitor() {
   const handleViewCode = (submission) => {
     setViewingSubmission(submission);
     setShowCodeModal(true);
+    setActiveTab('html');
+  };
+
+  // Get live participant data
+  const getLiveParticipantData = (submission) => {
+    const userId = submission._id || submission.id;
+    return liveParticipants[userId] || null;
   };
 
   // Close code modal
@@ -189,71 +239,132 @@ export default function Monitor() {
         </table>
       </div>
 
-      {/* Code View Modal */}
+      {/* Enhanced Code View Modal with Live Updates */}
       {showCodeModal && viewingSubmission && (
         <div className="code-modal-overlay" onClick={handleCloseModal}>
-          <div className="code-modal" onClick={(e) => e.stopPropagation()}>
+          <div className="code-modal enhanced-modal" onClick={(e) => e.stopPropagation()}>
             <div className="code-modal-header">
-              <h3>Code Submission - {viewingSubmission.username}</h3>
+              <div className="header-info">
+                <h3>Code Submission - {viewingSubmission.username}</h3>
+                {(() => {
+                  const liveData = getLiveParticipantData(viewingSubmission);
+                  return liveData && (
+                    <div className="live-indicator">
+                      <span className="live-dot"></span>
+                      Live Updates
+                    </div>
+                  );
+                })()}
+              </div>
               <button className="close-modal-btn" onClick={handleCloseModal}>×</button>
             </div>
             
-            <div className="code-modal-content">
+            <div className="enhanced-modal-content">
               <div className="submission-info">
                 <p><strong>Participant:</strong> {viewingSubmission.username}</p>
                 <p><strong>Level:</strong> {viewingSubmission.level}</p>
                 <p><strong>Submitted:</strong> {viewingSubmission.submittedAt}</p>
                 <p><strong>Score:</strong> {viewingSubmission.score ?? "Not graded"}</p>
+                {(() => {
+                  const liveData = getLiveParticipantData(viewingSubmission);
+                  return liveData && (
+                    <p><strong>Last Update:</strong> {new Date(liveData.lastUpdate).toLocaleTimeString()}</p>
+                  );
+                })()}
               </div>
 
-              <div className="code-tabs">
-                <div className="code-tab active">HTML</div>
-                <div className="code-tab">CSS</div>
-                <div className="code-tab">JavaScript</div>
+              <div className="modal-tabs">
+                <button 
+                  className={`modal-tab ${activeTab === 'html' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('html')}
+                >
+                  HTML
+                </button>
+                <button 
+                  className={`modal-tab ${activeTab === 'css' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('css')}
+                >
+                  CSS
+                </button>
+                <button 
+                  className={`modal-tab ${activeTab === 'js' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('js')}
+                >
+                  JavaScript
+                </button>
+                <button 
+                  className={`modal-tab ${activeTab === 'preview' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('preview')}
+                >
+                  Live Preview
+                </button>
               </div>
 
-              <div className="code-viewer">
-                <div className="code-section">
-                  <h4>HTML Code</h4>
-                  <pre className="code-block">
-                    <code>{viewingSubmission.htmlCode || "No HTML code available"}</code>
-                  </pre>
-                </div>
+              <div className="tab-content">
+                {activeTab === 'html' && (
+                  <div className="code-section">
+                    <h4>HTML Code</h4>
+                    <pre className="code-block">
+                      <code>{(() => {
+                        const liveData = getLiveParticipantData(viewingSubmission);
+                        return liveData?.htmlCode || viewingSubmission.htmlCode || "No HTML code available";
+                      })()}</code>
+                    </pre>
+                  </div>
+                )}
 
-                <div className="code-section">
-                  <h4>CSS Code</h4>
-                  <pre className="code-block">
-                    <code>{viewingSubmission.cssCode || "No CSS code available"}</code>
-                  </pre>
-                </div>
+                {activeTab === 'css' && (
+                  <div className="code-section">
+                    <h4>CSS Code</h4>
+                    <pre className="code-block">
+                      <code>{(() => {
+                        const liveData = getLiveParticipantData(viewingSubmission);
+                        return liveData?.cssCode || viewingSubmission.cssCode || "No CSS code available";
+                      })()}</code>
+                    </pre>
+                  </div>
+                )}
 
-                <div className="code-section">
-                  <h4>JavaScript Code</h4>
-                  <pre className="code-block">
-                    <code>{viewingSubmission.jsCode || "No JavaScript code available"}</code>
-                  </pre>
-                </div>
-              </div>
+                {activeTab === 'js' && (
+                  <div className="code-section">
+                    <h4>JavaScript Code</h4>
+                    <pre className="code-block">
+                      <code>{(() => {
+                        const liveData = getLiveParticipantData(viewingSubmission);
+                        return liveData?.jsCode || viewingSubmission.jsCode || "No JavaScript code available";
+                      })()}</code>
+                    </pre>
+                  </div>
+                )}
 
-              <div className="code-preview">
-                <h4>Live Preview</h4>
-                <iframe
-                  title="Code Preview"
-                  sandbox="allow-scripts"
-                  srcDoc={`
-                    <!DOCTYPE html>
-                    <html>
-                    <head>
-                      <style>${viewingSubmission.cssCode || ""}</style>
-                    </head>
-                    <body>
-                      ${viewingSubmission.htmlCode || ""}
-                      <script>${viewingSubmission.jsCode || ""}</script>
-                    </body>
-                    </html>
-                  `}
-                  className="preview-iframe"
-                />
+                {activeTab === 'preview' && (
+                  <div className="preview-section">
+                    <h4>Live Preview</h4>
+                    <div className="preview-container">
+                      {(() => {
+                        const liveData = getLiveParticipantData(viewingSubmission);
+                        const previewHtml = liveData?.previewHtml;
+                        
+                        if (previewHtml) {
+                          return (
+                            <iframe
+                              srcDoc={previewHtml}
+                              className="live-preview-iframe"
+                              title="Live Preview"
+                            />
+                          );
+                        } else {
+                          return (
+                            <div className="no-preview">
+                              <p>No live preview available</p>
+                              <p>Participant needs to be actively coding to see live updates</p>
+                            </div>
+                          );
+                        }
+                      })()}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

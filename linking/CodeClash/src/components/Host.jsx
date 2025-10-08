@@ -61,7 +61,8 @@ const Host = () => {
     title: '',
     description: '',
     duration: 30,
-    difficulty: 'Easy'
+    difficulty: 'Easy',
+    image: null
   });
   const [challenges, setChallenges] = useState([]);
   const [editingId, setEditingId] = useState(null);
@@ -91,8 +92,12 @@ const Host = () => {
   }, []);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm(prev => ({ ...prev, [name]: value }));
+    const { name, value, files } = e.target;
+    if (name === 'image') {
+      setForm(prev => ({ ...prev, [name]: files[0] }));
+    } else {
+      setForm(prev => ({ ...prev, [name]: value }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -104,14 +109,21 @@ const Host = () => {
 
     try {
       setLoading(true);
-      const data = await apiAddChallenge({
-        title: form.title,
-        description: form.description,
-        difficulty: form.difficulty,
-        end: Date.now() + form.duration * 60000
-      });
+      
+      // Create FormData for file upload
+      const formData = new FormData();
+      formData.append('title', form.title);
+      formData.append('description', form.description);
+      formData.append('difficulty', form.difficulty);
+      formData.append('end', Date.now() + form.duration * 60000);
+      
+      if (form.image) {
+        formData.append('image', form.image);
+      }
+      
+      const data = await apiAddChallenge(formData);
       setChallenges(prev => [data, ...prev]);
-      setForm({ title: '', description: '', duration: 30, difficulty: 'Easy' });
+      setForm({ title: '', description: '', duration: 30, difficulty: 'Easy', image: null });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -206,6 +218,21 @@ const Host = () => {
               <option value="Medium">Medium</option>
               <option value="Hard">Hard</option>
             </select>
+            <div className="image-upload">
+              <label htmlFor="image">Challenge Image (Optional):</label>
+              <input
+                type="file"
+                id="image"
+                name="image"
+                accept="image/*"
+                onChange={handleChange}
+              />
+              {form.image && (
+                <div className="image-preview">
+                  <p>Selected: {form.image.name}</p>
+                </div>
+              )}
+            </div>
             <button type="submit" disabled={loading}>
               {loading ? "Creating..." : "Create Challenge"}
             </button>
@@ -262,6 +289,20 @@ const Host = () => {
                     <>
                       <div>
                         <h3>{challenge.title}</h3>
+                        {challenge.image && (
+                          <div className="challenge-image">
+                            <img 
+                              src={`http://localhost:5000${challenge.image}`} 
+                              alt={challenge.title}
+                              style={{ 
+                                maxWidth: '200px', 
+                                height: 'auto', 
+                                borderRadius: '8px',
+                                marginBottom: '10px'
+                              }}
+                            />
+                          </div>
+                        )}
                         <p>{challenge.description}</p>
                         <p>Ends in: <Timer endTime={challenge.end} /></p>
                         <p>Difficulty: {challenge.difficulty}</p>

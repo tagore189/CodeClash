@@ -2,6 +2,8 @@
 import express from "express";
 import mongoose from "mongoose";
 import Challenge from "../models/Challenge.js";
+import upload from "../middleware/upload.js";
+import path from "path";
 
 const router = express.Router();
 
@@ -23,8 +25,8 @@ router.get("/", async (req, res) => {
   }
 });
 
-// POST new challenge
-router.post("/", async (req, res) => {
+// POST new challenge with image upload
+router.post("/", upload.single('image'), async (req, res) => {
   const { title, description, difficulty, end } = req.body;
 
   if (!title || !description) {
@@ -35,11 +37,18 @@ router.post("/", async (req, res) => {
   }
 
   try {
+    // Handle image upload
+    let imagePath = null;
+    if (req.file) {
+      imagePath = `/uploads/images/${req.file.filename}`;
+    }
+
     const newChallenge = new Challenge({
       title,
       description,
       difficulty: difficulty || "Easy",
       end,
+      image: imagePath,
     });
 
     const savedChallenge = await newChallenge.save();

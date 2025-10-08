@@ -1,6 +1,7 @@
 import express from "express";
 import Challenge from "../models/Challenge.js";
 import mongoose from "mongoose";
+import upload from "../middleware/upload.js";
 
 const router = express.Router();
 
@@ -15,8 +16,8 @@ router.get("/", async (req, res) => {
   }
 });
 
-// POST new challenge
-router.post("/", async (req, res) => {
+// POST new challenge with image upload
+router.post("/", upload.single('image'), async (req, res) => {
   const { title, description, difficulty, end } = req.body;
   if (!title || !description) 
     return res.status(400).json({ success: false, error: "Title & description required" });
@@ -25,11 +26,18 @@ router.post("/", async (req, res) => {
     // Convert 'end' to Date object, or default to 7 days from now
     const endDate = end ? new Date(end) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
+    // Handle image upload
+    let imagePath = null;
+    if (req.file) {
+      imagePath = `/uploads/images/${req.file.filename}`;
+    }
+
     const newChallenge = new Challenge({ 
       title, 
       description, 
       difficulty: difficulty || "Easy",
-      end: endDate 
+      end: endDate,
+      image: imagePath
     });
 
     const saved = await newChallenge.save();

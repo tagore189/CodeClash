@@ -10,7 +10,12 @@ export const getChallenges = async () => {
 
 // ✅ Create a new challenge
 export const addChallenge = async (challenge) => {
-  const res = await axios.post(`${API_BASES.host}/challenges`, challenge);
+  const config = {
+    headers: {
+      'Content-Type': challenge instanceof FormData ? 'multipart/form-data' : 'application/json'
+    }
+  };
+  const res = await axios.post(`${API_BASES.host}/challenges`, challenge, config);
   return res.data.data;
 };
 

@@ -1,5 +1,6 @@
 import express from "express";
 import Challenge from "../models/Challenge.js";
+import upload from "../middleware/upload.js";
 
 const router = express.Router();
 
@@ -8,10 +9,24 @@ router.get("/", async (_req, res) => {
   res.json({ success: true, count: items.length, data: items });
 });
 
-router.post("/", async (req, res) => {
+router.post("/", upload.single('image'), async (req, res) => {
   try {
     const { title, description, difficulty, end, files } = req.body;
-    const created = await Challenge.create({ title, description, difficulty, end, files });
+    
+    // Handle image upload
+    let imagePath = null;
+    if (req.file) {
+      imagePath = `/uploads/images/${req.file.filename}`;
+    }
+    
+    const created = await Challenge.create({ 
+      title, 
+      description, 
+      difficulty, 
+      end, 
+      files,
+      image: imagePath
+    });
     res.status(201).json({ success: true, data: created });
   } catch (e) {
     res.status(400).json({ success: false, message: e.message });

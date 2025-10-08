@@ -11,6 +11,7 @@ const challengeSchema = new mongoose.Schema(
       default: "Easy",
     },
     end: { type: Date, required: true },
+    image: { type: String, default: null }, // Store image URL/path
   },
   { timestamps: true }
 );

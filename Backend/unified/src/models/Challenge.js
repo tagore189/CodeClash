@@ -6,6 +6,7 @@ const challengeSchema = new mongoose.Schema(
     description: { type: String, default: "" },
     difficulty: { type: String, enum: ["Beginner", "Intermediate", "Advanced", "Easy", "Medium", "Hard"], default: "Beginner" },
     end: { type: Date },
+    image: { type: String, default: null }, // Store image URL/path
     files: [
       {
         filename: String,

@@ -10,6 +10,8 @@ export default function PromptPage() {
   const navigate = useNavigate();
   const [challenges, setChallenges] = useState([]);
   const [selectedLevel, setSelectedLevel] = useState("");
+  const [showImageModal, setShowImageModal] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
 
   // Fetch challenges
   const fetchChallenges = async () => {
@@ -63,6 +65,16 @@ export default function PromptPage() {
     // Don't clear selectedLevel here - let each challenge maintain its own state
   };
 
+  const handleViewImage = (imageUrl, title) => {
+    setSelectedImage({ url: imageUrl, title });
+    setShowImageModal(true);
+  };
+
+  const closeImageModal = () => {
+    setShowImageModal(false);
+    setSelectedImage(null);
+  };
+
   return (
     <div className="prompt-page">
       <div className="page-wrapper">
@@ -87,6 +99,17 @@ export default function PromptPage() {
                   <p>
                     <strong>Description:</strong> {challenge.description}
                   </p>
+                  
+                  {challenge.image && (
+                    <div className="image-section">
+                      <button 
+                        className="view-image-btn"
+                        onClick={() => handleViewImage(`http://localhost:5000${challenge.image}`, challenge.title)}
+                      >
+                        📷 View Challenge Image
+                      </button>
+                    </div>
+                  )}
 
                   <div className="level-section">
                     <div className="level-left">
@@ -125,6 +148,31 @@ export default function PromptPage() {
           )}
         </div>
         <Footer />
+        
+        {/* Image Modal */}
+        {showImageModal && (
+          <div className="image-modal-overlay" onClick={closeImageModal}>
+            <div className="image-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="image-modal-header">
+                <h3>{selectedImage?.title}</h3>
+                <button className="close-modal-btn" onClick={closeImageModal}>
+                  ✕
+                </button>
+              </div>
+              <div className="image-modal-content">
+                <img 
+                  src={selectedImage?.url} 
+                  alt={selectedImage?.title}
+                  style={{ 
+                    maxWidth: '100%', 
+                    maxHeight: '80vh', 
+                    objectFit: 'contain' 
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
