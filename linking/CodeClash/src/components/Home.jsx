@@ -122,9 +122,11 @@ const TechBackground = () => {
 const Home = () => {
   const navigate = useNavigate();
 
-  // Check if user is logged in
+  // Check if user is logged in and their role
   const isLoggedIn = localStorage.getItem("loggedIn") === "true";
   const userType = localStorage.getItem("userType");
+  const isParticipant = userType === "participant";
+  const isHost = userType === "host";
 
   const handleChoice = (type) => {
     localStorage.setItem("userType", type);
@@ -207,18 +209,71 @@ const Home = () => {
       <section className="cta-area">
         <p className="cta-description">Gamified storytelling for coders of all levels</p>
         <div className="hero-buttons">
-          <button
-            className="action-button"
-            onClick={() => handleChoice("participant")}
-          >
-            JOIN THE RACE
-          </button>
-          <button
-            className="action-button"
-            onClick={() => handleChoice("host")}
-          >
-            HOST A RACE
-          </button>
+          {!isLoggedIn ? (
+            // Show both options for non-logged-in users
+            <>
+              <button
+                className="action-button"
+                onClick={() => handleChoice("participant")}
+              >
+                JOIN THE RACE
+              </button>
+              <button
+                className="action-button"
+                onClick={() => handleChoice("host")}
+              >
+                HOST A RACE
+              </button>
+            </>
+          ) : isParticipant ? (
+            // Show only participant options for logged-in participants
+            <>
+              <button
+                className="action-button"
+                onClick={() => navigate("/prompt")}
+              >
+                CONTINUE RACING
+              </button>
+              <button
+                className="action-button secondary"
+                onClick={() => navigate("/leaderboard")}
+              >
+                VIEW LEADERBOARD
+              </button>
+            </>
+          ) : isHost ? (
+            // Show only host options for logged-in hosts
+            <>
+              <button
+                className="action-button"
+                onClick={() => navigate("/host")}
+              >
+                MANAGE COMPETITIONS
+              </button>
+              <button
+                className="action-button secondary"
+                onClick={() => navigate("/leaderboard")}
+              >
+                VIEW LEADERBOARD
+              </button>
+            </>
+          ) : (
+            // Fallback for any other logged-in users
+            <>
+              <button
+                className="action-button"
+                onClick={() => navigate("/prompt")}
+              >
+                GET STARTED
+              </button>
+              <button
+                className="action-button secondary"
+                onClick={() => navigate("/leaderboard")}
+              >
+                VIEW LEADERBOARD
+              </button>
+            </>
+          )}
         </div>
       </section>
 

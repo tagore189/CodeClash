@@ -32,6 +32,31 @@ const Timer = ({ endTime }) => {
 };
 
 const Host = () => {
+  const navigate = useNavigate();
+  
+  // Role-based access control
+  useEffect(() => {
+    const isLoggedIn = localStorage.getItem("loggedIn") === "true";
+    const userType = localStorage.getItem("userType");
+    
+    if (!isLoggedIn) {
+      navigate("/login");
+      return;
+    }
+    
+    if (userType === "participant") {
+      alert("❌ Access Denied: Participants cannot access host features. Please log in as a host.");
+      navigate("/");
+      return;
+    }
+    
+    if (userType !== "host") {
+      alert("❌ Access Denied: Only hosts can access this page.");
+      navigate("/");
+      return;
+    }
+  }, [navigate]);
+
   const [form, setForm] = useState({
     title: '',
     description: '',
@@ -48,7 +73,6 @@ const Host = () => {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const navigate = useNavigate();
 
   const fetchChallenges = async () => {
     setLoading(true);

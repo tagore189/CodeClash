@@ -7,8 +7,11 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Check if user is logged in
+  // Check if user is logged in and their role
   const isLoggedIn = localStorage.getItem("loggedIn") === "true";
+  const userType = localStorage.getItem("userType");
+  const isParticipant = userType === "participant";
+  const isHost = userType === "host";
   
   // Hide auth controls only for login/signup pages
   const hideForPaths = ["/login", "/signup"];
@@ -34,19 +37,39 @@ const Header = () => {
           <span onClick={() => navigate("/about")}>About</span>
           <span onClick={() => navigate("/leaderboard")}>Leaderboard</span>
           <span onClick={() => navigate("/contact")}>Contact</span>
+          {isLoggedIn && isHost && (
+            <span 
+              onClick={() => navigate("/host")}
+              style={{ color: '#60a5fa', fontWeight: 'bold' }}
+            >
+              Host Dashboard
+            </span>
+          )}
         </div>
 
         {showAuthControls && (
           <>
             {isLoggedIn ? (
               <>
-                <img
-                  src={profileImg}
-                  alt="Profile"
-                  className="profile-icon"
-                  onClick={() => navigate("/profile")}
-                  style={{ cursor: "pointer" }}
-                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <span 
+                    style={{ 
+                      fontSize: '12px', 
+                      color: isHost ? '#60a5fa' : '#10b981',
+                      fontWeight: 'bold',
+                      textTransform: 'uppercase'
+                    }}
+                  >
+                    {isHost ? 'Host' : isParticipant ? 'Participant' : 'User'}
+                  </span>
+                  <img
+                    src={profileImg}
+                    alt="Profile"
+                    className="profile-icon"
+                    onClick={() => navigate("/profile")}
+                    style={{ cursor: "pointer" }}
+                  />
+                </div>
                 <button className="logout-btn" onClick={handleLogout}>
                   Logout
                 </button>
