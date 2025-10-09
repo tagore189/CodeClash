@@ -71,6 +71,12 @@ body {
   gap: 0.75rem;
 }
 
+.action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .leader-points {
   font-size: 1.1rem;
   color: #80d6ff;
@@ -167,4 +173,238 @@ select {
   margin-left: auto;
   margin-right: auto;
   font-weight: 600;
+}
+
+/* View Code Button */
+.view-code-btn {
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  font-weight: 500;
+}
+
+.view-code-btn:hover {
+  background-color: #2563eb;
+}
+
+/* Grade Button */
+.grade-btn {
+  background-color: #22c55e;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  font-weight: 500;
+}
+
+.grade-btn:hover {
+  background-color: #16a34a;
+}
+
+/* Code Modal Styles */
+.code-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.code-modal {
+  background-color: #122E38;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 1000px;
+  max-height: 90vh;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.code-modal-header {
+  background-color: #0A1E26;
+  padding: 1rem 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #375e6c;
+}
+
+.code-modal-header h3 {
+  margin: 0;
+  color: #e2e8f0;
+  font-size: 1.3rem;
+}
+
+.close-modal-btn {
+  background: none;
+  border: none;
+  color: #e2e8f0;
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color 0.2s ease;
+}
+
+.close-modal-btn:hover {
+  background-color: #375e6c;
+}
+
+.modal-content {
+  padding: 1.5rem;
+  max-height: calc(90vh - 80px);
+  overflow-y: auto;
+}
+
+.submission-info {
+  background-color: #0A1E26;
+  padding: 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  border: 1px solid #375e6c;
+}
+
+.submission-info p {
+  margin: 0.5rem 0;
+  color: #e2e8f0;
+}
+
+.submission-info strong {
+  color: #fcd34d;
+}
+
+.modal-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #375e6c;
+}
+
+.modal-tab {
+  background: none;
+  border: none;
+  color: #80d6ff;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+  font-weight: 500;
+}
+
+.modal-tab.active {
+  color: #fcd34d;
+  border-bottom-color: #fcd34d;
+}
+
+.modal-tab:hover {
+  color: #e2e8f0;
+}
+
+.tab-content {
+  min-height: 300px;
+}
+
+.code-section h4,
+.preview-section h4 {
+  color: #fcd34d;
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.code-block {
+  background-color: #0A1E26;
+  border: 1px solid #375e6c;
+  border-radius: 8px;
+  padding: 1rem;
+  overflow-x: auto;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.code-block code {
+  color: #e2e8f0;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.preview-container {
+  background-color: #0A1E26;
+  border: 1px solid #375e6c;
+  border-radius: 8px;
+  padding: 1rem;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.code-preview {
+  color: #e2e8f0;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  margin: 0;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #375e6c;
+}
+
+.grade-from-modal-btn {
+  background-color: #22c55e;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+}
+
+.grade-from-modal-btn:hover {
+  background-color: #16a34a;
+}
+
+.close-modal-btn-secondary {
+  background-color: #6b7280;
+  color: white;
+  border: none;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.2s ease;
+}
+
+.close-modal-btn-secondary:hover {
+  background-color: #4b5563;
 }

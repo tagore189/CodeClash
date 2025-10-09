@@ -8,6 +8,9 @@ export default function LeaderboardHost() {
   const navigate = useNavigate();
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [viewingSubmission, setViewingSubmission] = useState(null);
+  const [showCodeModal, setShowCodeModal] = useState(false);
+  const [activeTab, setActiveTab] = useState('html');
 
   const levels = ["Beginner", "Intermediate", "Advanced"];
 
@@ -49,6 +52,19 @@ export default function LeaderboardHost() {
     }
   };
 
+  // Handle viewing code
+  const handleViewCode = (submission) => {
+    setViewingSubmission(submission);
+    setShowCodeModal(true);
+    setActiveTab('html');
+  };
+
+  // Close code modal
+  const handleCloseModal = () => {
+    setShowCodeModal(false);
+    setViewingSubmission(null);
+  };
+
   const getSortedUsers = (level) =>
     submissions
       .filter((u) => u.level === level)
@@ -79,14 +95,23 @@ export default function LeaderboardHost() {
                         <span className="leader-points">
                           {user.score !== null ? `${user.score} pts` : "Pending"}
                         </span>
-                        {user.score === null && (
+                        <div className="action-buttons">
                           <button
-                            className="grade-btn"
-                            onClick={() => handleGrade(user._id)}
+                            className="view-code-btn"
+                            onClick={() => handleViewCode(user)}
+                            title="View submitted code"
                           >
-                            Grade
+                            👁️ View Code
                           </button>
-                        )}
+                          {user.score === null && (
+                            <button
+                              className="grade-btn"
+                              onClick={() => handleGrade(user._id)}
+                            >
+                              Grade
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -102,6 +127,113 @@ export default function LeaderboardHost() {
           ⬅️ Back to Monitor
         </button>
       </div>
+
+      {/* Code Review Modal */}
+      {showCodeModal && viewingSubmission && (
+        <div className="code-modal-overlay" onClick={handleCloseModal}>
+          <div className="code-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="code-modal-header">
+              <h3>Code Review - {viewingSubmission.username}</h3>
+              <button className="close-modal-btn" onClick={handleCloseModal}>×</button>
+            </div>
+            
+            <div className="modal-content">
+              <div className="submission-info">
+                <p><strong>Participant:</strong> {viewingSubmission.username}</p>
+                <p><strong>Level:</strong> {viewingSubmission.level}</p>
+                <p><strong>Submitted:</strong> {viewingSubmission.submittedAt}</p>
+                <p><strong>Score:</strong> {viewingSubmission.score ?? "Not graded"}</p>
+                <p><strong>Challenge:</strong> {viewingSubmission.challengeTitle}</p>
+              </div>
+
+              <div className="modal-tabs">
+                <button 
+                  className={`modal-tab ${activeTab === 'html' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('html')}
+                >
+                  HTML
+                </button>
+                <button 
+                  className={`modal-tab ${activeTab === 'css' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('css')}
+                >
+                  CSS
+                </button>
+                <button 
+                  className={`modal-tab ${activeTab === 'js' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('js')}
+                >
+                  JavaScript
+                </button>
+                <button 
+                  className={`modal-tab ${activeTab === 'preview' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('preview')}
+                >
+                  Preview
+                </button>
+              </div>
+
+              <div className="tab-content">
+                {activeTab === 'html' && (
+                  <div className="code-section">
+                    <h4>HTML Code</h4>
+                    <pre className="code-block">
+                      <code>{viewingSubmission.files?.find(f => f.filename === 'index.html')?.content || "No HTML code available"}</code>
+                    </pre>
+                  </div>
+                )}
+
+                {activeTab === 'css' && (
+                  <div className="code-section">
+                    <h4>CSS Code</h4>
+                    <pre className="code-block">
+                      <code>{viewingSubmission.files?.find(f => f.filename === 'styles.css')?.content || "No CSS code available"}</code>
+                    </pre>
+                  </div>
+                )}
+
+                {activeTab === 'js' && (
+                  <div className="code-section">
+                    <h4>JavaScript Code</h4>
+                    <pre className="code-block">
+                      <code>{viewingSubmission.files?.find(f => f.filename === 'script.js')?.content || "No JavaScript code available"}</code>
+                    </pre>
+                  </div>
+                )}
+
+                {activeTab === 'preview' && (
+                  <div className="preview-section">
+                    <h4>Code Preview</h4>
+                    <div className="preview-container">
+                      <pre className="code-preview">
+                        <code>{viewingSubmission.code || "No code available for preview"}</code>
+                      </pre>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="modal-actions">
+                {viewingSubmission.score === null && (
+                  <button
+                    className="grade-from-modal-btn"
+                    onClick={() => {
+                      handleCloseModal();
+                      handleGrade(viewingSubmission._id);
+                    }}
+                  >
+                    Grade This Submission
+                  </button>
+                )}
+                <button className="close-modal-btn-secondary" onClick={handleCloseModal}>
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Footer />
     </>
   );
