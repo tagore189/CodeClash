@@ -16,6 +16,7 @@ import ProfilePage from "./components/ProfileSettings";
 import LeaderboardHost from "./components/LeaderboardHost";
 import Monitor from "./components/Monitor";
 import GoogleCallback from "./components/GoogleCallback";
+import GitHubCallback from "./components/GitHubCallback";
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/auth/callback" element={<GoogleCallback />} />
+      <Route path="/auth/github/callback" element={<GitHubCallback />} />
       <Route path="/host" element={<Host />} />
       <Route path="/prompt" element={<PromptPage />} />
       <Route path="/compiler/:challengeId" element={<Compiler />} />

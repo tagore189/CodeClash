@@ -47,6 +47,26 @@ export default function Login() {
     }
   };
 
+  const handleGithubLogin = async () => {
+    const userType = localStorage.getItem("userType");
+    if (!userType) {
+      setErrorMsg("User type not selected. Please go back and choose host/participant.");
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASES.codeclash}/auth/github?userType=${userType}`);
+      const data = await res.json();
+      if (res.ok) {
+        window.location.href = data.authUrl;
+      } else {
+        setErrorMsg(data.message || "GitHub login failed. Please try again.");
+      }
+    } catch (err) {
+      setErrorMsg("Server error. Please try again later.");
+      console.error("GitHub login error:", err);
+    }
+  };
+
   const handleLogin = async () => {
     setErrorMsg("");
     if (!email || !password) {
@@ -111,7 +131,7 @@ export default function Login() {
           <button onClick={handleGoogleLogin}>
             <img src="/google.webp" height="20" alt="Google" /> Google
           </button>
-          <button onClick={() => alert("GitHub Login coming soon!")}>
+          <button onClick={handleGithubLogin}>
             <img src="/github.png" height="20" alt="GitHub" /> GitHub
           </button>
         </div>
