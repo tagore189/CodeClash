@@ -5,7 +5,7 @@ import { io } from "socket.io-client";
 import "../styles/Monitor.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
-import { getSubmissions, gradeSubmission } from "../api/leaderboard"; // Leaderbackend API
+import { getSubmissions, gradeSubmission } from "../api/leaderboard";
 
 export default function Monitor() {
   const [submissions, setSubmissions] = useState([]);
@@ -22,16 +22,12 @@ export default function Monitor() {
 
   const navigate = useNavigate();
 
-  // Initialize WebSocket connection
   useEffect(() => {
     const newSocket = io('http://localhost:5000');
-    
     newSocket.on('connect', () => {
       console.log('🔌 Monitor connected to WebSocket server');
     });
-
     newSocket.on('participant-code-update', (data) => {
-      console.log('📝 Received code update:', data);
       setLiveParticipants(prev => ({
         ...prev,
         [data.userId]: {
@@ -41,9 +37,7 @@ export default function Monitor() {
         }
       }));
     });
-
     newSocket.on('participant-preview-update', (data) => {
-      console.log('👁️ Received preview update:', data);
       setLiveParticipants(prev => ({
         ...prev,
         [data.userId]: {
@@ -53,29 +47,25 @@ export default function Monitor() {
         }
       }));
     });
-
     setSocket(newSocket);
-
     return () => {
       newSocket.close();
     };
   }, []);
 
-  // Fetch submissions from backend
   const fetchSubmissions = async () => {
     try {
-      const data = await getSubmissions(); // GET /submissions
+      const data = await getSubmissions();
       setSubmissions(data);
       setLoading(false);
     } catch (err) {
-      console.error("❌ Failed to fetch submissions:", err);
       setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchSubmissions();
-    const interval = setInterval(fetchSubmissions, 10000); // auto-refresh every 10s
+    const interval = setInterval(fetchSubmissions, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -84,55 +74,50 @@ export default function Monitor() {
   const avgScore =
     (submissions.reduce((acc, u) => acc + (u.score || 0), 0) / completed || 0).toFixed(1);
 
-  // Start editing a score
   const handleStartEditing = (userId, currentScore) => {
     setEditingId(userId);
     setEditScore(currentScore ?? 0);
   };
 
-  // Save edited score to backend
   const handleSaveScore = async (userId) => {
     try {
-      await gradeSubmission(userId, parseInt(editScore, 10)); // POST /submissions/:id/grade
-      fetchSubmissions(); // refresh list
+      await gradeSubmission(userId, parseInt(editScore, 10));
+      fetchSubmissions();
     } catch (err) {
-      console.error("❌ Failed to grade submission:", err);
       alert("Failed to save score.");
     } finally {
       setEditingId(null);
     }
   };
 
-  // View submission code
   const handleViewCode = (submission) => {
     setViewingSubmission(submission);
     setShowCodeModal(true);
     setActiveTab('html');
   };
 
-  // Get live participant data
   const getLiveParticipantData = (submission) => {
     const userId = submission._id || submission.id;
     return liveParticipants[userId] || null;
   };
 
-  // Close code modal
   const handleCloseModal = () => {
     setShowCodeModal(false);
     setViewingSubmission(null);
   };
 
-  // Normalize incoming submissions to a consistent shape for rendering
   const normalizedSubmissions = submissions.map((s) => ({
     _id: s._id || s.id,
     username: s.username || s.user?.name || s.user || "Unknown",
     submittedAt: s.submittedAt || s.createdAt || "— Pending —",
     level: s.level || s.difficulty || "Beginner",
     score: s.score ?? null,
-    htmlCode: s.htmlCode || "",
+    htmlCode: s.htmlCode || s.code || "",
     cssCode: s.cssCode || "",
     jsCode: s.jsCode || "",
     challengeTitle: s.contest?.title || s.challengeTitle || "—",
+    anyCode: s.htmlCode || s.cssCode || s.jsCode || s.code || s.solution || s.answer || "",
+    files: s.files || [],
   }));
 
   const filteredSubmissions = normalizedSubmissions.filter((u) => {
@@ -149,7 +134,6 @@ export default function Monitor() {
       <Header />
       <div className="monitor-container">
         <h2 className="monitor-title">🎯 Monitor User Submissions</h2>
-
         <div className="monitor-buttons">
           <button
             className="monitor-button"
@@ -159,18 +143,15 @@ export default function Monitor() {
           >
             🏆 View Leaderboard
           </button>
-
           <button className="monitor-button" onClick={fetchSubmissions}>
             <RefreshCcw size={16} /> Refresh
           </button>
         </div>
-
         <div className="monitor-stats">
           <div><Users size={16} /> Total Users: {totalUsers}</div>
           <div><Award size={16} /> Completed: {completed}</div>
           <div><Trophy size={16} /> Average Score: {avgScore}</div>
         </div>
-
         <div className="monitor-filters">
           <input
             type="text"
@@ -185,7 +166,6 @@ export default function Monitor() {
             <option>Advanced</option>
           </select>
         </div>
-
         <table className="monitor-table">
           <thead>
             <tr>
@@ -210,7 +190,9 @@ export default function Monitor() {
                 <td>{u.challengeTitle || "—"}</td>
                 <td>{Array.isArray(u.files) ? u.files.length : 0}</td>
                 <td>
-                  {(u.code || "").slice(0, 40)}{(u.code || "").length > 40 ? "…" : ""}
+                  {u.anyCode
+                    ? `${u.anyCode.slice(0, 40)}${u.anyCode.length > 40 ? "…" : ""}`
+                    : "—"}
                 </td>
                 <td>
                   {editingId === u._id ? (
@@ -239,7 +221,7 @@ export default function Monitor() {
         </table>
       </div>
 
-      {/* Enhanced Code View Modal with Live Updates */}
+      {/* Code View Modal with Live Preview */}
       {showCodeModal && viewingSubmission && (
         <div className="code-modal-overlay" onClick={handleCloseModal}>
           <div className="code-modal enhanced-modal" onClick={(e) => e.stopPropagation()}>
@@ -258,7 +240,6 @@ export default function Monitor() {
               </div>
               <button className="close-modal-btn" onClick={handleCloseModal}>×</button>
             </div>
-            
             <div className="enhanced-modal-content">
               <div className="submission-info">
                 <p><strong>Participant:</strong> {viewingSubmission.username}</p>
@@ -272,25 +253,12 @@ export default function Monitor() {
                   );
                 })()}
               </div>
-
               <div className="modal-tabs">
                 <button 
                   className={`modal-tab ${activeTab === 'html' ? 'active' : ''}`}
                   onClick={() => setActiveTab('html')}
                 >
-                  HTML
-                </button>
-                <button 
-                  className={`modal-tab ${activeTab === 'css' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('css')}
-                >
-                  CSS
-                </button>
-                <button 
-                  className={`modal-tab ${activeTab === 'js' ? 'active' : ''}`}
-                  onClick={() => setActiveTab('js')}
-                >
-                  JavaScript
+                  Submitted Code 
                 </button>
                 <button 
                   className={`modal-tab ${activeTab === 'preview' ? 'active' : ''}`}
@@ -299,78 +267,55 @@ export default function Monitor() {
                   Live Preview
                 </button>
               </div>
-
               <div className="tab-content">
                 {activeTab === 'html' && (
                   <div className="code-section">
-                    <h4>HTML Code</h4>
+                    <h4>Submitted Code</h4>
                     <pre className="code-block">
-                      <code>{(() => {
-                        const liveData = getLiveParticipantData(viewingSubmission);
-                        return liveData?.htmlCode || viewingSubmission.htmlCode || "No HTML code available";
-                      })()}</code>
+                      <code>
+                        {(() => {
+                          const liveData = getLiveParticipantData(viewingSubmission);
+                          return liveData?.htmlCode || viewingSubmission.htmlCode || "No code available";
+                        })()}
+                      </code>
                     </pre>
                   </div>
                 )}
-
-                {activeTab === 'css' && (
-                  <div className="code-section">
-                    <h4>CSS Code</h4>
-                    <pre className="code-block">
-                      <code>{(() => {
-                        const liveData = getLiveParticipantData(viewingSubmission);
-                        return liveData?.cssCode || viewingSubmission.cssCode || "No CSS code available";
-                      })()}</code>
-                    </pre>
-                  </div>
-                )}
-
-                {activeTab === 'js' && (
-                  <div className="code-section">
-                    <h4>JavaScript Code</h4>
-                    <pre className="code-block">
-                      <code>{(() => {
-                        const liveData = getLiveParticipantData(viewingSubmission);
-                        return liveData?.jsCode || viewingSubmission.jsCode || "No JavaScript code available";
-                      })()}</code>
-                    </pre>
-                  </div>
-                )}
-
                 {activeTab === 'preview' && (
-                  <div className="preview-section">
-                    <h4>Live Preview</h4>
-                    <div className="preview-container">
-                      {(() => {
-                        const liveData = getLiveParticipantData(viewingSubmission);
-                        const previewHtml = liveData?.previewHtml;
-                        
-                        if (previewHtml) {
-                          return (
-                            <iframe
-                              srcDoc={previewHtml}
-                              className="live-preview-iframe"
-                              title="Live Preview"
-                            />
-                          );
-                        } else {
-                          return (
-                            <div className="no-preview">
-                              <p>No live preview available</p>
-                              <p>Participant needs to be actively coding to see live updates</p>
-                            </div>
-                          );
-                        }
-                      })()}
-                    </div>
-                  </div>
-                )}
+  <div className="preview-section">
+    <h4>Live Preview</h4>
+    <div className="preview-container">
+      <iframe
+        srcDoc={
+          `
+          <html>
+            <head>
+              <meta charset="UTF-8">
+              <style>
+                ${getLiveParticipantData(viewingSubmission)?.cssCode || viewingSubmission.cssCode || ""}
+              </style>
+            </head>
+            <body>
+              ${getLiveParticipantData(viewingSubmission)?.htmlCode || viewingSubmission.htmlCode || ""}
+              <script>
+                ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
+              <\/script>
+            </body>
+          </html>
+          `
+        }
+        className="live-preview-iframe"
+        title="Live Preview"
+        style={{ width: "100%", height: "400px", border: "1px solid #333" }}
+      />
+    </div>
+  </div>
+)}
               </div>
             </div>
           </div>
         </div>
       )}
-
       <Footer />
     </>
   );
