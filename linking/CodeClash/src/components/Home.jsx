@@ -201,19 +201,19 @@ const Home = () => {
         <div className="steps">
           <div className="step-box">
             <div className="step">
-              <h3 className="highlight-title"> Create</h3>
+              <h3 className="highlight-title"> Create✨</h3>
               <p className="step-text">Build a website, your pace, our theme.</p>
             </div>
           </div>
           <div className="step-box">
             <div className="step">
-              <h3 className="highlight-title"> Compete</h3>
+              <h3 className="highlight-title"> Compete🐢</h3>
               <p className="step-text">Build better. Build faster. Own the theme.</p>
             </div>
           </div>
           <div className="step-box">
             <div className="step">
-              <h3 className="highlight-title"> Evolve</h3>
+              <h3 className="highlight-title"> Evolve🤺</h3>
               <p className="step-text">Adapt. Create. Evolve to lead.</p>
             </div>
           </div>
