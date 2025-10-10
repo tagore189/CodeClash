@@ -6,11 +6,33 @@ import User from "../models/User.js";
 const router = express.Router();
 
 router.get("/", async (_req, res) => {
-  const rows = await Submission.find()
-    .populate("contest", "title level")
-    .populate("user", "username email")
-    .sort({ submittedAt: -1 });
-  res.json({ success: true, count: rows.length, data: rows });
+  try {
+    const rows = await Submission.find()
+      .populate("contest", "title level")
+      .populate("user", "username email")
+      .sort({ submittedAt: -1 })
+      .lean(); // Use lean() for better performance and to get plain objects
+    
+    // Log what we're returning to verify data
+    console.log(`📤 Returning ${rows.length} submissions`);
+    if (rows.length > 0) {
+      console.log("📋 Sample submission:", {
+        id: rows[0]._id,
+        username: rows[0].username,
+        hasHtmlCode: !!rows[0].htmlCode,
+        hasCssCode: !!rows[0].cssCode,
+        hasJsCode: !!rows[0].jsCode,
+        htmlCodeLength: rows[0].htmlCode?.length || 0,
+        cssCodeLength: rows[0].cssCode?.length || 0,
+        jsCodeLength: rows[0].jsCode?.length || 0
+      });
+    }
+    
+    res.json({ success: true, count: rows.length, data: rows });
+  } catch (e) {
+    console.error("❌ Error fetching submissions:", e);
+    res.status(500).json({ message: e.message });
+  }
 });
 
 // Check if a user has already participated in a contest

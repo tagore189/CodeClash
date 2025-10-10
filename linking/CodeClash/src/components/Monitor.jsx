@@ -56,9 +56,12 @@ export default function Monitor() {
   const fetchSubmissions = async () => {
     try {
       const data = await getSubmissions();
+      console.log("📥 Fetched submissions:", data);
+      console.log("📋 First submission sample:", data[0]);
       setSubmissions(data);
       setLoading(false);
     } catch (err) {
+      console.error("❌ Error fetching submissions:", err);
       setLoading(false);
     }
   };
@@ -106,19 +109,42 @@ export default function Monitor() {
     setViewingSubmission(null);
   };
 
-  const normalizedSubmissions = submissions.map((s) => ({
-    _id: s._id || s.id,
-    username: s.username || s.user?.name || s.user || "Unknown",
-    submittedAt: s.submittedAt || s.createdAt || "— Pending —",
-    level: s.level || s.difficulty || "Beginner",
-    score: s.score ?? null,
-    htmlCode: s.htmlCode || s.code || "",
-    cssCode: s.cssCode || "",
-    jsCode: s.jsCode || "",
-    challengeTitle: s.contest?.title || s.challengeTitle || "—",
-    anyCode: s.htmlCode || s.cssCode || s.jsCode || s.code || s.solution || s.answer || "",
-    files: s.files || [],
-  }));
+  const normalizedSubmissions = submissions.map((s, idx) => {
+    // Extract code from files array if available
+    const htmlFile = s.files?.find(f => f.filename?.endsWith('.html'));
+    const cssFile = s.files?.find(f => f.filename?.endsWith('.css'));
+    const jsFile = s.files?.find(f => f.filename?.endsWith('.js'));
+    
+    const htmlCode = htmlFile?.content || s.htmlCode || s.code || "";
+    const cssCode = cssFile?.content || s.cssCode || "";
+    const jsCode = jsFile?.content || s.jsCode || "";
+    
+    console.log(`📊 Normalizing submission #${idx + 1}:`, {
+      id: s._id,
+      username: s.username,
+      originalHtmlCode: s.htmlCode?.substring(0, 50),
+      originalCssCode: s.cssCode?.substring(0, 50),
+      originalJsCode: s.jsCode?.substring(0, 50),
+      filesArray: s.files,
+      normalizedHtmlCode: htmlCode?.substring(0, 50),
+      normalizedCssCode: cssCode?.substring(0, 50),
+      normalizedJsCode: jsCode?.substring(0, 50)
+    });
+    
+    return {
+      _id: s._id || s.id,
+      username: s.username || s.user?.name || s.user || "Unknown",
+      submittedAt: s.submittedAt || s.createdAt || "— Pending —",
+      level: s.level || s.difficulty || "Beginner",
+      score: s.score ?? null,
+      htmlCode,
+      cssCode,
+      jsCode,
+      challengeTitle: s.contest?.title || s.challengeTitle || "—",
+      anyCode: htmlCode || cssCode || jsCode || "",
+      files: s.files || [],
+    };
+  });
 
   const filteredSubmissions = normalizedSubmissions.filter((u) => {
     const name = typeof u.username === "string" ? u.username : String(u.username || "");
@@ -258,7 +284,28 @@ export default function Monitor() {
                   className={`modal-tab ${activeTab === 'html' ? 'active' : ''}`}
                   onClick={() => setActiveTab('html')}
                 >
-                  Submitted Code 
+                  HTML
+                  {(viewingSubmission.htmlCode || getLiveParticipantData(viewingSubmission)?.htmlCode) && 
+                    <span className="code-indicator">●</span>
+                  }
+                </button>
+                <button 
+                  className={`modal-tab ${activeTab === 'css' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('css')}
+                >
+                  CSS
+                  {(viewingSubmission.cssCode || getLiveParticipantData(viewingSubmission)?.cssCode) && 
+                    <span className="code-indicator">●</span>
+                  }
+                </button>
+                <button 
+                  className={`modal-tab ${activeTab === 'js' ? 'active' : ''}`}
+                  onClick={() => setActiveTab('js')}
+                >
+                  JavaScript
+                  {(viewingSubmission.jsCode || getLiveParticipantData(viewingSubmission)?.jsCode) && 
+                    <span className="code-indicator">●</span>
+                  }
                 </button>
                 <button 
                   className={`modal-tab ${activeTab === 'preview' ? 'active' : ''}`}
@@ -270,53 +317,87 @@ export default function Monitor() {
               <div className="tab-content">
                 {activeTab === 'html' && (
                   <div className="code-section">
-                    <h4>Submitted Code</h4>
+                    <h4>HTML Code</h4>
                     <pre className="code-block">
                       <code>
                         {(() => {
                           const liveData = getLiveParticipantData(viewingSubmission);
-                          return liveData?.htmlCode || viewingSubmission.htmlCode || "No code available";
+                          return liveData?.htmlCode || viewingSubmission.htmlCode || "<!-- No HTML code available -->";
+                        })()}
+                      </code>
+                    </pre>
+                  </div>
+                )}
+                {activeTab === 'css' && (
+                  <div className="code-section">
+                    <h4>CSS Code</h4>
+                    <pre className="code-block">
+                      <code>
+                        {(() => {
+                          const liveData = getLiveParticipantData(viewingSubmission);
+                          return liveData?.cssCode || viewingSubmission.cssCode || "/* No CSS code available */";
+                        })()}
+                      </code>
+                    </pre>
+                  </div>
+                )}
+                {activeTab === 'js' && (
+                  <div className="code-section">
+                    <h4>JavaScript Code</h4>
+                    <pre className="code-block">
+                      <code>
+                        {(() => {
+                          const liveData = getLiveParticipantData(viewingSubmission);
+                          return liveData?.jsCode || viewingSubmission.jsCode || "// No JavaScript code available";
                         })()}
                       </code>
                     </pre>
                   </div>
                 )}
                 {activeTab === 'preview' && (
-  <div className="preview-section">
-    <h4>Live Preview</h4>
-    <div className="preview-container">
-      <iframe
-        srcDoc={
-          `
-          <html>
-            <head>
-              <meta charset="UTF-8">
-              <style>
-                ${getLiveParticipantData(viewingSubmission)?.cssCode || viewingSubmission.cssCode || ""}
-              </style>
-            </head>
-            <body>
-              ${getLiveParticipantData(viewingSubmission)?.htmlCode || viewingSubmission.htmlCode || ""}
-              <script>
-                ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
-              <\/script>
-            </body>
-          </html>
-          `
-        }
-        className="live-preview-iframe"
-        title="Live Preview"
-        style={{ width: "100%", height: "400px", border: "1px solid #333" }}
-      />
-    </div>
-  </div>
-)}
+                  <div className="preview-section">
+                    <h4>Live Preview</h4>
+                    <div className="preview-container">
+                      <iframe
+                        srcDoc={
+                          `<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      ${getLiveParticipantData(viewingSubmission)?.cssCode || viewingSubmission.cssCode || ""}
+    </style>
+  </head>
+  <body>
+    ${getLiveParticipantData(viewingSubmission)?.htmlCode || viewingSubmission.htmlCode || "<p style='color: #666; text-align: center; margin-top: 50px;'>No preview available</p>"}
+    <script>
+      try {
+        ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
+      } catch(e) {
+        console.error('JavaScript Error:', e);
+      }
+    <\/script>
+  </body>
+</html>`
+                        }
+                        className="live-preview-iframe"
+                        title="Live Preview"
+                        sandbox="allow-scripts"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </div>
       )}
-      <Footer />
     </>
   );
 }

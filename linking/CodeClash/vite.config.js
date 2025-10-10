@@ -6,5 +6,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     historyApiFallback: true,
+  },
+  optimizeDeps: {
+    include: ['react-router-dom', 'react-router'],
+    force: true
   }
 });

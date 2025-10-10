@@ -373,15 +373,16 @@ body {
 
 /* Enhanced Modal Styles */
 .enhanced-modal {
-  max-width: 1200px;
+  max-width: 1400px; /* Increased width for better code viewing */
   width: 95%;
-  max-height: 90vh;
+  max-height: 95vh; /* Increased height */
 }
 
 .enhanced-modal-content {
   display: flex;
   flex-direction: column;
-  height: 70vh;
+  height: 75vh; /* Increased height for more code space */
+  overflow: hidden; /* Prevent parent scrolling */
 }
 
 .header-info {
@@ -420,19 +421,21 @@ body {
   display: flex;
   border-bottom: 2px solid #1e293b;
   margin-bottom: 20px;
-  gap: 0;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 
 .modal-tab {
   background: none;
   border: none;
   color: #94a3b8;
-  padding: 12px 24px;
+  padding: 12px 20px;
   cursor: pointer;
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 600;
   border-bottom: 3px solid transparent;
   transition: all 0.3s ease;
+  position: relative;
 }
 
 .modal-tab:hover {
@@ -443,7 +446,15 @@ body {
 .modal-tab.active {
   color: #3b82f6;
   border-bottom-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(59, 130, 246, 0.15);
+}
+
+.code-indicator {
+  display: inline-block;
+  margin-left: 6px;
+  color: #22c55e;
+  font-size: 10px;
+  animation: pulse 2s infinite;
 }
 
 .tab-content {
@@ -451,6 +462,7 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  min-height: 0; /* Critical for proper flex scrolling */
 }
 
 .code-section, .preview-section {
@@ -458,6 +470,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-height: 0; /* Important for flex scrolling */
 }
 
 .code-section h4, .preview-section h4 {
@@ -465,33 +478,69 @@ body {
   color: #e2e8f0;
   font-size: 18px;
   font-weight: 600;
+  flex-shrink: 0; /* Prevent title from shrinking */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.copy-code-btn {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.copy-code-btn:hover {
+  background: #2563eb;
+  transform: scale(1.05);
+}
+
+.copy-code-btn:active {
+  transform: scale(0.95);
+}
+
+.copy-code-btn.copied {
+  background: #22c55e;
 }
 
 .code-block {
   flex: 1;
   background: #0f172a;
-  border: 1px solid #334155;
+  border: 2px solid #334155;
   border-radius: 8px;
   padding: 20px;
-  overflow: auto;
+  overflow: auto; /* Enable scrolling */
   font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.8;
   margin: 0;
+  max-height: 100%; /* Ensure it doesn't overflow parent */
+  min-height: 400px; /* Minimum height for better visibility */
 }
 
 .code-block code {
   color: #e2e8f0;
-  white-space: pre-wrap;
-  word-wrap: break-word;
+  white-space: pre; /* Preserve formatting and enable horizontal scroll */
+  word-wrap: normal; /* Don't wrap words */
+  display: block;
 }
 
 .preview-container {
   flex: 1;
-  border: 1px solid #334155;
+  border: 2px solid #334155;
   border-radius: 8px;
-  overflow: hidden;
+  overflow: auto; /* Enable scrolling for preview */
   background: white;
+  min-height: 400px; /* Minimum height for better visibility */
+  max-height: 100%;
 }
 
 .live-preview-iframe {
@@ -540,4 +589,53 @@ body {
 .connection-status.disconnected {
   background: rgba(239, 68, 68, 0.1);
   color: #ef4444;
+}
+
+/* Code Section Enhancements */
+.code-section {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border: 2px solid #334155;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+.preview-section {
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border: 2px solid #334155;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* Scrollbar Styling for Code Blocks */
+.code-block::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.code-block::-webkit-scrollbar-track {
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+.code-block::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+
+.code-block::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .modal-tabs {
+    gap: 2px;
+  }
+  
+  .modal-tab {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
+  
+  .enhanced-modal-content {
+    height: 65vh;
+  }
 }
