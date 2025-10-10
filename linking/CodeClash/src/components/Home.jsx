@@ -179,6 +179,20 @@ const Home = () => {
         <div className="hero-content">
           <h1 className="hero-heading">Code. Compete. Create.</h1>
           <p className="hero-subtitle">Race to build Interactive websites</p>
+          <div className="hero-buttons-top">
+            <button
+              className="action-button"
+              onClick={() => handleChoice("participant")}
+            >
+              JOIN THE RACE
+            </button>
+            <button
+              className="action-button"
+              onClick={() => handleChoice("host")}
+            >
+              HOST THE RACE
+            </button>
+          </div>
         </div>
       </section>
 
@@ -187,19 +201,19 @@ const Home = () => {
         <div className="steps">
           <div className="step-box">
             <div className="step">
-              <h3 className="highlight-title">&lt;/&gt; Create</h3>
+              <h3 className="highlight-title"> Create</h3>
               <p className="step-text">Build a website, your pace, our theme.</p>
             </div>
           </div>
           <div className="step-box">
             <div className="step">
-              <h3 className="highlight-title">👤 Compete</h3>
+              <h3 className="highlight-title"> Compete</h3>
               <p className="step-text">Build better. Build faster. Own the theme.</p>
             </div>
           </div>
           <div className="step-box">
             <div className="step">
-              <h3 className="highlight-title">🚀 Evolve</h3>
+              <h3 className="highlight-title"> Evolve</h3>
               <p className="step-text">Adapt. Create. Evolve to lead.</p>
             </div>
           </div>
@@ -216,13 +230,13 @@ const Home = () => {
                 className="action-button"
                 onClick={() => handleChoice("participant")}
               >
-                JOIN THE RACE
+                START RACING NOW
               </button>
               <button
                 className="action-button"
                 onClick={() => handleChoice("host")}
               >
-                HOST A RACE
+                CREATE CONTEST
               </button>
             </>
           ) : isParticipant ? (
@@ -232,7 +246,7 @@ const Home = () => {
                 className="action-button"
                 onClick={() => navigate("/prompt")}
               >
-                CONTINUE RACING
+                START RACING NOW
               </button>
               <button
                 className="action-button secondary"
@@ -248,7 +262,7 @@ const Home = () => {
                 className="action-button"
                 onClick={() => navigate("/host")}
               >
-                MANAGE COMPETITIONS
+                CREATE CONTEST
               </button>
               <button
                 className="action-button secondary"
@@ -264,7 +278,7 @@ const Home = () => {
                 className="action-button"
                 onClick={() => navigate("/prompt")}
               >
-                GET STARTED
+                START RACING NOW
               </button>
               <button
                 className="action-button secondary"

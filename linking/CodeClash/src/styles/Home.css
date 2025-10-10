@@ -277,6 +277,15 @@ html, body {
   margin-bottom: 3rem;
 }
 
+/* Hero Buttons Top Section */
+.hero-buttons-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+  margin-top: 2rem;
+}
+
 /* How it Works Section */
 .how-it-works {
   background-color: #0A1E26;
