@@ -1,4 +1,5 @@
-import { useNavigate, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import "../styles/LeaderboardHost.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
@@ -6,27 +7,61 @@ import { getSubmissions, gradeSubmission } from "../api/leaderboard"; // fixed A
 
 export default function LeaderboardHost() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [viewingSubmission, setViewingSubmission] = useState(null);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [activeTab, setActiveTab] = useState('html');
 
+  // Get filtered data from navigation state
+  const passedUsers = location.state?.users || [];
+  const challengeId = location.state?.challengeId || null;
+  const isFiltered = location.state?.isFiltered || false;
+
   const levels = ["Beginner", "Intermediate", "Advanced"];
 
   // Fetch all submissions
   const fetchSubmissions = async () => {
     try {
+      console.log("📥 Fetching submissions...", { passedUsersLength: passedUsers.length, challengeId });
+      
+      // If we have passed users from Monitor (filtered), use them
+      if (passedUsers.length > 0) {
+        console.log("✅ Using passed users:", passedUsers.length);
+        setSubmissions(passedUsers);
+        setLoading(false);
+        return;
+      }
+      
+      // Otherwise fetch all submissions
+      console.log("🌐 Fetching from API...");
       const data = await getSubmissions(); // GET /submissions
-      setSubmissions(data);
+      console.log("📊 Received data:", data.length);
+      
+      // If challengeId is provided, filter by it
+      if (challengeId) {
+        const filtered = data.filter(s => {
+          const submissionChallengeId = s.challengeId || s.contest?._id || s.contestId;
+          return submissionChallengeId === challengeId;
+        });
+        console.log("🔍 Filtered by challengeId:", filtered.length);
+        setSubmissions(filtered);
+      } else {
+        console.log("📋 Using all submissions:", data.length);
+        setSubmissions(data);
+      }
     } catch (err) {
       console.error("❌ Failed to fetch submissions:", err);
+      setSubmissions([]); // Set empty array on error
     } finally {
+      console.log("✅ Setting loading to false");
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    console.log("🔄 LeaderboardHost mounted/updated", { challengeId, passedUsersLength: passedUsers.length });
     fetchSubmissions();
     const interval = setInterval(fetchSubmissions, 10000); // refresh every 10s
     return () => clearInterval(interval);
@@ -70,13 +105,57 @@ export default function LeaderboardHost() {
       .filter((u) => u.level === level)
       .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 
-  if (loading) return <p>Loading submissions...</p>;
+  if (loading) {
+    return (
+      <>
+        <Header />
+        <div className="leaderboard-container">
+          <p style={{ color: 'white', fontSize: '1.5rem', textAlign: 'center', marginTop: '100px' }}>
+            Loading submissions...
+          </p>
+        </div>
+        <Footer />
+      </>
+    );
+  }
+
+  console.log("📊 Leaderboard Data:", {
+    submissions: submissions.length,
+    passedUsers: passedUsers.length,
+    challengeId,
+    isFiltered
+  });
 
   return (
     <>
       <Header />
       <div className="leaderboard-container">
-        <h2 className="leaderboard-title">🏅 Overall Leaderboard</h2>
+        <h2 className="leaderboard-title">
+          🏅 Overall Leaderboard
+          {isFiltered && (
+            <span style={{ fontSize: '1rem', color: '#94a3b8', marginLeft: '10px' }}>
+              (Filtered by Challenge)
+            </span>
+          )}
+        </h2>
+        {isFiltered && (
+          <button
+            onClick={() => navigate('/monitor')}
+            style={{
+              background: '#3b82f6',
+              color: 'white',
+              border: 'none',
+              padding: '10px 20px',
+              borderRadius: '8px',
+              cursor: 'pointer',
+              marginBottom: '20px',
+              fontSize: '14px',
+              fontWeight: '600'
+            }}
+          >
+            ← Back to Monitor
+          </button>
+        )}
 
         {levels.map((lvl) => {
           const sortedUsers = getSortedUsers(lvl);

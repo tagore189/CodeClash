@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Eye, Pencil, Users, Award, RefreshCcw, Trophy } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import "../styles/Monitor.css";
 import Header from "../Shared/Header";
@@ -21,6 +21,7 @@ export default function Monitor() {
   const [activeTab, setActiveTab] = useState('html');
 
   const navigate = useNavigate();
+  const { challengeId } = useParams(); // Get challenge ID from URL
 
   useEffect(() => {
     const newSocket = io('http://localhost:5000');
@@ -97,6 +98,8 @@ export default function Monitor() {
     setViewingSubmission(submission);
     setShowCodeModal(true);
     setActiveTab('html');
+    // Prevent body scroll
+    document.body.classList.add('modal-open');
   };
 
   const getLiveParticipantData = (submission) => {
@@ -107,44 +110,57 @@ export default function Monitor() {
   const handleCloseModal = () => {
     setShowCodeModal(false);
     setViewingSubmission(null);
+    // Re-enable body scroll
+    document.body.classList.remove('modal-open');
   };
 
-  const normalizedSubmissions = submissions.map((s, idx) => {
-    // Extract code from files array if available
-    const htmlFile = s.files?.find(f => f.filename?.endsWith('.html'));
-    const cssFile = s.files?.find(f => f.filename?.endsWith('.css'));
-    const jsFile = s.files?.find(f => f.filename?.endsWith('.js'));
-    
-    const htmlCode = htmlFile?.content || s.htmlCode || s.code || "";
-    const cssCode = cssFile?.content || s.cssCode || "";
-    const jsCode = jsFile?.content || s.jsCode || "";
-    
-    console.log(`📊 Normalizing submission #${idx + 1}:`, {
-      id: s._id,
-      username: s.username,
-      originalHtmlCode: s.htmlCode?.substring(0, 50),
-      originalCssCode: s.cssCode?.substring(0, 50),
-      originalJsCode: s.jsCode?.substring(0, 50),
-      filesArray: s.files,
-      normalizedHtmlCode: htmlCode?.substring(0, 50),
-      normalizedCssCode: cssCode?.substring(0, 50),
-      normalizedJsCode: jsCode?.substring(0, 50)
+  const normalizedSubmissions = submissions
+    .filter((s) => {
+      // Filter by challenge ID if provided in URL
+      if (challengeId) {
+        const submissionChallengeId = s.challengeId || s.contest?._id || s.contestId;
+        return submissionChallengeId === challengeId;
+      }
+      return true; // Show all if no challenge ID in URL
+    })
+    .map((s, idx) => {
+      // Extract code from files array if available
+      const htmlFile = s.files?.find(f => f.filename?.endsWith('.html'));
+      const cssFile = s.files?.find(f => f.filename?.endsWith('.css'));
+      const jsFile = s.files?.find(f => f.filename?.endsWith('.js'));
+      
+      const htmlCode = htmlFile?.content || s.htmlCode || s.code || "";
+      const cssCode = cssFile?.content || s.cssCode || "";
+      const jsCode = jsFile?.content || s.jsCode || "";
+      
+      console.log(`📊 Normalizing submission #${idx + 1}:`, {
+        id: s._id,
+        username: s.username,
+        challengeId: s.challengeId || s.contest?._id,
+        originalHtmlCode: s.htmlCode?.substring(0, 50),
+        originalCssCode: s.cssCode?.substring(0, 50),
+        originalJsCode: s.jsCode?.substring(0, 50),
+        filesArray: s.files,
+        normalizedHtmlCode: htmlCode?.substring(0, 50),
+        normalizedCssCode: cssCode?.substring(0, 50),
+        normalizedJsCode: jsCode?.substring(0, 50)
+      });
+      
+      return {
+        _id: s._id || s.id,
+        username: s.username || s.user?.name || s.user || "Unknown",
+        submittedAt: s.submittedAt || s.createdAt || "— Pending —",
+        level: s.level || s.difficulty || "Beginner",
+        score: s.score ?? null,
+        htmlCode,
+        cssCode,
+        jsCode,
+        challengeTitle: s.contest?.title || s.challengeTitle || "—",
+        challengeId: s.challengeId || s.contest?._id || s.contestId,
+        anyCode: htmlCode || cssCode || jsCode || "",
+        files: s.files || [],
+      };
     });
-    
-    return {
-      _id: s._id || s.id,
-      username: s.username || s.user?.name || s.user || "Unknown",
-      submittedAt: s.submittedAt || s.createdAt || "— Pending —",
-      level: s.level || s.difficulty || "Beginner",
-      score: s.score ?? null,
-      htmlCode,
-      cssCode,
-      jsCode,
-      challengeTitle: s.contest?.title || s.challengeTitle || "—",
-      anyCode: htmlCode || cssCode || jsCode || "",
-      files: s.files || [],
-    };
-  });
 
   const filteredSubmissions = normalizedSubmissions.filter((u) => {
     const name = typeof u.username === "string" ? u.username : String(u.username || "");
@@ -159,13 +175,36 @@ export default function Monitor() {
     <>
       <Header />
       <div className="monitor-container">
-        <h2 className="monitor-title">🎯 Monitor User Submissions</h2>
+        <h2 className="monitor-title">
+          🎯 Monitor User Submissions
+          {challengeId && (
+            <span style={{ fontSize: '1rem', color: '#94a3b8', marginLeft: '10px' }}>
+              (Filtered by Challenge)
+            </span>
+          )}
+        </h2>
         <div className="monitor-buttons">
+          {challengeId && (
+            <button
+              className="monitor-button"
+              onClick={() => navigate('/monitor')}
+              style={{ background: '#3b82f6' }}
+            >
+              ← Back to All Submissions
+            </button>
+          )}
           <button
             className="monitor-button"
-            onClick={() =>
-              navigate(`/leaderboard/${levelFilter}`, { state: { users: submissions } })
-            }
+            onClick={() => {
+              // Pass filtered submissions and challengeId to leaderboard
+              const leaderboardData = {
+                users: filteredSubmissions,
+                challengeId: challengeId || null,
+                isFiltered: !!challengeId
+              };
+              // Navigate to host leaderboard (without level in URL)
+              navigate('/leaderboard/host', { state: leaderboardData });
+            }}
           >
             🏆 View Leaderboard
           </button>

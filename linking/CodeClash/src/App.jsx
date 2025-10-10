@@ -28,8 +28,10 @@ export default function App() {
       <Route path="/prompt" element={<PromptPage />} />
       <Route path="/compiler/:challengeId" element={<Compiler />} />
       <Route path="/leaderboard" element={<Leaderboard />} />
+      <Route path="/leaderboard/host" element={<LeaderboardHost />} />
       <Route path="/leaderboard/:level" element={<LeaderboardHost />} />
-      <Route path="/monitor/:id" element={<Monitor />} /> 
+      <Route path="/monitor/:challengeId" element={<Monitor />} />
+      <Route path="/monitor" element={<Monitor />} /> {/* Show all submissions if no ID */} 
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/about" element={<AboutPage />} />
