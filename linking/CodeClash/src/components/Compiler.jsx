@@ -535,7 +535,6 @@ export default function Compiler() {
               <div className="challenge-level">
                 Level: {selectedLevel}
                 <span className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
-                  {isConnected ? '🟢 Live' : '🔴 Offline'}
                 </span>
               </div>
             </div>
