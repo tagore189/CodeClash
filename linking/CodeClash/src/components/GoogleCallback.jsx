@@ -8,6 +8,19 @@ export default function GoogleCallback() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Guard against double-execution in React 18 Strict Mode (dev only)
+    const ranRef = (GoogleCallback.__ranRef ||= { current: false });
+    if (ranRef.current) return;
+    ranRef.current = true;
+
+    // Early exit if user is already authenticated to avoid flashing an error screen
+    const alreadyLoggedIn = localStorage.getItem("loggedIn") === "true";
+    const userType = localStorage.getItem("userType");
+    if (alreadyLoggedIn && userType) {
+      navigate(userType === "host" ? "/host" : "/prompt", { replace: true });
+      return;
+    }
+
     const handleGoogleCallback = async () => {
       try {
         // Get the authorization code from URL parameters
@@ -48,7 +61,8 @@ export default function GoogleCallback() {
           localStorage.setItem("userType", data.user.role);
           
           // Redirect to appropriate page
-          navigate(data.redirect);
+          navigate(data.redirect, { replace: true });
+          return; // Prevent fallback render
         } else {
           setError(data.message || "Google authentication failed.");
         }
@@ -94,7 +108,7 @@ export default function GoogleCallback() {
     );
   }
 
-  if (error) {
+  if (error && localStorage.getItem("loggedIn") !== "true") {
     return (
       <div style={{
         display: 'flex',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASES from "../api/apiConfig";
 
@@ -8,6 +8,20 @@ export default function GitHubCallback() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    // Guard against double-execution in React 18 Strict Mode (dev only)
+    const ranRef = (GitHubCallback.__ranRef ||= { current: false });
+    if (ranRef.current) return;
+    ranRef.current = true;
+
+    // If the user is already logged in (e.g., from a previous successful auth),
+    // redirect them immediately to avoid showing a misleading error screen.
+    const alreadyLoggedIn = localStorage.getItem("loggedIn") === "true";
+    const userType = localStorage.getItem("userType");
+    if (alreadyLoggedIn && userType) {
+      navigate(userType === "host" ? "/host" : "/prompt", { replace: true });
+      return;
+    }
+
     const handleGithubCallback = async () => {
       try {
         const urlParams = new URLSearchParams(window.location.search);
@@ -36,13 +50,18 @@ export default function GitHubCallback() {
           localStorage.setItem("loggedIn", "true");
           localStorage.setItem("token", data.token);
           localStorage.setItem("userType", data.user.role);
-          navigate(data.redirect);
+          navigate(data.redirect, { replace: true });
+          return; // Ensure we don't briefly render the fallback UI
         } else {
-          setError(data.message || "GitHub authentication failed.");
+          // Redirect to login on failure to avoid flashing an error UI on the callback route
+          navigate('/login', { replace: true });
+          return;
         }
       } catch (err) {
         console.error("GitHub callback error:", err);
-        setError("An error occurred during GitHub authentication.");
+        // Redirect to login on exception as well
+        navigate('/login', { replace: true });
+        return;
       } finally {
         setLoading(false);
       }
@@ -77,26 +96,8 @@ export default function GitHubCallback() {
     );
   }
 
-  if (error) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        flexDirection: 'column',
-        gap: '20px',
-        textAlign: 'center',
-        padding: '20px'
-      }}>
-        <h2 style={{ color: '#dc3545' }}>Authentication Failed</h2>
-        <p style={{ color: '#666', marginBottom: '20px' }}>{error}</p>
-        <button onClick={() => navigate('/login')} style={{
-          padding: '10px 20px', backgroundColor: '#000', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontSize: '16px'
-        }}>Back to Login</button>
-      </div>
-    );
-  }
+  // Never render an error screen on the callback route; failures are redirected to /login.
+  if (error) return null;
 
   return null;
 }
