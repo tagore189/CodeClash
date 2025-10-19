@@ -98,6 +98,11 @@ export default function Login() {
         localStorage.setItem("loggedIn", "true");
         localStorage.setItem("token", data.token);
         localStorage.setItem("userType", userType);
+        // Persist account identifiers
+        if (email) localStorage.setItem("email", email);
+        if (data?.user?.username || data?.user?.name) {
+          localStorage.setItem("username", data.user.username || data.user.name);
+        }
         navigate(data.redirect); // "/host" or "/prompt"
       } else {
         setErrorMsg(data.message || "Login failed. Please try again.");

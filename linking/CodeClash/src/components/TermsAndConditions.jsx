@@ -1,16 +1,16 @@
 import React from 'react';
-import '../styles/TermsAndConditions.css';
+import '../styles/AboutUs.css';
 import Header from '../Shared/Header';     // ✅ Correct Header
 import Footer from '../Shared/Footer';     // ✅ Add footer
 
 function TermsAndConditions() {
   return (
-    <div>
+    <div className="about-page-wrapper">
       <Header />
 
-      <div className="terms-page-container">
-        <h2 className="terms-heading">📄 Terms & Conditions – CodeClash</h2>
-        <p className="terms-last-updated">Last Updated: 15/07/2025</p>
+      <main className="about-container">
+        <h1>Terms & Conditions</h1>
+        <p>Last Updated: 15/07/2025</p>
 
         <p>Welcome to CodeClash!</p>
         <p>
@@ -19,7 +19,7 @@ function TermsAndConditions() {
           Please read them carefully.
         </p>
 
-        <ol className="terms-list">
+        <ol>
           <li>
             <strong>Eligibility:</strong>
             <ul>
@@ -114,7 +114,7 @@ function TermsAndConditions() {
             </ul>
           </li>
         </ol>
-      </div>
+      </main>
 
       <Footer />
     </div>

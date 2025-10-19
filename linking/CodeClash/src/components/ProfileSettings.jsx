@@ -5,7 +5,7 @@ import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
 import API_BASES from "../api/apiConfig";
 
-const MAX_BIO_LENGTH = 2000;
+// Profile settings simplified to username + read-only email
 
 export default function ProfilePage() {
   const navigate = useNavigate();
@@ -14,11 +14,24 @@ export default function ProfilePage() {
 
   const [formData, setFormData] = useState({
     username: "",
-    bio: "",
     email: "",
-    password: "",
-    privateAccount: true,
+    imageDataUrl: "",
   });
+
+  const getLoggedInEmail = () => {
+    const stored = localStorage.getItem("email");
+    if (stored) return stored;
+    const token = localStorage.getItem("token");
+    if (!token) return "";
+    try {
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      return payload.email || payload.user?.email || "";
+    } catch {
+      return "";
+    }
+  };
+
+  const keyFor = (base, email) => `${base}:${email || ""}`;
 
   // Load existing profile data on component mount
   useEffect(() => {
@@ -42,16 +55,20 @@ export default function ProfilePage() {
 
       if (response.ok) {
         const profileData = await response.json();
+        const currentEmail = getLoggedInEmail() || profileData.email || "";
         setFormData({
-          username: profileData.username || "",
-          bio: profileData.bio || "",
-          email: profileData.email || "",
-          password: "", // Don't load password
-          privateAccount: profileData.privateAccount || false,
+          username: localStorage.getItem(keyFor("username", currentEmail)) || profileData.username || localStorage.getItem("username") || "",
+          email: currentEmail,
+          imageDataUrl: localStorage.getItem(keyFor("profileImage", currentEmail)) || profileData.imageDataUrl || "",
         });
       } else if (response.status === 404) {
         // Profile doesn't exist yet, keep form empty
-        console.log("No existing profile found, starting fresh");
+        const currentEmail = getLoggedInEmail() || "";
+        setFormData({
+          username: localStorage.getItem(keyFor("username", currentEmail)) || localStorage.getItem("username") || "",
+          email: currentEmail,
+          imageDataUrl: localStorage.getItem(keyFor("profileImage", currentEmail)) || "",
+        });
       } else {
         setErrorMsg("Failed to load profile data");
       }
@@ -63,20 +80,32 @@ export default function ProfilePage() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    if (name === "bio" && value.length > MAX_BIO_LENGTH) return;
-
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result;
+      setFormData(prev => ({ ...prev, imageDataUrl: dataUrl }));
+      // Persist immediately so header can reflect without waiting for save
+      const currentEmail = getLoggedInEmail();
+      localStorage.setItem(keyFor("profileImage", currentEmail), dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg("");
 
-    if (!formData.username.trim() || !formData.bio.trim() || !formData.email.trim() || !formData.password.trim()) {
-      setErrorMsg("Please fill out all fields before saving.");
+    if (!formData.username.trim()) {
+      setErrorMsg("Please enter a username before saving.");
       return;
     }
 
@@ -90,11 +119,9 @@ export default function ProfilePage() {
         return;
       }
 
-      // Prepare data for backend (remove password from profile data)
+      // Prepare data for backend (send only fields we allow to change)
       const profileData = {
         username: formData.username,
-        bio: formData.bio,
-        privateAccount: formData.privateAccount
       };
 
       const response = await fetch(`${API_BASES.codeclash}/profile`, {
@@ -109,6 +136,15 @@ export default function ProfilePage() {
       if (response.ok) {
         const savedProfile = await response.json();
         console.log("✅ Profile saved successfully:", savedProfile);
+        // Persist username/image locally scoped to email and also generic fallback
+        const currentEmail = getLoggedInEmail();
+        if (formData.username) {
+          localStorage.setItem(keyFor("username", currentEmail), formData.username);
+          localStorage.setItem("username", formData.username);
+        }
+        if (formData.imageDataUrl) {
+          localStorage.setItem(keyFor("profileImage", currentEmail), formData.imageDataUrl);
+        }
         alert("Your profile has been saved successfully!");
       } else {
         const errorData = await response.json();
@@ -130,13 +166,15 @@ export default function ProfilePage() {
         <h2>Profile Settings</h2>
         <div className="profile-content">
           <div className="profile-picture">
-            <div className="avatar">
-              👤
-              <span className="avatar-text">Upload</span>
-            </div>
-            <div className="bio-length">
-              <progress value={formData.bio.length} max={MAX_BIO_LENGTH}></progress>
-              <span>{formData.bio.length}/{MAX_BIO_LENGTH}</span>
+            <div className="avatar" style={{ position: 'relative', overflow: 'hidden' }}>
+              {formData.imageDataUrl ? (
+                <img src={formData.imageDataUrl} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <>
+                  <span role="img" aria-label="avatar">👤</span>
+                  <span className="avatar-text">Upload</span>
+                </>
+              )}
             </div>
           </div>
 
@@ -158,44 +196,22 @@ export default function ProfilePage() {
               placeholder="Enter username"
             />
 
-            <label>Bio</label>
-            <input
-              type="text"
-              name="bio"
-              value={formData.bio}
-              onChange={handleChange}
-              placeholder="Enter bio"
-            />
-
             <label>Email Address</label>
             <input
               type="email"
               name="email"
               value={formData.email}
-              onChange={handleChange}
-              placeholder="Enter email"
+              disabled
+              readOnly
+              placeholder="Email from your account"
             />
 
-            <label>Password</label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Enter password"
-            />
-
-            <div className="switch-wrapper">
-              <label>Private Account</label>
-              <label className="switch">
-                <input
-                  type="checkbox"
-                  name="privateAccount"
-                  checked={formData.privateAccount}
-                  onChange={handleChange}
-                />
-                <span className="slider round"></span>
-              </label>
+            <label>Profile Image</label>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <input type="file" accept="image/*" onChange={handleImageChange} />
+              {formData.imageDataUrl && (
+                <img src={formData.imageDataUrl} alt="Profile Preview" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: '1px solid #32465e' }} />
+              )}
             </div>
 
             <button type="submit" className="save-btn" disabled={loading}>

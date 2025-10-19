@@ -50,6 +50,12 @@ export default function GitHubCallback() {
           localStorage.setItem("loggedIn", "true");
           localStorage.setItem("token", data.token);
           localStorage.setItem("userType", data.user.role);
+          if (data?.user?.email) {
+            localStorage.setItem("email", data.user.email);
+          }
+          if (data?.user?.username || data?.user?.name) {
+            localStorage.setItem("username", data.user.username || data.user.name);
+          }
           navigate(data.redirect, { replace: true });
           return; // Ensure we don't briefly render the fallback UI
         } else {

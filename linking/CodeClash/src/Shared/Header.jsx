@@ -12,7 +12,11 @@ const Header = () => {
   const userType = localStorage.getItem("userType");
   const isParticipant = userType === "participant";
   const isHost = userType === "host";
-  
+  const email = localStorage.getItem("email") || "";
+  const keyFor = (base, id) => `${base}:${id || ""}`;
+  const username = localStorage.getItem(keyFor("username", email)) || localStorage.getItem("username") || "";
+  const profileImage = localStorage.getItem(keyFor("profileImage", email)) || profileImg;
+
   // Hide auth controls only for login/signup pages
   const hideForPaths = ["/login", "/signup"];
   const showAuthControls = !hideForPaths.includes(location.pathname);
@@ -52,18 +56,18 @@ const Header = () => {
             {isLoggedIn ? (
               <>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span 
-                    style={{ 
-                      fontSize: '12px', 
+                  <span
+                    style={{
+                      fontSize: '12px',
                       color: isHost ? '#60a5fa' : '#10b981',
                       fontWeight: 'bold',
                       textTransform: 'uppercase'
                     }}
                   >
-                    {isHost ? 'Host' : isParticipant ? 'Participant' : 'User'}
+                    {isHost ? 'Host' : isParticipant ? 'Participant' : 'User'}{username ? ` • ${username}` : ''}
                   </span>
                   <img
-                    src={profileImg}
+                    src={profileImage}
                     alt="Profile"
                     className="profile-icon"
                     onClick={() => navigate("/profile")}
