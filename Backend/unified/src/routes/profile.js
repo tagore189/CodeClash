@@ -1,9 +1,38 @@
 import express from "express";
 import jwt from "jsonwebtoken";
+import multer from "multer";
+import path from "path";
+import { fileURLToPath } from "url";
 import Profile from "../models/Profile.js";
 import User from "../models/User.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const router = express.Router();
+
+// Configure Multer for file uploads
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, path.join(__dirname, '../../uploads'));
+  },
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage: storage,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed!'), false);
+    }
+  }
+});
 
 // Middleware to verify JWT token
 const authenticateToken = async (req, res, next) => {
@@ -109,6 +138,36 @@ router.get("/", async (req, res) => {
       .populate('userId', 'email')
       .sort({ createdAt: -1 });
     res.json(profiles);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Upload profile picture
+router.post("/upload-profile-pic", authenticateToken, upload.single('profilePic'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+
+    const fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+
+    // Update or create profile with new avatar
+    let profile = await Profile.findOne({ userId: req.user._id });
+    if (profile) {
+      profile.avatar = fileUrl;
+      await profile.save();
+    } else {
+      profile = new Profile({
+        userId: req.user._id,
+        avatar: fileUrl,
+        username: req.user.email.split('@')[0] // Default username
+      });
+      await profile.save();
+    }
+
+    res.json({ message: "Profile picture uploaded successfully", avatar: fileUrl });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: err.message });

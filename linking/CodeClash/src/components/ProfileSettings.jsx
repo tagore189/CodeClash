@@ -10,7 +10,9 @@ import API_BASES from "../api/apiConfig";
 export default function ProfilePage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [uploadLoading, setUploadLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [uploadError, setUploadError] = useState("");
 
   const [formData, setFormData] = useState({
     username: "",
@@ -59,7 +61,7 @@ export default function ProfilePage() {
         setFormData({
           username: localStorage.getItem(keyFor("username", currentEmail)) || profileData.username || localStorage.getItem("username") || "",
           email: currentEmail,
-          imageDataUrl: localStorage.getItem(keyFor("profileImage", currentEmail)) || profileData.imageDataUrl || "",
+          imageDataUrl: profileData.avatar || localStorage.getItem(keyFor("profileImage", currentEmail)) || "",
         });
       } else if (response.status === 404) {
         // Profile doesn't exist yet, keep form empty
@@ -86,18 +88,48 @@ export default function ProfilePage() {
     }));
   };
 
-  const handleImageChange = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = reader.result;
-      setFormData(prev => ({ ...prev, imageDataUrl: dataUrl }));
-      // Persist immediately so header can reflect without waiting for save
-      const currentEmail = getLoggedInEmail();
-      localStorage.setItem(keyFor("profileImage", currentEmail), dataUrl);
-    };
-    reader.readAsDataURL(file);
+
+    setUploadLoading(true);
+    setUploadError("");
+
+    const formDataUpload = new FormData();
+    formDataUpload.append('profilePic', file);
+
+    const token = localStorage.getItem("token");
+    if (!token) {
+      setUploadError("Please log in to upload images");
+      setUploadLoading(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASES.codeclash}/profile/upload-profile-pic`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formDataUpload
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        setFormData(prev => ({ ...prev, imageDataUrl: result.avatar }));
+        // Update localStorage for immediate reflection
+        const currentEmail = getLoggedInEmail();
+        localStorage.setItem(keyFor("profileImage", currentEmail), result.avatar);
+      } else {
+        const errorData = await response.json();
+        setUploadError(errorData.error || "Failed to upload image");
+      }
+    } catch (error) {
+      console.error("Error uploading image:", error);
+      setUploadError("Error uploading image. Please try again.");
+    }
+
+    setUploadLoading(false);
   };
 
   const handleSubmit = async (e) => {
@@ -136,14 +168,11 @@ export default function ProfilePage() {
       if (response.ok) {
         const savedProfile = await response.json();
         console.log("✅ Profile saved successfully:", savedProfile);
-        // Persist username/image locally scoped to email and also generic fallback
+        // Persist username locally scoped to email and also generic fallback
         const currentEmail = getLoggedInEmail();
         if (formData.username) {
           localStorage.setItem(keyFor("username", currentEmail), formData.username);
           localStorage.setItem("username", formData.username);
-        }
-        if (formData.imageDataUrl) {
-          localStorage.setItem(keyFor("profileImage", currentEmail), formData.imageDataUrl);
         }
         alert("Your profile has been saved successfully!");
       } else {
@@ -208,7 +237,9 @@ export default function ProfilePage() {
 
             <label>Profile Image</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <input type="file" accept="image/*" onChange={handleImageChange} />
+              <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploadLoading} />
+              {uploadLoading && <span>Uploading...</span>}
+              {uploadError && <span style={{ color: 'red' }}>{uploadError}</span>}
               {formData.imageDataUrl && (
                 <img src={formData.imageDataUrl} alt="Profile Preview" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: '1px solid #32465e' }} />
               )}
