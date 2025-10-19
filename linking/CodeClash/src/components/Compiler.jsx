@@ -442,25 +442,33 @@ export default function Compiler() {
 
   // Add file
   const handleAddFile = () => {
-    const fileTypeInput = prompt("Enter file type: html, css, js, or other");
-    if (!fileTypeInput) return;
-    const fileType = fileTypeInput.toLowerCase().trim();
-    
-    // Allow more file types dynamically
-    const allowedTypes = ["html", "css", "js", "ts", "jsx", "tsx", "json", "md", "txt"];
-    if (!allowedTypes.includes(fileType)) {
-      alert(`❌ Invalid file type! Allowed types: ${allowedTypes.join(", ")}`);
+    // Ask once for full filename with extension
+    const input = prompt(
+      "Enter filename with extension (e.g., index.html). Allowed: html, css, js"
+    );
+    if (!input) return;
+    const raw = input.trim();
+    // Validate presence of extension
+    const lastDot = raw.lastIndexOf(".");
+    if (lastDot <= 0 || lastDot === raw.length - 1) {
+      alert("❌ Invalid file type. Please include a valid extension like .html or .js");
       return;
     }
-
-    const baseNameInput = prompt("Enter file name (without extension):");
-    if (!baseNameInput) return;
-    const baseName = baseNameInput.trim();
+    const baseName = raw.slice(0, lastDot).trim();
+    const fileType = raw.slice(lastDot + 1).toLowerCase().trim();
     if (!baseName) {
       alert("❌ File name cannot be empty.");
       return;
     }
 
+    // Allowed types
+    const allowedTypes = ["html", "css", "js"];
+    if (!allowedTypes.includes(fileType)) {
+      alert(`❌ Invalid file type! Allowed types: ${allowedTypes.join(", ")}`);
+      return;
+    }
+
+    // Ensure unique filename
     let fileName = `${baseName}.${fileType}`;
     let counter = 1;
     while (files[fileName]) {

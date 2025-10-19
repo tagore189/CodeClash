@@ -60,8 +60,8 @@ const Host = () => {
   const [form, setForm] = useState({
     title: '',
     description: '',
-    duration: 30,
-    difficulty: 'Easy',
+    duration: '',
+    difficulty: '',
     image: null
   });
   const [challenges, setChallenges] = useState([]);
@@ -69,7 +69,7 @@ const Host = () => {
   const [editForm, setEditForm] = useState({
     title: '',
     description: '',
-    difficulty: 'Easy',
+    difficulty: '',
     end: ''
   });
   const [loading, setLoading] = useState(false);
@@ -106,6 +106,14 @@ const Host = () => {
       alert("Title is required");
       return;
     }
+    if (!form.duration) {
+      alert("Please select a Duration");
+      return;
+    }
+    if (!form.difficulty) {
+      alert("Please select a Difficulty");
+      return;
+    }
 
     try {
       setLoading(true);
@@ -123,7 +131,7 @@ const Host = () => {
       
       const data = await apiAddChallenge(formData);
       setChallenges(prev => [data, ...prev]);
-      setForm({ title: '', description: '', duration: 30, difficulty: 'Easy', image: null });
+      setForm({ title: '', description: '', duration: '', difficulty: '', image: null });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -136,7 +144,7 @@ const Host = () => {
     setEditForm({
       title: challenge.title || '',
       description: challenge.description || '',
-      difficulty: challenge.difficulty || 'Easy',
+      difficulty: challenge.difficulty || '',
       end: new Date(challenge.end || Date.now()).toISOString().slice(0, 16)
     });
   };
@@ -208,28 +216,33 @@ const Host = () => {
               placeholder="Description"
             />
             <select name="duration" value={form.duration} onChange={handleChange}>
+              <option value="" disabled>Duration</option>
               <option value={30}>30 minutes</option>
               <option value={60}>1 hour</option>
               <option value={1440}>1 day</option>
               <option value={10080}>1 week</option>
             </select>
             <select name="difficulty" value={form.difficulty} onChange={handleChange}>
+              <option value="" disabled>Difficulty</option>
               <option value="Easy">Easy</option>
               <option value="Medium">Medium</option>
               <option value="Hard">Hard</option>
             </select>
-            <div className="image-upload">
-              <label htmlFor="image">Challenge Image (Optional):</label>
+            <div className="image-upload file-input">
+              <label className="file-input-text">Challenge Image (Optional):</label>
               <input
                 type="file"
                 id="image"
                 name="image"
                 accept="image/*"
                 onChange={handleChange}
+                className="file-input-input"
               />
+              <label htmlFor="image" className="file-input-label">Choose File</label>
+              <span className="file-input-name">{form.image ? form.image.name : 'No file chosen'}</span>
               {form.image && (
                 <div className="image-preview">
-                  <p>Selected: {form.image.name}</p>
+                  <img alt="Preview" src={URL.createObjectURL(form.image)} />
                 </div>
               )}
             </div>

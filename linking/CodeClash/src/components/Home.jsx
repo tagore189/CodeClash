@@ -154,22 +154,17 @@ const Home = () => {
           <span className="logo-text">CODECLASH</span>
         </div>
         <div className="home-nav-group">
-  <span onClick={() => navigate("/prompt")} className="nav-link">Home</span>
-  <span onClick={() => navigate("/about")} className="nav-link">About</span>
-  <span onClick={() => navigate("/contact")} className="nav-link">Contact</span>
-  <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
-  {isLoggedIn ? (
-    <>
-      <button onClick={() => navigate("/profile")} className="home-header-btn">Profile</button>
-      <button onClick={handleLogout} className="home-header-btn logout-btn">Logout</button>
-    </>
-  ) : (
-    <>
-      <button onClick={() => navigate("/login")} className="home-header-btn">Login</button>
-      <button onClick={() => navigate("/signup")} className="home-header-btn">Signup</button>
-    </>
-  )}
-</div>
+          <span onClick={() => navigate("/prompt")} className="nav-link">Home</span>
+          <span onClick={() => navigate("/about")} className="nav-link">About</span>
+          <span onClick={() => navigate("/contact")} className="nav-link">Contact</span>
+          <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
+          {isLoggedIn && (
+            <>
+              <button onClick={() => navigate("/profile")} className="home-header-btn">Profile</button>
+              <button onClick={handleLogout} className="home-header-btn logout-btn">Logout</button>
+            </>
+          )}
+        </div>
 
         
       </header>
@@ -217,77 +212,6 @@ const Home = () => {
               <p className="step-text">Adapt. Create. Evolve to lead.</p>
             </div>
           </div>
-        </div>
-      </section>
-
-      <section className="cta-area">
-        <p className="cta-description">Gamified storytelling for coders of all levels</p>
-        <div className="hero-buttons">
-          {!isLoggedIn ? (
-            // Show both options for non-logged-in users
-            <>
-              <button
-                className="action-button"
-                onClick={() => handleChoice("participant")}
-              >
-                START RACING NOW
-              </button>
-              <button
-                className="action-button"
-                onClick={() => handleChoice("host")}
-              >
-                CREATE CONTEST
-              </button>
-            </>
-          ) : isParticipant ? (
-            // Show only participant options for logged-in participants
-            <>
-              <button
-                className="action-button"
-                onClick={() => navigate("/prompt")}
-              >
-                START RACING NOW
-              </button>
-              <button
-                className="action-button secondary"
-                onClick={() => navigate("/leaderboard")}
-              >
-                VIEW LEADERBOARD
-              </button>
-            </>
-          ) : isHost ? (
-            // Show only host options for logged-in hosts
-            <>
-              <button
-                className="action-button"
-                onClick={() => navigate("/host")}
-              >
-                CREATE CONTEST
-              </button>
-              <button
-                className="action-button secondary"
-                onClick={() => navigate("/leaderboard")}
-              >
-                VIEW LEADERBOARD
-              </button>
-            </>
-          ) : (
-            // Fallback for any other logged-in users
-            <>
-              <button
-                className="action-button"
-                onClick={() => navigate("/prompt")}
-              >
-                START RACING NOW
-              </button>
-              <button
-                className="action-button secondary"
-                onClick={() => navigate("/leaderboard")}
-              >
-                VIEW LEADERBOARD
-              </button>
-            </>
-          )}
         </div>
       </section>
 
