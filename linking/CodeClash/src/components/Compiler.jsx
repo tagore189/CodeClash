@@ -174,6 +174,7 @@ export default function Compiler() {
             ${cssFiles.map(css => `<style>${files[css]}</style>`).join('\n')}
           </head>
           <body>
+            <div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: No Title</div>
             <h1>No HTML file found</h1>
             <p>Please create an HTML file to see the preview.</p>
             ${jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n')}
@@ -184,6 +185,10 @@ export default function Compiler() {
     
     // Use the main HTML file content
     let htmlContent = files[mainHtmlFile];
+    
+    // Extract the title from the HTML content
+    const titleMatch = htmlContent.match(/<title[^>]*>(.*?)<\/title>/i);
+    const extractedTitle = titleMatch ? titleMatch[1].trim() : null;
     
     // If the HTML doesn't have a complete structure, wrap it
     if (!htmlContent.includes('<!DOCTYPE html>') && !htmlContent.includes('<html')) {
@@ -197,6 +202,7 @@ export default function Compiler() {
             ${cssFiles.map(css => `<style>${files[css]}</style>`).join('\n')}
           </head>
           <body>
+            <div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: ${extractedTitle || 'No Title'}</div>
             ${htmlContent}
             ${jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n')}
           </body>
@@ -215,6 +221,16 @@ export default function Compiler() {
       // Add JS before closing body tag
       if (jsInjection && !htmlContent.includes('<script>')) {
         htmlContent = htmlContent.replace('</body>', `${jsInjection}\n</body>`);
+      }
+      
+      // Inject the title display into the body
+      const titleDisplay = `<div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: ${extractedTitle || 'No Title'}</div>`;
+      if (!htmlContent.includes('<body>')) {
+        // If no body tag, add one with the title display
+        htmlContent = htmlContent.replace(/(<html[^>]*>)/i, `$1\n  <body>\n    ${titleDisplay}\n`).replace(/(<\/html>)/i, `\n  </body>\n$1`);
+      } else {
+        // Insert after <body>
+        htmlContent = htmlContent.replace(/(<body[^>]*>)/i, `$1\n    ${titleDisplay}`);
       }
     }
     
