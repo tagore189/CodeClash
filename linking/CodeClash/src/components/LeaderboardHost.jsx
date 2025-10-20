@@ -132,9 +132,10 @@ export default function LeaderboardHost() {
       <div className="leaderboard-container">
         <h2 className="leaderboard-title">
           🏅 Overall Leaderboard
+          <br></br>
           {isFiltered && (
-            <span style={{ fontSize: '1rem', color: '#94a3b8', marginLeft: '10px' }}>
-              (Filtered by Challenge)
+            <span style={{ fontSize: '1.2rem', color: '#94a3b8' }}>
+              Filtered by Challenge
             </span>
           )}
         </h2>
