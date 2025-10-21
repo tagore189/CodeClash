@@ -11,10 +11,13 @@ export async function getLeaderboard() {
   // Normalize entries so UI can render consistently
   return (Array.isArray(arr) ? arr : []).map((e) => ({
     _id: e._id || e.id,
-    username: e.username || e.user || e.user?.name || "Unknown",
+    username: e.username || e.user?.username || e.user || e.user?.name || "Unknown",
     score: e.score ?? 0,
     submittedAt: e.submittedAt || e.createdAt || null,
     status: e.status || (typeof e.score === "number" ? "graded" : "submitted"),
+    challengeId: e.contest?._id || e.contestId || e.challengeId || null,
+    contestId: e.contest?._id || e.contestId || e.challengeId || null,
+    challengeTitle: e.contest?.title || e.contestTitle || e.challengeTitle || "Untitled",
   }));
 }
 

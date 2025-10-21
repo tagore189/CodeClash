@@ -3,6 +3,7 @@ import "../styles/Leaderboard.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
 import { getLeaderboard } from "../api/leaderboard";
+import { getChallenges } from "../api/challenges";
 
 // Podium Component
 function Podium({ topThree }) {
@@ -60,11 +61,21 @@ function LeaderList({ users }) {
 export default function Leaderboard() {
   const [leaderboard, setLeaderboard] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [contests, setContests] = useState([]);
+  const [selectedContest, setSelectedContest] = useState("");
 
   const fetchLeaderboard = async () => {
     try {
       const data = await getLeaderboard();
-      const graded = data.filter((entry) => entry.status === "graded");
+      let graded = data.filter((entry) => entry.status === "graded");
+      
+      // Filter by selected contest if one is selected
+      if (selectedContest) {
+        graded = graded.filter((entry) => 
+          String(entry.challengeId || entry.contestId) === String(selectedContest)
+        );
+      }
+      
       graded.sort((a, b) =>
         b.score === a.score ? new Date(a.submittedAt) - new Date(b.submittedAt) : b.score - a.score
       );
@@ -76,13 +87,32 @@ export default function Leaderboard() {
     }
   };
 
+  const fetchContests = async () => {
+    try {
+      const data = await getChallenges();
+      setContests(data || []);
+      // Auto-select first contest if available
+      if (data && data.length > 0 && !selectedContest) {
+        setSelectedContest(data[0]._id || data[0].id);
+      }
+    } catch (err) {
+      console.error("Error fetching contests:", err);
+    }
+  };
+
   useEffect(() => {
-    fetchLeaderboard();
-    const interval = setInterval(fetchLeaderboard, 10000);
-    return () => clearInterval(interval);
+    fetchContests();
   }, []);
 
-  // Fallback fake leaderboard if nothing is available
+  useEffect(() => {
+    if (selectedContest) {
+      fetchLeaderboard();
+      const interval = setInterval(fetchLeaderboard, 10000);
+      return () => clearInterval(interval);
+    }
+  }, [selectedContest]);
+
+  // Fallback fake leaderboard only if no contest is selected
   const fakeLeaderboard = [
     { username: "Alice", score: 120 },
     { username: "Bob", score: 100 },
@@ -91,19 +121,70 @@ export default function Leaderboard() {
     { username: "Eve", score: 60 },
   ];
 
-  const displayLeaderboard = leaderboard.length > 0 ? leaderboard : fakeLeaderboard;
+  // Only show fake leaderboard if no contest is selected and no real data
+  const displayLeaderboard = leaderboard.length > 0 
+    ? leaderboard 
+    : (!selectedContest ? fakeLeaderboard : []);
   const topThree = displayLeaderboard.slice(0, 3);
   const others = displayLeaderboard.slice(3);
+
+  // Get selected contest name
+  const selectedContestName = selectedContest 
+    ? contests.find(c => (c._id || c.id) === selectedContest)?.title || "Contest"
+    : "All Contests";
 
   return (
     <div className="leaderboard-app">
       <Header />
       <main className="leaderboard-main">
-        <h2 className="prompt-title">LEADERBOARD THIS WEEK!</h2>
+        <h2 className="prompt-title">
+          LEADERBOARD {selectedContest && `- ${selectedContestName}`}
+        </h2>
+        
+        {/* Contest Selector */}
+        <div className="contest-selector" style={{
+          margin: '20px auto',
+          maxWidth: '600px',
+          textAlign: 'center'
+        }}>
+          <label htmlFor="contest-select" style={{
+            fontSize: '1.1rem',
+            color: '#8dd4e1',
+            marginRight: '15px',
+            fontWeight: '600'
+          }}>
+            Select Contest:
+          </label>
+          <select
+            id="contest-select"
+            value={selectedContest}
+            onChange={(e) => setSelectedContest(e.target.value)}
+            style={{
+              padding: '10px 20px',
+              fontSize: '1rem',
+              borderRadius: '8px',
+              border: '2px solid #8dd4e1',
+              backgroundColor: '#0A1E26',
+              color: '#fff',
+              cursor: 'pointer',
+              minWidth: '250px',
+              fontWeight: '500'
+            }}
+          >
+            <option value="">-- All Contests --</option>
+            {contests.map((contest) => (
+              <option key={contest._id || contest.id} value={contest._id || contest.id}>
+                {contest.title || contest.name || 'Untitled Contest'}
+              </option>
+            ))}
+          </select>
+        </div>
         {loading && leaderboard.length === 0 ? (
           <p>Loading leaderboard...</p>
+        ) : leaderboard.length === 0 && selectedContest ? (
+          <p className="haha">No submissions yet for this contest. Be the first to compete!</p>
         ) : leaderboard.length === 0 ? (
-          <p className="haha">Showing previous leaderboard:</p>
+          <p className="haha">No leaderboard data available yet.</p>
         ) : null}
         <Podium topThree={topThree} />
         <LeaderList users={others} />
