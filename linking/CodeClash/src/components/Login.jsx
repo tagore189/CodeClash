@@ -103,7 +103,14 @@ export default function Login() {
         if (data?.user?.username || data?.user?.name) {
           localStorage.setItem("username", data.user.username || data.user.name);
         }
-        navigate(data.redirect); // "/host" or "/prompt"
+        // Honor post-auth redirect if set
+        const postAuth = localStorage.getItem("postAuthRedirect");
+        if (postAuth) {
+          try { localStorage.removeItem("postAuthRedirect"); } catch (_) {}
+          navigate(postAuth);
+        } else {
+          navigate(data.redirect); // "/host" or "/prompt"
+        }
       } else {
         setErrorMsg(data.message || "Login failed. Please try again.");
       }

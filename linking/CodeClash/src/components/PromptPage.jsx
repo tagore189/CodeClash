@@ -12,6 +12,7 @@ export default function PromptPage() {
   const [selectedLevel, setSelectedLevel] = useState("");
   const [showImageModal, setShowImageModal] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
+  const isLoggedIn = localStorage.getItem("loggedIn") === "true";
 
   // Fetch challenges
   const fetchChallenges = async () => {
@@ -59,6 +60,16 @@ export default function PromptPage() {
   const handleJoinClick = (challengeId, endTime) => {
     if (isCompetitionEnded(endTime)) {
       alert("❌ This competition has ended. You cannot join it anymore.");
+      return;
+    }
+    if (!isLoggedIn) {
+      alert("Please log in or sign up to join a challenge.");
+      try {
+        localStorage.setItem("postAuthRedirect", "/");
+      } catch (e) {
+        // ignore storage errors
+      }
+      navigate("/login");
       return;
     }
     navigate(`/compiler/${challengeId}`, { state: { level: selectedLevel } });
@@ -136,9 +147,15 @@ export default function PromptPage() {
                       <button
                         className={`start-btn ${isCompetitionEnded(challenge.end) ? 'disabled' : ''}`}
                         onClick={() => handleJoinClick(challenge._id, challenge.end)}
-                        disabled={isCompetitionEnded(challenge.end) || (!selectedLevel && !localStorage.getItem(`level_${challenge._id}`))}
+                        disabled={
+                          isCompetitionEnded(challenge.end) ||
+                          (!selectedLevel && !localStorage.getItem(`level_${challenge._id}`)) ||
+                          !isLoggedIn
+                        }
                       >
-                        {isCompetitionEnded(challenge.end) ? 'Competition Ended' : 'Join Now →'}
+                        {isCompetitionEnded(challenge.end)
+                          ? 'Competition Ended'
+                          : (!isLoggedIn ? 'Login to Join' : 'Join Now →')}
                       </button>
                     </div>
                   </div>

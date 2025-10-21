@@ -24,7 +24,7 @@ export default function Monitor() {
   const { challengeId } = useParams(); // Get challenge ID from URL
 
   useEffect(() => {
-    const newSocket = io('http://localhost:5000');
+    const newSocket = io();
     newSocket.on('connect', () => {
       console.log('🔌 Monitor connected to WebSocket server');
     });

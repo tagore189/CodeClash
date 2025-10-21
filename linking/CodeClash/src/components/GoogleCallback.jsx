@@ -61,7 +61,13 @@ export default function GoogleCallback() {
           localStorage.setItem("userType", data.user.role);
           
           // Redirect to appropriate page
-          navigate(data.redirect, { replace: true });
+          const postAuth = localStorage.getItem("postAuthRedirect");
+          if (postAuth) {
+            try { localStorage.removeItem("postAuthRedirect"); } catch (_) {}
+            navigate(postAuth, { replace: true });
+          } else {
+            navigate(data.redirect, { replace: true });
+          }
           return; // Prevent fallback render
         } else {
           setError(data.message || "Google authentication failed.");

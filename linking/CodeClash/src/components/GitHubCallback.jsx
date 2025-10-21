@@ -56,7 +56,13 @@ export default function GitHubCallback() {
           if (data?.user?.username || data?.user?.name) {
             localStorage.setItem("username", data.user.username || data.user.name);
           }
-          navigate(data.redirect, { replace: true });
+          const postAuth = localStorage.getItem("postAuthRedirect");
+          if (postAuth) {
+            try { localStorage.removeItem("postAuthRedirect"); } catch (_) {}
+            navigate(postAuth, { replace: true });
+          } else {
+            navigate(data.redirect, { replace: true });
+          }
           return; // Ensure we don't briefly render the fallback UI
         } else {
           // Redirect to login on failure to avoid flashing an error UI on the callback route

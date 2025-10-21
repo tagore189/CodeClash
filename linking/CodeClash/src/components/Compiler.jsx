@@ -30,6 +30,15 @@ export default function Compiler() {
     localStorage.getItem(`level_${challengeId}`) ||
     "Beginner";
 
+  // Auth guard: require login to access the compiler
+  useEffect(() => {
+    const loggedIn = localStorage.getItem("loggedIn") === "true";
+    if (!loggedIn) {
+      alert("Please log in or sign up to join a challenge.");
+      navigate("/login", { replace: true });
+    }
+  }, [navigate]);
+
   // Set active tab dynamically when files change
   useEffect(() => {
     if (Object.keys(files).length > 0 && !activeTab) {
@@ -84,7 +93,7 @@ export default function Compiler() {
   // Initialize WebSocket connection
   useEffect(() => {
     if (challengeId) {
-      const newSocket = io('http://localhost:5000');
+      const newSocket = io();
       
       newSocket.on('connect', () => {
         console.log('🔌 Connected to WebSocket server');
