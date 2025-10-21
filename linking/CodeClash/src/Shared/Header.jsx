@@ -17,8 +17,8 @@ const Header = () => {
   const username = localStorage.getItem(keyFor("username", email)) || localStorage.getItem("username") || "";
   const profileImage = localStorage.getItem(keyFor("profileImage", email)) || profileImg;
 
-  // Hide auth controls only for login/signup pages
-  const hideForPaths = ["/login", "/signup"];
+  // Hide auth controls for home, login, and signup pages
+  const hideForPaths = ["/", "/login", "/signup"];
   const showAuthControls = !hideForPaths.includes(location.pathname);
 
   const handleLogout = () => {
@@ -37,7 +37,7 @@ const Header = () => {
 
       <div className="header-right-group">
         <div className="nav-links">
-          <span onClick={() => navigate("/prompt")}>Home</span>
+          <span onClick={() => navigate("/prompt")}>Contests</span>
           <span onClick={() => navigate("/about")}>About</span>
           <span onClick={() => navigate("/leaderboard")}>Leaderboard</span>
           <span onClick={() => navigate("/contact")}>Contact</span>
