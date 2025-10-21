@@ -128,7 +128,7 @@ export default function Login() {
       {/* Header */}
       <header className="login-header">
         <div className="logo-group" onClick={() => navigate("/")}>
-          <img src="/Logofinal.png" alt="Logo" className="logo-img" />
+          <img src="/Logochat.png" alt="Logo" className="logo-img" />
           <span className="logo-text">CODECLASH</span>
         </div>
         <div className="nav-group">
