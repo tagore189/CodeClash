@@ -53,8 +53,10 @@ html, body {
 }
 
 .compiler-logo {
-  height: 40px;
+  height: 44px;
   width: auto;
+  border-radius: 8px;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.1);
 }
 
 /* Navigation */

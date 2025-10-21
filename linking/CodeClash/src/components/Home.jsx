@@ -150,7 +150,7 @@ const Home = () => {
     <div className="home-page">
       <header className="header">
         <div className="logo-side-by-side" onClick={() => navigate("/")}>
-          <img src="/logo.jpg" alt="Logo" className="compiler-logo" />
+          <img src="/Logofinal.png" alt="Logo" className="compiler-logo" />
           <span className="logo-text">CODECLASH</span>
         </div>
         <div className="home-nav-group">
