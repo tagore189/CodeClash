@@ -3,6 +3,7 @@ import "../styles/loginsignup.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import API_BASES from "../api/apiConfig"; // ✅ correct import
+import Header from "../Shared/Header";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -114,19 +115,7 @@ export default function Signup() {
 
   return (
     <div className="signup-wrapper">
-      {/* Header */}
-      <header className="signup-header">
-        <div className="logo-group" onClick={() => navigate("/")}>
-          <img src="/Logochat.png" alt="Logo" className="logo-img" />
-          <span className="logo-text">CODECLASH</span>
-        </div>
-        <div className="nav-group">
-          <span onClick={() => navigate("/")} className="nav-link">Home</span>
-          <span onClick={() => navigate("/about")} className="nav-link">About</span>
-          <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
-          <button onClick={() => navigate("/login")} className="nav-btn">Login</button>
-        </div>
-      </header>
+      <Header />
 
       {/* Role Selection or Signup Form */}
       {!userType ? (

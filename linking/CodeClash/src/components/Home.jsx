@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import "../styles/Home.css";
+import Header from '../Shared/Header';
+import Footer from '../Shared/Footer';
 
 const TechBackground = () => {
   const codeSnippets = [
@@ -122,12 +124,6 @@ const TechBackground = () => {
 const Home = () => {
   const navigate = useNavigate();
 
-  // Check if user is logged in and their role
-  const isLoggedIn = localStorage.getItem("loggedIn") === "true";
-  const userType = localStorage.getItem("userType");
-  const isParticipant = userType === "participant";
-  const isHost = userType === "host";
-
   const handleChoice = (type) => {
     localStorage.setItem("userType", type);
 
@@ -139,35 +135,9 @@ const Home = () => {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("loggedIn");
-    localStorage.removeItem("userType");
-    localStorage.removeItem("token");
-    navigate("/");
-  };
-
   return (
     <div className="home-page">
-      <header className="header">
-        <div className="logo-side-by-side" onClick={() => navigate("/")}>
-          <img src="/Logochat.png" alt="Logo" className="compiler-logo" />
-          <span className="logo-text">CODECLASH</span>
-        </div>
-        <div className="home-nav-group">
-          <span onClick={() => navigate("/prompt")} className="nav-link">Home</span>
-          <span onClick={() => navigate("/about")} className="nav-link">About</span>
-          <span onClick={() => navigate("/contact")} className="nav-link">Contact</span>
-          <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
-          {isLoggedIn && (
-            <>
-              <button onClick={() => navigate("/profile")} className="home-header-btn">Profile</button>
-              <button onClick={handleLogout} className="home-header-btn logout-btn">Logout</button>
-            </>
-          )}
-        </div>
-
-        
-      </header>
+      <Header />
 
       <section className="hero-section">
         <TechBackground />
@@ -215,29 +185,7 @@ const Home = () => {
         </div>
       </section>
 
-      <footer className="home-footer">
-        <div className="home-footer-content">
-          <div className="home-footer-section">
-            <h3 className="home-footer-title">CodeClash</h3>
-            <p className="home-footer-text">
-              A creative coding arena where developers race with imagination and code to build inspiring, interactive experiences.
-            </p>
-          </div>
-          <div className="home-footer-section">
-            <h4 className="home-footer-subtitle">Quick Links</h4>
-            <Link to="/about">About Us</Link>
-            <Link to="/contact">Contact Us</Link>
-            <Link to="/terms">Terms & Conditions</Link>
-            <Link to="/leaderboard">Leaderboard</Link>
-          </div>
-          <div className="home-footer-section">
-            <h4 className="home-footer-subtitle">Contact Info</h4>
-            <p className="home-footer-text">📧 support@codeclash.dev</p>
-            <p className="home-footer-text">📞 +91 98765 43210</p>
-            <p className="home-footer-copy">© {new Date().getFullYear()} CodeClash. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 };
