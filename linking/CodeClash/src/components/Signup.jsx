@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "../styles/loginsignup.css";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import API_BASES from "../api/apiConfig"; // ✅ correct import
 
@@ -13,6 +13,18 @@ export default function Signup() {
   const [errorMsg, setErrorMsg] = useState("");
   const [userType, setUserType] = useState(""); // "host" or "participant"
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Check if userType was pre-selected (e.g., from Home page)
+  useEffect(() => {
+    const storedUserType = localStorage.getItem("userType");
+    const fromHomePage = location.state?.fromHome || false;
+    
+    // Only auto-set userType if coming from Home page with a pre-selected role
+    if (storedUserType && fromHomePage) {
+      setUserType(storedUserType);
+    }
+  }, [location]);
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 

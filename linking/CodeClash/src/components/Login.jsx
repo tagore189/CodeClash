@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import "../styles/loginsignup.css";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import API_BASES from "../api/apiConfig"; // ✅ correct base config
 
@@ -11,6 +11,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromHome = location.state?.fromHome || false;
 
   useEffect(() => {
     if (
@@ -133,7 +135,7 @@ export default function Login() {
           <span onClick={() => navigate("/")} className="nav-link">Home</span>
           <span onClick={() => navigate("/about")} className="nav-link">About</span>
           <span onClick={() => navigate("/leaderboard")} className="nav-link">Leaderboard</span>
-          <button onClick={() => navigate("/signup")} className="nav-btn">Signup</button>
+          <button onClick={() => navigate("/signup", { state: { fromHome } })} className="nav-btn">Signup</button>
         </div>
       </header>
 
@@ -202,7 +204,7 @@ export default function Login() {
         </p>
         <p>
           Need an account?{" "}
-          <span className="link" onClick={() => navigate("/signup")}>Sign up</span>
+          <span className="link" onClick={() => navigate("/signup", { state: { fromHome } })}>Sign up</span>
         </p>
       </div>
     </div>

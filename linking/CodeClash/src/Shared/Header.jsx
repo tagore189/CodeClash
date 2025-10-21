@@ -31,7 +31,7 @@ const Header = () => {
   return (
     <header className="header">
       <div className="logo-section" onClick={() => navigate("/")}>
-        <img src="/logo.jpg" alt="Logo" className="logo" />
+        <img src="/Logofinal.png" alt="Logo" className="logo" />
         <span className="logo-text">CODECLASH</span>
       </div>
 

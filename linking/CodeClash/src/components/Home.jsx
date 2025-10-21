@@ -62,7 +62,7 @@ const TechBackground = () => {
     'Date', 'Array', 'Object', 'String', 'Number', 'Boolean', 'RegExp',
     'Error', 'TypeError', 'ReferenceError', 'SyntaxError', 'RangeError',
     'null', 'undefined', 'true', 'false', 'NaN', 'Infinity', 'void', 'typeof',
-    'instanceof', 'in', 'delete', 'with', 'debugger', 'arguments', 'Tagore', 'Varnika', 'Jayanth', 'Hasmitha',
+    'instanceof', 'in', 'delete', 'with', 'debugger', 'arguments',
   ];
 
   return (
@@ -135,7 +135,7 @@ const Home = () => {
     if (localStorage.getItem("loggedIn") === "true") {
       navigate(type === "host" ? "/host" : "/prompt");
     } else {
-      navigate("/login");
+      navigate("/login", { state: { fromHome: true } });
     }
   };
 
