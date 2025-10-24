@@ -19,6 +19,7 @@ export default function Monitor() {
   const [socket, setSocket] = useState(null);
   const [liveParticipants, setLiveParticipants] = useState({});
   const [activeTab, setActiveTab] = useState('html');
+  const [fullPreview, setFullPreview] = useState(false);
 
   const navigate = useNavigate();
   const { challengeId } = useParams(); // Get challenge ID from URL
@@ -395,7 +396,16 @@ export default function Monitor() {
                 )}
                 {activeTab === 'preview' && (
                   <div className="preview-section">
-                    <h4>Live Preview</h4>
+                    <h4>
+                      Live Preview
+                      <button
+                        className="expand-preview-btn"
+                        onClick={() => setFullPreview(true)}
+                        title="Expand Preview"
+                      >
+                        ⛶ Expand
+                      </button>
+                    </h4>
                     <div className="preview-container">
                       <iframe
                         srcDoc={
@@ -434,6 +444,55 @@ export default function Monitor() {
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Full Preview Overlay */}
+      {fullPreview && viewingSubmission && (
+        <div className="full-preview-overlay" onClick={() => setFullPreview(false)}>
+          <div className="full-preview-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="full-preview-header">
+              <h3>Full Preview - {viewingSubmission.username}</h3>
+              <button
+                className="close-preview-btn"
+                onClick={() => setFullPreview(false)}
+              >
+                ✖ Close
+              </button>
+            </div>
+            <iframe
+              srcDoc={
+                `<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      ${getLiveParticipantData(viewingSubmission)?.cssCode || viewingSubmission.cssCode || ""}
+    </style>
+  </head>
+  <body>
+    ${getLiveParticipantData(viewingSubmission)?.htmlCode || viewingSubmission.htmlCode || "<p style='color: #666; text-align: center; margin-top: 50px;'>No preview available</p>"}
+    <script>
+      try {
+        ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
+      } catch(e) {
+        console.error('JavaScript Error:', e);
+      }
+    <\/script>
+  </body>
+</html>`
+              }
+              className="full-preview-iframe"
+              title="Full Preview"
+              sandbox="allow-scripts"
+            />
           </div>
         </div>
       )}

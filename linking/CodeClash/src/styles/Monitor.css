@@ -635,6 +635,101 @@ body.modal-open {
   background: #64748b;
 }
 
+/* Expand Preview Button */
+.expand-preview-btn {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.expand-preview-btn:hover {
+  background: #2563eb;
+  transform: scale(1.05);
+}
+
+.expand-preview-btn:active {
+  transform: scale(0.95);
+}
+
+/* Full Preview Overlay */
+.full-preview-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(8px);
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+.full-preview-modal {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #0f172a;
+}
+
+.full-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 30px;
+  background: #1e293b;
+  border-bottom: 2px solid #334155;
+  flex-shrink: 0;
+}
+
+.full-preview-header h3 {
+  margin: 0;
+  color: #60a5fa;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.close-preview-btn {
+  background: #ef4444;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.close-preview-btn:hover {
+  background: #dc2626;
+  transform: scale(1.05);
+}
+
+.full-preview-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: white;
+  flex: 1;
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .modal-tabs {
@@ -648,5 +743,23 @@ body.modal-open {
   
   .enhanced-modal-content {
     height: 65vh;
+  }
+
+  .expand-preview-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+
+  .full-preview-header {
+    padding: 15px 20px;
+  }
+
+  .full-preview-header h3 {
+    font-size: 1.2rem;
+  }
+
+  .close-preview-btn {
+    padding: 8px 16px;
+    font-size: 14px;
   }
 }

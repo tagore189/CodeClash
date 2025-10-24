@@ -113,7 +113,7 @@ const TechBackground = () => {
             fontSize: `${12 + Math.random() * 6}px`,
           }}
         >
-          {['HTML', 'CSS', 'JS', 'Karthik', 'Raghavendra', 'Node', 'API', 'JSON', 'HTTP', 'REST', 'SQL'][Math.floor(Math.random() * 10)]}
+          {['HTML', 'CSS', 'JS', 'Node', 'API', 'JSON', 'HTTP', 'REST', 'SQL'][Math.floor(Math.random() * 10)]}
         </div>
       ))}
       <div className="grid-overlay"></div>
