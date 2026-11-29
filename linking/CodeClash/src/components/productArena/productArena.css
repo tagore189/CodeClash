@@ -1,0 +1,253 @@
+.product-arena-page {
+  min-height: 100vh;
+  background: #0a1e26;
+  color: #e0e0e0;
+}
+
+.product-arena-content {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 48px 0 72px;
+}
+
+.product-arena-hero {
+  padding: 42px 32px;
+  margin-bottom: 36px;
+  text-align: center;
+  border: 1px solid rgba(140, 218, 207, 0.22);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #102830, #12343a);
+}
+
+.product-arena-hero h1,
+.product-arena-page-heading h1,
+.product-arena-content > h1,
+.product-arena-detail h1 {
+  color: #fff;
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  margin: 8px 0 16px;
+}
+
+.product-arena-eyebrow {
+  color: #8cdacf;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.product-arena-hero > p:not(.product-arena-eyebrow) {
+  margin: 0 auto 24px;
+  max-width: 680px;
+  color: #c6d5d7;
+}
+
+.product-arena-button,
+.product-arena-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: #d9d9ac;
+  color: #102830;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.product-arena-secondary-button {
+  margin: 12px 8px 0 0;
+  background: #183740;
+  color: #d9ecee;
+  border: 1px solid #41616a;
+}
+
+.product-arena-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.product-arena-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.product-arena-card {
+  padding: 24px;
+  border: 1px solid rgba(140, 218, 207, 0.18);
+  border-radius: 16px;
+  background: #102830;
+}
+
+.product-arena-card h2 {
+  margin: 14px 0 10px;
+  color: #fff;
+  font-size: 1.35rem;
+}
+
+.product-arena-card p {
+  color: #c1d0d2;
+  font-size: 0.95rem;
+}
+
+.product-arena-card a,
+.product-arena-back,
+.product-arena-enrollments a {
+  display: inline-block;
+  margin-top: 16px;
+  color: #8cdacf;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.product-arena-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #8cdacf;
+  font-size: 0.82rem;
+  text-transform: capitalize;
+}
+
+.product-arena-card-meta span {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(140, 218, 207, 0.1);
+}
+
+.product-arena-duration {
+  margin-top: 14px;
+}
+
+.product-arena-message {
+  margin: 20px 0;
+  color: #c6d5d7;
+}
+
+.product-arena-message.error {
+  color: #ff9a9a;
+}
+
+.product-arena-message.success {
+  color: #8cdacf;
+}
+
+.product-arena-enrollments {
+  margin-top: 48px;
+  padding: 24px;
+  border-radius: 16px;
+  background: #102830;
+}
+
+.product-arena-enrollments h2 {
+  margin-bottom: 12px;
+  color: #fff;
+}
+
+.product-arena-enrollments ul {
+  padding-left: 20px;
+}
+
+.product-arena-page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.product-arena-detail {
+  max-width: 900px;
+}
+
+.product-arena-summary {
+  margin-bottom: 26px;
+  color: #c6d5d7;
+  font-size: 1.2rem;
+}
+
+.product-arena-detail-section {
+  margin-top: 32px;
+  padding: 22px;
+  border-radius: 14px;
+  background: #102830;
+}
+
+.product-arena-detail-section h2 {
+  margin-bottom: 12px;
+  color: #d9d9ac;
+  font-size: 1.3rem;
+}
+
+.product-arena-detail-section ul {
+  padding-left: 22px;
+}
+
+.product-arena-detail-section li,
+.product-arena-detail-section p {
+  margin: 8px 0;
+  color: #c6d5d7;
+  font-size: 1rem;
+  white-space: pre-wrap;
+}
+
+.product-arena-form {
+  display: grid;
+  gap: 18px;
+  max-width: 800px;
+  padding: 24px;
+  border-radius: 16px;
+  background: #102830;
+}
+
+.product-arena-form label {
+  display: grid;
+  gap: 8px;
+  color: #d9ecee;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.product-arena-form input,
+.product-arena-form select,
+.product-arena-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #41616a;
+  border-radius: 8px;
+  background: #0a1e26;
+  color: #e0e0e0;
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.product-arena-form textarea {
+  resize: vertical;
+}
+
+.product-arena-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.product-arena-form-actions .product-arena-secondary-button {
+  margin: 0;
+}
+
+@media (max-width: 650px) {
+  .product-arena-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .product-arena-hero {
+    padding: 32px 18px;
+  }
+}

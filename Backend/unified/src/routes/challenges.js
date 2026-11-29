@@ -1,15 +1,17 @@
 import express from "express";
 import Challenge from "../models/Challenge.js";
 import upload from "../middleware/upload.js";
+import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
+const requireHost = [authenticateToken, requireRole("host")];
 
 router.get("/", async (_req, res) => {
   const items = await Challenge.find().sort({ createdAt: -1 });
   res.json({ success: true, count: items.length, data: items });
 });
 
-router.post("/", upload.single('image'), async (req, res) => {
+router.post("/", ...requireHost, upload.single('image'), async (req, res) => {
   try {
     const { title, description, difficulty, end, files } = req.body;
     
@@ -20,6 +22,7 @@ router.post("/", upload.single('image'), async (req, res) => {
     }
     
     const created = await Challenge.create({ 
+      createdBy: req.user._id,
       title, 
       description, 
       difficulty, 
@@ -34,10 +37,13 @@ router.post("/", upload.single('image'), async (req, res) => {
 });
 
 // DELETE a challenge by ID
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", ...requireHost, async (req, res) => {
   try {
     const { id } = req.params;
-    const deleted = await Challenge.findByIdAndDelete(id);
+    const deleted = await Challenge.findOneAndDelete({
+      _id: id,
+      createdBy: req.user._id,
+    });
     if (!deleted) {
       return res.status(404).json({ success: false, error: "Challenge not found" });
     }
@@ -48,17 +54,23 @@ router.delete("/:id", async (req, res) => {
 });
 
 // UPDATE a challenge by ID
-router.put("/:id", async (req, res) => {
+router.put("/:id", ...requireHost, async (req, res) => {
   try {
     const { id } = req.params;
     const { title, description, difficulty, end, files } = req.body;
-    const updated = await Challenge.findByIdAndUpdate(
-      id,
-      { title, description, difficulty, end, files },
+    const updated = await Challenge.findOneAndUpdate(
+      { _id: id, createdBy: req.user._id },
+      { $set: {
+        title,
+        description,
+        difficulty,
+        end,
+        files,
+      } },
       { new: true, runValidators: true }
     );
     if (!updated) {
-      return res.status(404).json({ success: false, error: "Challenge not found" });
+      return res.status(404).json({ success: false, error: "Challenge not found or not owned by this host" });
     }
     return res.json({ success: true, data: updated });
   } catch (e) {
@@ -67,9 +79,9 @@ router.put("/:id", async (req, res) => {
 });
 
 // Reassign deadlines starting this week, 2-week gap between each
-router.patch("/reassign-deadlines", async (_req, res) => {
+router.patch("/reassign-deadlines", ...requireHost, async (req, res) => {
   try {
-    const challenges = await Challenge.find().sort({ createdAt: 1 });
+    const challenges = await Challenge.find({ createdBy: req.user._id }).sort({ createdAt: 1 });
     // Start of current week (Monday 00:00)
     const now = new Date();
     const day = now.getDay(); // 0 (Sun) - 6 (Sat)

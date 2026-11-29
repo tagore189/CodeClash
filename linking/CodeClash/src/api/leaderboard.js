@@ -6,6 +6,11 @@ export async function getLeaderboard() {
   const res = await fetch(`${API_BASES.leader}/leaderboard`, {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
+  if (!res.ok) {
+    const error = new Error(`Failed to fetch leaderboard: ${res.status}`);
+    error.status = res.status;
+    throw error;
+  }
   const data = await res.json();
   const arr = data?.data ?? data;
   // Normalize entries so UI can render consistently
@@ -29,43 +34,23 @@ export async function getSubmissions() {
   });
   
   if (!res.ok) {
-    console.error("❌ API Error:", res.status, res.statusText);
-    throw new Error(`Failed to fetch submissions: ${res.status}`);
+    const error = new Error(`Failed to fetch submissions: ${res.status}`);
+    error.status = res.status;
+    throw error;
   }
   
   const data = await res.json();
-  
-  // Log the full response to see the structure
-  console.log("🔍 Full API Response:", JSON.stringify(data, null, 2));
   
   // Handle different response formats
   let arr = data;
   if (data.data) arr = data.data;
   if (data.submissions) arr = data.submissions;
   
-  console.log("🔍 Extracted array:", arr);
-  console.log("🔍 Array length:", arr?.length);
-  
   if (!Array.isArray(arr)) {
-    console.error("❌ Response is not an array:", arr);
-    return [];
+    throw new Error("Invalid submissions response");
   }
   
-  return arr.map((e, index) => {
-    console.log(`🔍 Processing submission #${index + 1}:`, {
-      _id: e._id,
-      username: e.username,
-      hasHtmlCode: !!e.htmlCode,
-      hascssCode: !!e.cssCode,
-      hasJsCode: !!e.jsCode,
-      htmlCodeLength: e.htmlCode?.length || 0,
-      cssCodeLength: e.cssCode?.length || 0,
-      jsCodeLength: e.jsCode?.length || 0,
-      htmlPreview: e.htmlCode?.substring(0, 100),
-      cssPreview: e.cssCode?.substring(0, 100),
-      jsPreview: e.jsCode?.substring(0, 100)
-    });
-    
+  return arr.map((e) => {
     return {
       _id: e._id || e.id,
       username: e.user?.username || e.username || "Unknown",
@@ -100,6 +85,11 @@ export async function gradeSubmission(submissionId, score) {
     },
     body: JSON.stringify({ score }),
   });
+  if (!res.ok) {
+    const error = new Error(`Failed to grade submission: ${res.status}`);
+    error.status = res.status;
+    throw error;
+  }
   const data = await res.json();
   return data?.data ?? data;
 }

@@ -28,14 +28,8 @@ export default function Login() {
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   const handleGoogleLogin = async () => {
-    const userType = localStorage.getItem("userType");
-    if (!userType) {
-      setErrorMsg("User type not selected. Please go back and choose host/participant.");
-      return;
-    }
-
     try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/google?userType=${userType}`);
+      const res = await fetch(`${API_BASES.codeclash}/auth/google`, { credentials: "same-origin" });
       const data = await res.json();
       
       if (res.ok) {
@@ -51,13 +45,8 @@ export default function Login() {
   };
 
   const handleGithubLogin = async () => {
-    const userType = localStorage.getItem("userType");
-    if (!userType) {
-      setErrorMsg("User type not selected. Please go back and choose host/participant.");
-      return;
-    }
     try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/github?userType=${userType}`);
+      const res = await fetch(`${API_BASES.codeclash}/auth/github`, { credentials: "same-origin" });
       const data = await res.json();
       if (res.ok) {
         window.location.href = data.authUrl;
@@ -80,19 +69,13 @@ export default function Login() {
       return;
     }
 
-    const userType = localStorage.getItem("userType"); // host | participant
-    if (!userType) {
-      setErrorMsg("User type not selected. Please go back and choose host/participant.");
-      return;
-    }
-
     setLoading(true);
 
     try {
       const res = await fetch(`${API_BASES.codeclash}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, userType }),
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json();
@@ -100,7 +83,10 @@ export default function Login() {
       if (res.ok) {
         localStorage.setItem("loggedIn", "true");
         localStorage.setItem("token", data.token);
-        localStorage.setItem("userType", userType);
+        localStorage.setItem(
+          "userType",
+          data.role || (data.redirect === "/host" ? "host" : "participant"),
+        );
         // Persist account identifiers
         if (email) localStorage.setItem("email", email);
         if (data?.user?.username || data?.user?.name) {

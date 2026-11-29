@@ -19,8 +19,11 @@ export default function Compiler() {
   const [challenge, setChallenge] = useState(null);
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
+  const [pasteWarning, setPasteWarning] = useState(false);
   const autoSaveTimeoutRef = useRef(null);
   const previewTimeoutRef = useRef(null);
+  const internalClipboardRef = useRef("");
+  const pasteWarningTimeoutRef = useRef(null);
 
   const navigate = useNavigate();
   const { challengeId } = useParams();
@@ -93,7 +96,10 @@ export default function Compiler() {
   // Initialize WebSocket connection
   useEffect(() => {
     if (challengeId) {
-      const newSocket = io();
+      const token = localStorage.getItem("token");
+      const newSocket = io({
+        auth: token ? { token } : {},
+      });
       
       newSocket.on('connect', () => {
         console.log('🔌 Connected to WebSocket server');
@@ -551,6 +557,51 @@ export default function Compiler() {
     }
   };
 
+  // ─── Anti-cheat: block external paste ───────────────────────────────
+  const handleEditorCopy = (e) => {
+    // Track what the user copies/cuts within the editor
+    const textarea = e.target;
+    const selected = textarea.value.substring(textarea.selectionStart, textarea.selectionEnd);
+    if (selected) {
+      internalClipboardRef.current = selected;
+    }
+  };
+
+  const handleEditorPaste = (e) => {
+    const pastedText = e.clipboardData.getData("text/plain");
+
+    // Allow paste only if it matches what was copied internally
+    if (pastedText && pastedText !== internalClipboardRef.current) {
+      e.preventDefault();
+
+      // Show warning toast
+      setPasteWarning(true);
+      if (pasteWarningTimeoutRef.current) {
+        clearTimeout(pasteWarningTimeoutRef.current);
+      }
+      pasteWarningTimeoutRef.current = setTimeout(() => setPasteWarning(false), 3000);
+
+      console.warn("⚠️ External paste blocked");
+      return;
+    }
+    // If it matches internal clipboard, allow the paste (default behaviour)
+  };
+
+  const handleContextMenu = (e) => {
+    // Disable right-click on the editor to prevent paste via context menu
+    e.preventDefault();
+  };
+
+  // Block drag-and-drop of text from outside
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setPasteWarning(true);
+    if (pasteWarningTimeoutRef.current) {
+      clearTimeout(pasteWarningTimeoutRef.current);
+    }
+    pasteWarningTimeoutRef.current = setTimeout(() => setPasteWarning(false), 3000);
+  };
+
   return (
     <div
       className={`compiler-app-container ${fullPreview ? "full-preview" : ""}`}
@@ -652,6 +703,12 @@ export default function Compiler() {
                     onChange={(e) =>
                       handleFileChange(activeTab, e.target.value)
                     }
+                    onPaste={handleEditorPaste}
+                    onCopy={handleEditorCopy}
+                    onCut={handleEditorCopy}
+                    onContextMenu={handleContextMenu}
+                    onDrop={handleDrop}
+                    onDragOver={(e) => e.preventDefault()}
                   />
                 </div>
               </div>
@@ -695,6 +752,14 @@ export default function Compiler() {
               style={{ flex: 1, width: "100%", border: "none" }}
             />
           </div>
+        </div>
+      )}
+
+      {/* Anti-cheat paste warning toast */}
+      {pasteWarning && (
+        <div className="paste-warning-toast">
+          <span className="paste-warning-icon">⚠️</span>
+          <span>External paste is not allowed during the challenge!</span>
         </div>
       )}
     </div>

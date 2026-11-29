@@ -13,6 +13,7 @@ export default function LeaderboardHost() {
   const [viewingSubmission, setViewingSubmission] = useState(null);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [activeTab, setActiveTab] = useState('html');
+  const [accessError, setAccessError] = useState("");
 
   // Get filtered data from navigation state
   const passedUsers = location.state?.users || [];
@@ -52,7 +53,13 @@ export default function LeaderboardHost() {
         setSubmissions(data);
       }
     } catch (err) {
-      console.error("❌ Failed to fetch submissions:", err);
+      if (err.status === 401) {
+        navigate("/login", { replace: true });
+        return;
+      }
+      setAccessError(err.status === 403
+        ? "Host access is required to view submissions."
+        : "Unable to load submissions.");
       setSubmissions([]); // Set empty array on error
     } finally {
       console.log("✅ Setting loading to false");
@@ -82,8 +89,13 @@ export default function LeaderboardHost() {
       await fetchSubmissions(); // refresh after grading
       alert("✅ Submission graded successfully!");
     } catch (err) {
-      console.error("❌ Grading failed:", err);
-      alert("Failed to grade submission.");
+      if (err.status === 401) {
+        navigate("/login", { replace: true });
+      } else if (err.status === 403) {
+        setAccessError("Host access is required to grade submissions.");
+      } else {
+        alert("Failed to grade submission.");
+      }
     }
   };
 
@@ -114,6 +126,15 @@ export default function LeaderboardHost() {
             Loading submissions...
           </p>
         </div>
+        <Footer />
+      </>
+    );
+  }
+  if (accessError) {
+    return (
+      <>
+        <Header />
+        <div className="leaderboard-container" role="alert">{accessError}</div>
         <Footer />
       </>
     );

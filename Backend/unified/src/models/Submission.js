@@ -22,7 +22,8 @@ const submissionSchema = new mongoose.Schema(
     level: { type: String, default: "Beginner" },
     score: { type: Number, default: null },
     evaluated: { type: Boolean, default: false },
-    submittedAt: { type: Date, default: Date.now },
+    status: { type: String, enum: ['Draft', 'Submitted'], default: 'Draft' },
+    submittedAt: { type: Date, default: null },
     startedAt: { type: Date },
   },
   { timestamps: true }

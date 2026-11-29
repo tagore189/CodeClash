@@ -1,2 +1,20 @@
-./node_modoules
-Backend/unified/uploads/images/image-1760068697968-484361648.jpg
+# Dependencies
+**/node_modules/
+
+# Environment files (keep example templates trackable)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+**/dist/
+build/
+**/build/
+
+# Logs
+*.log
+debug.log
+
+# Uploaded files
+Backend/unified/uploads/

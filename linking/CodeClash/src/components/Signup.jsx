@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import "../styles/loginsignup.css";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import API_BASES from "../api/apiConfig"; // ✅ correct import
 import Header from "../Shared/Header";
@@ -12,20 +12,7 @@ export default function Signup() {
   const [passwordStrength, setPasswordStrength] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
-  const [userType, setUserType] = useState(""); // "host" or "participant"
   const navigate = useNavigate();
-  const location = useLocation();
-
-  // Check if userType was pre-selected (e.g., from Home page)
-  useEffect(() => {
-    const storedUserType = localStorage.getItem("userType");
-    const fromHomePage = location.state?.fromHome || false;
-    
-    // Only auto-set userType if coming from Home page with a pre-selected role
-    if (storedUserType && fromHomePage) {
-      setUserType(storedUserType);
-    }
-  }, [location]);
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -36,13 +23,8 @@ export default function Signup() {
   };
 
   const handleGoogleSignup = async () => {
-    if (!userType) {
-      setErrorMsg("Please select your role first.");
-      return;
-    }
-
     try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/google?userType=${userType}`);
+      const res = await fetch(`${API_BASES.codeclash}/auth/google`, { credentials: "same-origin" });
       const data = await res.json();
       
       if (res.ok) {
@@ -75,18 +57,13 @@ export default function Signup() {
       return;
     }
 
-    if (!userType) {
-      setErrorMsg("Please select your role first.");
-      return;
-    }
-
     setLoading(true);
 
     try {
       const res = await fetch(`${API_BASES.codeclash}/auth/signup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, userType }),
+        body: JSON.stringify({ email, password }),
       });
 
       const data = await res.json();
@@ -94,7 +71,7 @@ export default function Signup() {
       if (res.ok) {
         localStorage.setItem("loggedIn", "true");
         localStorage.setItem("token", data.token);
-        localStorage.setItem("userType", userType);
+        localStorage.setItem("userType", data.role || "participant");
         localStorage.setItem("email", email);
         const postAuth = localStorage.getItem("postAuthRedirect");
         if (postAuth) {
@@ -117,89 +94,10 @@ export default function Signup() {
     <div className="signup-wrapper">
       <Header />
 
-      {/* Role Selection or Signup Form */}
-      {!userType ? (
-        <div className="auth-box">
-          <h2 style={{ marginBottom: '20px', color: '#fff', fontSize: '28px' }}>Choose Your Role</h2>
-          <p style={{ color: '#94a3b8', marginBottom: '30px', fontSize: '16px' }}>
-            Select how you want to join CodeClash
-          </p>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%' }}>
-            <button
-              onClick={() => {
-                setUserType('participant');
-                localStorage.setItem('userType', 'participant');
-              }}
-              style={{
-                padding: '16px',
-                fontSize: '16px',
-                borderRadius: '8px',
-                border: '2px solid #8dd4e1',
-                background: 'linear-gradient(135deg, #4a9da8 0%, #6bbdc9 100%)',
-                color: 'white',
-                cursor: 'pointer',
-                fontWeight: '600',
-                transition: 'transform 0.2s',
-              }}
-              onMouseEnter={(e) => e.target.style.transform = 'scale(1.02)'}
-              onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
-            >
-              🎯 Join as Participant
-            </button>
-            
-            <button
-              onClick={() => {
-                setUserType('host');
-                localStorage.setItem('userType', 'host');
-              }}
-              style={{
-                padding: '16px',
-                fontSize: '16px',
-                borderRadius: '8px',
-                border: '2px solid #8cdacf',
-                background: 'linear-gradient(135deg, #5a9f97 0%, #7cc4bb 100%)',
-                color: 'white',
-                cursor: 'pointer',
-                fontWeight: '600',
-                transition: 'transform 0.2s',
-              }}
-              onMouseEnter={(e) => e.target.style.transform = 'scale(1.02)'}
-              onMouseLeave={(e) => e.target.style.transform = 'scale(1)'}
-            >
-              🏆 Join as Host
-            </button>
-          </div>
-          
-          <p style={{ marginTop: '20px', fontSize: '15px', color: '#aaa' }}>
-            Already have an account?{' '}
-            <span className="link" onClick={() => navigate('/login')}>Log in</span>
-          </p>
-        </div>
-      ) : (
-        <div className="auth-box">
-          <div style={{ marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <button
-              onClick={() => {
-                setUserType('');
-                localStorage.removeItem('userType');
-              }}
-              style={{
-                padding: '6px 12px',
-                fontSize: '12px',
-                borderRadius: '4px',
-                border: '1px solid #666',
-                background: 'transparent',
-                color: '#94a3b8',
-                cursor: 'pointer',
-              }}
-            >
-              ← Change Role
-            </button>
-            <span style={{ color: '#94a3b8', fontSize: '14px' }}>
-              Signing up as: <strong style={{ color: '#fff' }}>{userType === 'host' ? 'Host' : 'Participant'}</strong>
-            </span>
-          </div>
+      <div className="auth-box">
+        <p style={{ color: '#94a3b8', marginBottom: '20px' }}>
+          Create a participant account. Host access is provisioned by an administrator.
+        </p>
         <div className="social-buttons">
           <button onClick={handleGoogleSignup}>
             <img src="/google.webp" height="20" alt="Google" /> Google
@@ -284,8 +182,7 @@ export default function Signup() {
           Already have an account?{" "}
           <span className="link" onClick={() => navigate("/login")}>Log in</span>
         </p>
-        </div>
-      )}
+      </div>
 
     </div>
   );

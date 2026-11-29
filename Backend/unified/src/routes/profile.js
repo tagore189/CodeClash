@@ -1,10 +1,9 @@
 import express from "express";
-import jwt from "jsonwebtoken";
 import multer from "multer";
 import path from "path";
 import { fileURLToPath } from "url";
 import Profile from "../models/Profile.js";
-import User from "../models/User.js";
+import { authenticateToken } from "../middleware/auth.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -33,28 +32,6 @@ const upload = multer({
     }
   }
 });
-
-// Middleware to verify JWT token
-const authenticateToken = async (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (!token) {
-    return res.status(401).json({ error: "Access token required" });
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'dev_secret_change_me');
-    const user = await User.findById(decoded.id);
-    if (!user) {
-      return res.status(401).json({ error: "Invalid token" });
-    }
-    req.user = user;
-    next();
-  } catch (err) {
-    return res.status(403).json({ error: "Invalid token" });
-  }
-};
 
 // Create or update profile
 router.post("/", authenticateToken, async (req, res) => {
@@ -120,7 +97,8 @@ router.get("/me", authenticateToken, async (req, res) => {
 router.get("/:userId", async (req, res) => {
   try {
     const { userId } = req.params;
-    const profile = await Profile.findOne({ userId }).populate('userId', 'email');
+    const profile = await Profile.findOne({ userId, privateAccount: false })
+      .populate('userId', 'username');
     if (!profile) {
       return res.status(404).json({ error: "Profile not found" });
     }
@@ -135,7 +113,7 @@ router.get("/:userId", async (req, res) => {
 router.get("/", async (req, res) => {
   try {
     const profiles = await Profile.find({ privateAccount: false })
-      .populate('userId', 'email')
+      .populate('userId', 'username')
       .sort({ createdAt: -1 });
     res.json(profiles);
   } catch (err) {

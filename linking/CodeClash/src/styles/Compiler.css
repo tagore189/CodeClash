@@ -425,3 +425,39 @@ iframe {
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4);
 }
+
+/* ================= Anti-Cheat Paste Warning Toast ================= */
+.paste-warning-toast {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 28px;
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+  color: #fff;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  box-shadow: 0 8px 32px rgba(220, 38, 38, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  animation: toastSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1), toastPulse 2s ease-in-out infinite;
+  backdrop-filter: blur(8px);
+}
+
+.paste-warning-icon {
+  font-size: 22px;
+}
+
+@keyframes toastSlideIn {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(30px) scale(0.95); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+@keyframes toastPulse {
+  0%, 100% { box-shadow: 0 8px 32px rgba(220, 38, 38, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.1); }
+  50%      { box-shadow: 0 8px 40px rgba(220, 38, 38, 0.6), 0 0 0 3px rgba(239, 68, 68, 0.3); }
+}

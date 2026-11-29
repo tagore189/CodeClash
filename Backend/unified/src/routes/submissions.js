@@ -1,32 +1,20 @@
 import express from "express";
 import Submission from "../models/Submission.js";
 import Challenge from "../models/Challenge.js";
-import User from "../models/User.js";
+import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
-router.get("/", async (_req, res) => {
+router.get("/", authenticateToken, async (req, res) => {
   try {
-    const rows = await Submission.find()
+    const filter = req.user.role === "host"
+      ? { contest: { $in: await Challenge.distinct("_id", { createdBy: req.user._id }) } }
+      : { user: req.user._id };
+    const rows = await Submission.find(filter)
       .populate("contest", "title level")
-      .populate("user", "username email")
+      .populate("user", "username")
       .sort({ submittedAt: -1 })
-      .lean(); // Use lean() for better performance and to get plain objects
-    
-    // Log what we're returning to verify data
-    console.log(`📤 Returning ${rows.length} submissions`);
-    if (rows.length > 0) {
-      console.log("📋 Sample submission:", {
-        id: rows[0]._id,
-        username: rows[0].username,
-        hasHtmlCode: !!rows[0].htmlCode,
-        hasCssCode: !!rows[0].cssCode,
-        hasJsCode: !!rows[0].jsCode,
-        htmlCodeLength: rows[0].htmlCode?.length || 0,
-        cssCodeLength: rows[0].cssCode?.length || 0,
-        jsCodeLength: rows[0].jsCode?.length || 0
-      });
-    }
+      .lean();
     
     res.json({ success: true, count: rows.length, data: rows });
   } catch (e) {
@@ -36,36 +24,23 @@ router.get("/", async (_req, res) => {
 });
 
 // Check if a user has already participated in a contest
-router.get("/check", async (req, res) => {
+router.get("/check", authenticateToken, async (req, res) => {
   try {
-    const { userId, username, contestId } = req.query;
-    if ((!userId && !username) || !contestId) return res.json({ exists: false });
-    let resolvedUserId = userId;
-    if (!resolvedUserId && username) {
-      const u = await User.findOne({ username });
-      resolvedUserId = u?._id;
-    }
-    if (!resolvedUserId) return res.json({ exists: false });
-    const exists = await Submission.exists({ user: resolvedUserId, contest: contestId });
+    const { contestId } = req.query;
+    if (!contestId) return res.status(400).json({ message: "contestId is required" });
+    const exists = await Submission.exists({ user: req.user._id, contest: contestId });
     res.json({ exists: !!exists });
   } catch (e) {
     res.status(500).json({ message: e.message });
   }
 });
 
-router.post("/", async (req, res) => {
+router.post("/", authenticateToken, requireRole("participant"), async (req, res) => {
   try {
-    const { userId, username, email, contestId, htmlCode, cssCode, jsCode, level, startedAt } = req.body;
-    
-    // Enhanced validation
-    console.log("📥 Received submission:", { userId, username, email, contestId, level });
+    const { contestId, htmlCode, cssCode, jsCode, level } = req.body;
     
     if (!contestId || contestId === 'null' || contestId === null) {
       return res.status(400).json({ message: "Valid contestId is required" });
-    }
-
-    if ((!userId || userId === 'null') && (!username || username === 'null')) {
-      return res.status(400).json({ message: "Valid userId or username is required" });
     }
 
     // Check if contest exists
@@ -74,54 +49,45 @@ router.post("/", async (req, res) => {
       return res.status(404).json({ message: "Contest not found" });
     }
 
-    let resolvedUserId = userId && userId !== 'null' ? userId : null;
-    
-    // Handle user resolution
-    if (!resolvedUserId && (username || email)) {
-      const query = email ? { email } : { username };
-      let userDoc = await User.findOne(query);
-      if (!userDoc) {
-        // Create user with a temporary password for submissions
-        userDoc = await User.create({ 
-          username: username || `user_${Date.now()}`, 
-          email: email || undefined,
-          password: 'temp_password_for_submission',
-          authProvider: 'submission'
-        });
-      }
-      resolvedUserId = userDoc._id;
-    }
-
-    if (!resolvedUserId) {
-      return res.status(400).json({ message: "Could not resolve user ID" });
-    }
-
     // Check for existing submission
     const existingSubmission = await Submission.findOne({ 
-      user: resolvedUserId, 
+      user: req.user._id,
       contest: contestId 
     });
     
-    if (existingSubmission) {
+    if (existingSubmission && existingSubmission.status === 'Submitted') {
       return res.status(400).json({ message: "You have already submitted for this contest" });
     }
 
-    // Create submission with proper validation
+    // Create or update submission with proper validation
+    const username = req.user.username ||
+      req.user.profile?.fullName ||
+      req.user.email?.split("@")[0] ||
+      "Participant";
     const submissionData = {
-      user: resolvedUserId,
-      username: username || `user_${Date.now()}`,
-      contest: contestId,
+      username,
       htmlCode: htmlCode || "",
       cssCode: cssCode || "",
       jsCode: jsCode || "",
       level: level || "Beginner",
-      startedAt: startedAt ? new Date(startedAt) : new Date(),
+      status: 'Submitted',
       submittedAt: new Date(),
     };
 
-    console.log("📤 Creating submission:", submissionData);
+    let submission;
+    if (existingSubmission) {
+      submission = await Submission.findByIdAndUpdate(
+        existingSubmission._id,
+        submissionData,
+        { new: true, runValidators: true },
+      );
+    } else {
+      submissionData.user = req.user._id;
+      submissionData.contest = contestId;
+      submissionData.startedAt = new Date();
+      submission = await Submission.create(submissionData);
+    }
     
-    const submission = await Submission.create(submissionData);
     res.status(201).json({ success: true, data: submission });
   } catch (e) {
     console.error("❌ Submission error:", e);
@@ -129,14 +95,18 @@ router.post("/", async (req, res) => {
   }
 });
 
-router.post("/:id/grade", async (req, res) => {
+router.post("/:id/grade", authenticateToken, requireRole("host"), async (req, res) => {
   try {
     const { id } = req.params;
     const { score } = req.body;
-    const updated = await Submission.findByIdAndUpdate(
-      id,
+    if (typeof score !== "number" || !Number.isFinite(score) || score < 0 || score > 100) {
+      return res.status(400).json({ message: "Score must be a number from 0 to 100" });
+    }
+    const ownedChallengeIds = await Challenge.distinct("_id", { createdBy: req.user._id });
+    const updated = await Submission.findOneAndUpdate(
+      { _id: id, contest: { $in: ownedChallengeIds } },
       { score, evaluated: true },
-      { new: true }
+      { new: true, runValidators: true }
     );
     if (!updated) return res.status(404).json({ message: "Submission not found" });
     res.json({ success: true, data: updated });

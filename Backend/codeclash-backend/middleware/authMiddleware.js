@@ -11,8 +11,10 @@ export const verifyToken = async (req, res, next) => {
       return res.status(401).json({ message: "Access denied. No token provided." });
     }
 
-    const secret = process.env.JWT_SECRET || "dev_secret_change_me";
-    const decoded = jwt.verify(token, secret);
+    if (!process.env.JWT_SECRET) {
+      return res.status(503).json({ message: "Authentication is not configured." });
+    }
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     
     // Verify user still exists
     const user = await User.findById(decoded.id);

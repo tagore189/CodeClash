@@ -4,7 +4,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import "../styles/Monitor.css";
 import Header from "../Shared/Header";
-import Footer from "../Shared/Footer";
 import { getSubmissions, gradeSubmission } from "../api/leaderboard";
 
 export default function Monitor() {
@@ -14,6 +13,7 @@ export default function Monitor() {
   const [editingId, setEditingId] = useState(null);
   const [editScore, setEditScore] = useState("");
   const [loading, setLoading] = useState(true);
+  const [accessError, setAccessError] = useState("");
   const [viewingSubmission, setViewingSubmission] = useState(null);
   const [showCodeModal, setShowCodeModal] = useState(false);
   const [socket, setSocket] = useState(null);
@@ -25,9 +25,15 @@ export default function Monitor() {
   const { challengeId } = useParams(); // Get challenge ID from URL
 
   useEffect(() => {
-    const newSocket = io();
+    const token = localStorage.getItem("token");
+    const newSocket = io({
+      auth: token ? { token } : {},
+    });
     newSocket.on('connect', () => {
       console.log('🔌 Monitor connected to WebSocket server');
+      if (challengeId) {
+        newSocket.emit('join-challenge', challengeId);
+      }
     });
     newSocket.on('participant-code-update', (data) => {
       setLiveParticipants(prev => ({
@@ -53,7 +59,7 @@ export default function Monitor() {
     return () => {
       newSocket.close();
     };
-  }, []);
+  }, [challengeId]);
 
   const fetchSubmissions = async () => {
     try {
@@ -63,7 +69,13 @@ export default function Monitor() {
       setSubmissions(data);
       setLoading(false);
     } catch (err) {
-      console.error("❌ Error fetching submissions:", err);
+      if (err.status === 401) {
+        navigate("/login", { replace: true });
+        return;
+      }
+      setAccessError(err.status === 403
+        ? "Host access is required to monitor submissions."
+        : "Unable to load submissions.");
       setLoading(false);
     }
   };
@@ -89,7 +101,13 @@ export default function Monitor() {
       await gradeSubmission(userId, parseInt(editScore, 10));
       fetchSubmissions();
     } catch (err) {
-      alert("Failed to save score.");
+      if (err.status === 401) {
+        navigate("/login", { replace: true });
+      } else if (err.status === 403) {
+        setAccessError("Host access is required to grade submissions.");
+      } else {
+        alert("Failed to save score.");
+      }
     } finally {
       setEditingId(null);
     }
@@ -150,7 +168,8 @@ export default function Monitor() {
       return {
         _id: s._id || s.id,
         username: s.username || s.user?.name || s.user || "Unknown",
-        submittedAt: s.submittedAt || s.createdAt || "— Pending —",
+        status: s.status || "Submitted",
+        submittedAt: s.status === 'Draft' ? "— Drafting —" : (s.submittedAt ? new Date(s.submittedAt).toLocaleString() : "— Pending —"),
         level: s.level || s.difficulty || "Beginner",
         score: s.score ?? null,
         htmlCode,
@@ -171,6 +190,14 @@ export default function Monitor() {
   });
 
   if (loading) return <p>Loading submissions...</p>;
+  if (accessError) {
+    return (
+      <>
+        <Header />
+        <div className="monitor-container" role="alert">{accessError}</div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -237,7 +264,8 @@ export default function Monitor() {
             <tr>
               <th>#</th>
               <th>Name</th>
-              <th>Submitted At</th>
+              <th>Status</th>
+              <th>Time</th>
               <th>Level</th>
               <th>Challenge</th>
               <th>Files</th>
@@ -251,7 +279,15 @@ export default function Monitor() {
               <tr key={u._id}>
                 <td>{index + 1}</td>
                 <td>{u.username}</td>
-                <td>{u.submittedAt ?? "— Pending —"}</td>
+                <td>
+                  <span className={`status-badge ${u.status === 'Draft' ? 'drafting' : 'submitted'}`} style={{
+                    padding: '4px 8px', borderRadius: '4px', fontSize: '0.85rem',
+                    backgroundColor: u.status === 'Draft' ? '#f59e0b' : '#10b981', color: '#fff'
+                  }}>
+                    {u.status}
+                  </span>
+                </td>
+                <td>{u.submittedAt}</td>
                 <td className={`level-badge ${(u.level || "").toLowerCase()}`}>{u.level}</td>
                 <td>{u.challengeTitle || "—"}</td>
                 <td>{Array.isArray(u.files) ? u.files.length : 0}</td>
@@ -278,8 +314,10 @@ export default function Monitor() {
                   )}
                 </td>
                 <td className="monitor-actions">
-                  <Pencil size={18} onClick={() => handleStartEditing(u._id, u.score)} />
-                  <Eye size={18} onClick={() => handleViewCode(u)} style={{ cursor: 'pointer' }} />
+                  {u.status !== 'Draft' && (
+                    <Pencil size={18} onClick={() => handleStartEditing(u._id, u.score)} title="Grade Submission" />
+                  )}
+                  <Eye size={18} onClick={() => handleViewCode(u)} style={{ cursor: 'pointer' }} title="View Code" />
                 </td>
               </tr>
             ))}

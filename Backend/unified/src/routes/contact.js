@@ -1,5 +1,6 @@
 import express from "express";
 import Contact from "../models/Contact.js";
+import { authenticateToken, requireRole } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -21,7 +22,7 @@ router.post("/", async (req, res) => {
 });
 
 // Get all contact messages (admin only)
-router.get("/", async (req, res) => {
+router.get("/", authenticateToken, requireRole("host"), async (req, res) => {
   try {
     const contacts = await Contact.find().sort({ createdAt: -1 });
     res.json(contacts);

@@ -1,30 +1,36 @@
 // config/googleOAuth.js
 import { OAuth2Client } from 'google-auth-library';
 
-// Google OAuth configuration
-export const googleOAuthConfig = {
-  clientId: process.env.GOOGLE_CLIENT_ID || '1028377250048-se9g6dt0jp9c1l1ti8bhsb9cvthve4vk.apps.googleusercontent.com',
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET || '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',
-  redirectUri: process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5173/auth/callback',
-  projectId: process.env.GOOGLE_PROJECT_ID || 'myauthapp-469910'
-};
+function getOAuthClient() {
+  const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI } = process.env;
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET || !GOOGLE_REDIRECT_URI) {
+    return null;
+  }
+  return new OAuth2Client(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI);
+}
 
-// Create OAuth2Client instance
-export const oauth2Client = new OAuth2Client(
-  googleOAuthConfig.clientId,
-  googleOAuthConfig.clientSecret,
-  googleOAuthConfig.redirectUri
-);
+export function isGoogleOAuthConfigured() {
+  return Boolean(
+    process.env.GOOGLE_CLIENT_ID
+    && process.env.GOOGLE_CLIENT_SECRET
+    && process.env.GOOGLE_REDIRECT_URI,
+  );
+}
 
 // Generate Google OAuth URL
-export const generateGoogleAuthUrl = (userType = 'participant') => {
+export const generateGoogleAuthUrl = () => {
+  const oauth2Client = getOAuthClient();
+  if (!oauth2Client) {
+    throw new Error('Google OAuth is not configured');
+  }
+
   const authUrl = oauth2Client.generateAuthUrl({
     access_type: 'offline',
     scope: [
       'https://www.googleapis.com/auth/userinfo.email',
       'https://www.googleapis.com/auth/userinfo.profile'
     ],
-    state: userType, // Pass userType as state parameter
+    state: 'participant',
     include_granted_scopes: true
   });
   
@@ -34,12 +40,17 @@ export const generateGoogleAuthUrl = (userType = 'participant') => {
 // Verify Google OAuth token
 export const verifyGoogleToken = async (code) => {
   try {
+    const oauth2Client = getOAuthClient();
+    if (!oauth2Client) {
+      throw new Error('Google OAuth is not configured');
+    }
+
     const { tokens } = await oauth2Client.getToken(code);
     oauth2Client.setCredentials(tokens);
     
     const ticket = await oauth2Client.verifyIdToken({
       idToken: tokens.id_token,
-      audience: googleOAuthConfig.clientId,
+      audience: process.env.GOOGLE_CLIENT_ID,
     });
     
     const payload = ticket.getPayload();

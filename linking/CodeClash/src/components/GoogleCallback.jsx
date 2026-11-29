@@ -13,42 +13,26 @@ export default function GoogleCallback() {
     if (ranRef.current) return;
     ranRef.current = true;
 
-    // Early exit if user is already authenticated to avoid flashing an error screen
-    const alreadyLoggedIn = localStorage.getItem("loggedIn") === "true";
-    const userType = localStorage.getItem("userType");
-    if (alreadyLoggedIn && userType) {
-      navigate(userType === "host" ? "/host" : "/prompt", { replace: true });
-      return;
-    }
-
     const handleGoogleCallback = async () => {
       try {
         // Get the authorization code from URL parameters
         const urlParams = new URLSearchParams(window.location.search);
         const code = urlParams.get('code');
-        const state = urlParams.get('state'); // This contains the userType
+        const state = urlParams.get('state');
+        const providerError = urlParams.get('error');
 
-        if (!code) {
-          setError("No authorization code received from Google.");
-          setLoading(false);
-          return;
-        }
+        window.history.replaceState({}, "", window.location.pathname);
 
-        if (!state || !['host', 'participant'].includes(state)) {
-          setError("Invalid user type received.");
-          setLoading(false);
-          return;
-        }
-
-        // Send the code to backend
         const response = await fetch(`${API_BASES.codeclash}/auth/google/callback`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
           },
+          credentials: "same-origin",
           body: JSON.stringify({
-            code: code,
-            userType: state
+            code,
+            state,
+            providerError: Boolean(providerError),
           }),
         });
 
@@ -70,10 +54,11 @@ export default function GoogleCallback() {
           }
           return; // Prevent fallback render
         } else {
-          setError(data.message || "Google authentication failed.");
+          setError(providerError
+            ? "Google authentication was denied."
+            : data.message || "Google authentication failed.");
         }
-      } catch (err) {
-        console.error("Google callback error:", err);
+      } catch {
         setError("An error occurred during Google authentication.");
       } finally {
         setLoading(false);

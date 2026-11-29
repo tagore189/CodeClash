@@ -17,6 +17,12 @@ import LeaderboardHost from "./components/LeaderboardHost";
 import Monitor from "./components/Monitor";
 import GoogleCallback from "./components/GoogleCallback";
 import GitHubCallback from "./components/GitHubCallback";
+import ProductArenaLanding from "./components/productArena/ProductArenaLanding";
+import ProductChallengeDetail from "./components/productArena/ProductChallengeDetail";
+import ProductArenaHost from "./components/productArena/ProductArenaHost";
+import ProductChallengeForm from "./components/productArena/ProductChallengeForm";
+import ProductSubmission from "./components/productArena/ProductSubmission";
+import ProductArenaHostSubmissions from "./components/productArena/ProductArenaHostSubmissions";
  
 
 export default function App() {
@@ -26,6 +32,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/auth/callback" element={<GoogleCallback />} />
+      <Route path="/auth/google/callback" element={<GoogleCallback />} />
       <Route path="/auth/github/callback" element={<GitHubCallback />} />
       <Route path="/host" element={<Host />} />
       <Route path="/prompt" element={<PromptPage />} />
@@ -39,6 +46,13 @@ export default function App() {
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/profile" element={<ProfilePage />} />
+      <Route path="/product-arena" element={<ProductArenaLanding />} />
+      <Route path="/product-arena/host" element={<ProductArenaHost />} />
+      <Route path="/product-arena/host/new" element={<ProductChallengeForm />} />
+      <Route path="/product-arena/host/:id/edit" element={<ProductChallengeForm />} />
+      <Route path="/product-arena/:id" element={<ProductChallengeDetail />} />
+      <Route path="/product-arena/:id/submit" element={<ProductSubmission />} />
+      <Route path="/product-arena/host/:id/submissions" element={<ProductArenaHostSubmissions />} />
     </Routes>
   );
 }

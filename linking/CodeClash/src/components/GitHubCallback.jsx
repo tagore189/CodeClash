@@ -13,36 +13,24 @@ export default function GitHubCallback() {
     if (ranRef.current) return;
     ranRef.current = true;
 
-    // If the user is already logged in (e.g., from a previous successful auth),
-    // redirect them immediately to avoid showing a misleading error screen.
-    const alreadyLoggedIn = localStorage.getItem("loggedIn") === "true";
-    const userType = localStorage.getItem("userType");
-    if (alreadyLoggedIn && userType) {
-      navigate(userType === "host" ? "/host" : "/prompt", { replace: true });
-      return;
-    }
-
     const handleGithubCallback = async () => {
       try {
         const urlParams = new URLSearchParams(window.location.search);
         const code = urlParams.get('code');
-        const state = urlParams.get('state'); // contains userType
+        const state = urlParams.get('state');
+        const providerError = urlParams.get('error');
 
-        if (!code) {
-          setError("No authorization code received from GitHub.");
-          setLoading(false);
-          return;
-        }
-        if (!state || !['host', 'participant'].includes(state)) {
-          setError("Invalid user type received.");
-          setLoading(false);
-          return;
-        }
+        window.history.replaceState({}, "", window.location.pathname);
 
         const response = await fetch(`${API_BASES.codeclash}/auth/github/callback`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code, userType: state })
+          credentials: "same-origin",
+          body: JSON.stringify({
+            code,
+            state,
+            providerError: Boolean(providerError),
+          })
         });
         const data = await response.json();
 
@@ -69,8 +57,7 @@ export default function GitHubCallback() {
           navigate('/login', { replace: true });
           return;
         }
-      } catch (err) {
-        console.error("GitHub callback error:", err);
+      } catch {
         // Redirect to login on exception as well
         navigate('/login', { replace: true });
         return;
