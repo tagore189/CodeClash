@@ -45,7 +45,7 @@ evaluationJobSchema.statics.claimEligible = function ({ leaseOwner, leaseExpires
 	return authorized(this.findOneAndUpdate({
 		status: { $in: ["queued", "retry_wait"] }, nextRetryAt: { $lte: now },
 		$expr: { $lt: ["$attemptCount", "$maxAttempts"] },
-	}, { $set: { status: "running", leaseOwner, leaseExpiresAt, startedAt: now }, $inc: { attemptCount: 1 } }, { new: true }));
+	}, { $set: { status: "running", leaseOwner, leaseExpiresAt, startedAt: now }, $inc: { attemptCount: 1 } }, { returnDocument: "after" }));
 };
 evaluationJobSchema.statics.recoverExpired = function ({ id, leaseOwner, now, session }) {
 	return authorized(this.findOneAndUpdate({
@@ -54,7 +54,7 @@ evaluationJobSchema.statics.recoverExpired = function ({ id, leaseOwner, now, se
 		leaseOwner,
 		leaseExpiresAt: { $lte: now },
 		$expr: { $lt: ["$attemptCount", "$maxAttempts"] },
-	}, { $set: { status: "retry_wait", leaseOwner: null, leaseExpiresAt: null, nextRetryAt: now } }, { new: true, session }));
+	}, { $set: { status: "retry_wait", leaseOwner: null, leaseExpiresAt: null, nextRetryAt: now } }, { returnDocument: "after", session }));
 };
 evaluationJobSchema.statics.failExpiredExhausted = function ({ id, leaseOwner, now, session }) {
 	return authorized(this.findOneAndUpdate({
@@ -63,7 +63,7 @@ evaluationJobSchema.statics.failExpiredExhausted = function ({ id, leaseOwner, n
 		leaseOwner,
 		leaseExpiresAt: { $lte: now },
 		$expr: { $gte: ["$attemptCount", "$maxAttempts"] },
-	}, { $set: { status: "failed", completedAt: now, leaseOwner: null, leaseExpiresAt: null, lastErrorCategory: "unknown" } }, { new: true, session }));
+	}, { $set: { status: "failed", completedAt: now, leaseOwner: null, leaseExpiresAt: null, lastErrorCategory: "unknown" } }, { returnDocument: "after", session }));
 };
 evaluationJobSchema.statics.completeExpired = function ({ id, leaseOwner, now, session }) {
 	return authorized(this.findOneAndUpdate({
@@ -71,16 +71,16 @@ evaluationJobSchema.statics.completeExpired = function ({ id, leaseOwner, now, s
 		status: "running",
 		leaseOwner,
 		leaseExpiresAt: { $lte: now },
-	}, { $set: { status: "completed", completedAt: now, leaseOwner: null, leaseExpiresAt: null } }, { new: true, session }));
+	}, { $set: { status: "completed", completedAt: now, leaseOwner: null, leaseExpiresAt: null } }, { returnDocument: "after", session }));
 };
 evaluationJobSchema.statics.completeOwned = function ({ id, leaseOwner, now, session }) {
-	return authorized(this.findOneAndUpdate({ _id: id, status: "running", leaseOwner, leaseExpiresAt: { $gt: now } }, { $set: { status: "completed", completedAt: now, leaseOwner: null, leaseExpiresAt: null } }, { new: true, session }));
+	return authorized(this.findOneAndUpdate({ _id: id, status: "running", leaseOwner, leaseExpiresAt: { $gt: now } }, { $set: { status: "completed", completedAt: now, leaseOwner: null, leaseExpiresAt: null } }, { returnDocument: "after", session }));
 };
 evaluationJobSchema.statics.retryOrFailOwned = function ({ id, leaseOwner, now, nextRetryAt, errorCategory, session }) {
-	return authorized(this.findOneAndUpdate({ _id: id, status: "running", leaseOwner, leaseExpiresAt: { $gt: now }, $expr: { $lt: ["$attemptCount", "$maxAttempts"] } }, { $set: { status: "retry_wait", nextRetryAt, leaseOwner: null, leaseExpiresAt: null, lastErrorCategory: errorCategory } }, { new: true, session }));
+	return authorized(this.findOneAndUpdate({ _id: id, status: "running", leaseOwner, leaseExpiresAt: { $gt: now }, $expr: { $lt: ["$attemptCount", "$maxAttempts"] } }, { $set: { status: "retry_wait", nextRetryAt, leaseOwner: null, leaseExpiresAt: null, lastErrorCategory: errorCategory } }, { returnDocument: "after", session }));
 };
 evaluationJobSchema.statics.failOwnedExhausted = function ({ id, leaseOwner, now, errorCategory, session }) {
-	return authorized(this.findOneAndUpdate({ _id: id, status: "running", leaseOwner, leaseExpiresAt: { $gt: now }, $expr: { $gte: ["$attemptCount", "$maxAttempts"] } }, { $set: { status: "failed", completedAt: now, leaseOwner: null, leaseExpiresAt: null, lastErrorCategory: errorCategory } }, { new: true, session }));
+	return authorized(this.findOneAndUpdate({ _id: id, status: "running", leaseOwner, leaseExpiresAt: { $gt: now }, $expr: { $gte: ["$attemptCount", "$maxAttempts"] } }, { $set: { status: "failed", completedAt: now, leaseOwner: null, leaseExpiresAt: null, lastErrorCategory: errorCategory } }, { returnDocument: "after", session }));
 };
 evaluationJobSchema.statics.releaseOwned = function ({ id, leaseOwner, now }) {
 	return authorized(this.findOneAndUpdate({
@@ -91,7 +91,7 @@ evaluationJobSchema.statics.releaseOwned = function ({ id, leaseOwner, now }) {
 	}, {
 		$set: { status: "retry_wait", leaseOwner: null, leaseExpiresAt: null, nextRetryAt: now },
 		$inc: { attemptCount: -1 },
-	}, { new: true, runValidators: true }));
+	}, { returnDocument: "after", runValidators: true }));
 };
 export { JOB_STATUSES };
 export default mongoose.model("EvaluationJob", evaluationJobSchema);

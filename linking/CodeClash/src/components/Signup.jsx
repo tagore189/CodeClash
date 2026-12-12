@@ -75,7 +75,9 @@ export default function Signup() {
         localStorage.setItem("email", email);
         const postAuth = localStorage.getItem("postAuthRedirect");
         if (postAuth) {
-          try { localStorage.removeItem("postAuthRedirect"); } catch (_) {}
+          try { localStorage.removeItem("postAuthRedirect"); } catch {
+            // Storage cleanup is best-effort.
+          }
           navigate(postAuth);
         } else {
           navigate(data.redirect || "/");

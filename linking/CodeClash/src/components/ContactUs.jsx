@@ -1,12 +1,10 @@
 import React, { useState } from 'react';
 import '../styles/ContactUs.css';
-import { useNavigate } from "react-router-dom";
 import Header from '../Shared/Header';
 import Footer from '../Shared/Footer';
 import { sendContact } from "../api/contact";
 
 const ContactPage = () => {
-  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     fullname: '',
     email: '',

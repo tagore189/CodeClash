@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import "../styles/Leaderboard.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
@@ -64,7 +64,7 @@ export default function Leaderboard() {
   const [contests, setContests] = useState([]);
   const [selectedContest, setSelectedContest] = useState("");
 
-  const fetchLeaderboard = async () => {
+  const fetchLeaderboard = useCallback(async () => {
     try {
       const data = await getLeaderboard();
       let graded = data.filter((entry) => entry.status === "graded");
@@ -85,24 +85,24 @@ export default function Leaderboard() {
       console.error("Error fetching leaderboard:", err);
       setLoading(false);
     }
-  };
+  }, [selectedContest]);
 
-  const fetchContests = async () => {
+  const fetchContests = useCallback(async () => {
     try {
       const data = await getChallenges();
       setContests(data || []);
       // Auto-select first contest if available
-      if (data && data.length > 0 && !selectedContest) {
-        setSelectedContest(data[0]._id || data[0].id);
+      if (data && data.length > 0) {
+        setSelectedContest((current) => current || data[0]._id || data[0].id);
       }
     } catch (err) {
       console.error("Error fetching contests:", err);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchContests();
-  }, []);
+  }, [fetchContests]);
 
   useEffect(() => {
     if (selectedContest) {
@@ -110,7 +110,7 @@ export default function Leaderboard() {
       const interval = setInterval(fetchLeaderboard, 10000);
       return () => clearInterval(interval);
     }
-  }, [selectedContest]);
+  }, [selectedContest, fetchLeaderboard]);
 
   // Fallback fake leaderboard only if no contest is selected
   const fakeLeaderboard = [

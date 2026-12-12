@@ -92,7 +92,7 @@ productEvaluationSchema.statics.transitionLifecycle = function transitionLifecyc
 	return authorized(this.findOneAndUpdate(
 		{ _id: id, finalizedAt: { $exists: false }, lifecycleStage: { $in: eligibleStages } },
 		{ $set: { lifecycleStage, status, ...(result === undefined ? {} : { result }), ...(completedAt === undefined ? {} : { completedAt }) } },
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 
@@ -104,7 +104,7 @@ productEvaluationSchema.statics.markFailed = function markFailed({ id, completed
 			lifecycleStage: { $in: ["queued", "repository_evidence_pending", "processing", "awaiting_host_review"] },
 		},
 		{ $set: { lifecycleStage: "failed", status: "failed", completedAt, ...(result === undefined ? {} : { result }) } },
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 
@@ -117,7 +117,7 @@ productEvaluationSchema.statics.storeAiAssessment = function storeAiAssessment({
 			$or: [{ aiAssessment: { $exists: false } }, { aiAssessment: null }],
 		},
 		{ $set: { aiAssessment, providerMetadata, lifecycleStage: "awaiting_host_review", status: "completed", completedAt } },
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 
@@ -138,7 +138,7 @@ productEvaluationSchema.statics.storeHostReview = function storeHostReview({
 			...reviewRevisionFilter(expectedReviewRevision),
 		},
 		{ $set: { hostAdjustedScores, hostFeedback, hostReview }, $inc: { hostReviewRevision: 1 } },
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 
@@ -161,7 +161,7 @@ productEvaluationSchema.statics.finalizeOwned = function finalizeOwned({
 			...reviewRevisionFilter(expectedReviewRevision),
 		},
 		{ $set: { finalizedBy, finalizedAt, result, hostAdjustedScores, hostFeedback, lifecycleStage: "host_finalized", status: "completed" } },
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 

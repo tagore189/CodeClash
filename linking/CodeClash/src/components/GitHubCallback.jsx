@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASES from "../api/apiConfig";
 
 export default function GitHubCallback() {
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -46,7 +45,9 @@ export default function GitHubCallback() {
           }
           const postAuth = localStorage.getItem("postAuthRedirect");
           if (postAuth) {
-            try { localStorage.removeItem("postAuthRedirect"); } catch (_) {}
+            try { localStorage.removeItem("postAuthRedirect"); } catch {
+              // Storage cleanup is best-effort.
+            }
             navigate(postAuth, { replace: true });
           } else {
             navigate(data.redirect, { replace: true });
@@ -96,7 +97,5 @@ export default function GitHubCallback() {
   }
 
   // Never render an error screen on the callback route; failures are redirected to /login.
-  if (error) return null;
-
   return null;
 }

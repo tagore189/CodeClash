@@ -1,5 +1,5 @@
 // src/pages/Host.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/Host.css';
 import Header from '../Shared/Header';
@@ -13,20 +13,20 @@ import {
 } from '../api/challenges';
 
 const Timer = ({ endTime }) => {
-  const calculateTimeLeft = () => {
+  const calculateTimeLeft = useCallback(() => {
     const diff = Math.max(0, new Date(endTime).getTime() - Date.now());
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff / (1000 * 60)) % 60);
     const seconds = Math.floor((diff / 1000) % 60);
     return `${hours}h ${minutes}m ${seconds}s`;
-  };
+  }, [endTime]);
 
   const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
 
   useEffect(() => {
     const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
     return () => clearInterval(timer);
-  }, [endTime]);
+  }, [calculateTimeLeft]);
 
   return <span className="timer-pill">{timeLeft}</span>;
 };

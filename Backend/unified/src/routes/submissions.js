@@ -79,7 +79,7 @@ router.post("/", authenticateToken, requireRole("participant"), async (req, res)
       submission = await Submission.findByIdAndUpdate(
         existingSubmission._id,
         submissionData,
-        { new: true, runValidators: true },
+        { returnDocument: "after", runValidators: true },
       );
     } else {
       submissionData.user = req.user._id;
@@ -106,7 +106,7 @@ router.post("/:id/grade", authenticateToken, requireRole("host"), async (req, re
     const updated = await Submission.findOneAndUpdate(
       { _id: id, contest: { $in: ownedChallengeIds } },
       { score, evaluated: true },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!updated) return res.status(404).json({ message: "Submission not found" });
     res.json({ success: true, data: updated });

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
 import { io } from "socket.io-client";
@@ -119,7 +119,7 @@ export default function Compiler() {
         newSocket.close();
       };
     }
-  }, [challengeId]);
+  }, [challengeId, navigate]);
 
   // ✅ Fetch challenge
   useEffect(() => {
@@ -166,7 +166,7 @@ export default function Compiler() {
       }
     };
     fetchChallenge();
-  }, [challengeId]);
+  }, [challengeId, navigate]);
 
   // ✅ Construct iframe srcDoc dynamically
   const generateSrcDoc = () => {
@@ -281,7 +281,7 @@ export default function Compiler() {
   };
 
   // Send preview update
-  const sendPreviewUpdate = () => {
+  const sendPreviewUpdate = useCallback(() => {
     if (!socket || !isConnected || !challengeId) return;
 
     socket.emit('preview-update', {
@@ -290,7 +290,7 @@ export default function Compiler() {
       username,
       previewHtml: srcDoc
     });
-  };
+  }, [socket, isConnected, challengeId, username, srcDoc]);
 
   // Handle file changes with auto-save
   const handleFileChange = (fileName, newValue) => {
@@ -326,7 +326,7 @@ export default function Compiler() {
         clearTimeout(previewTimeoutRef.current);
       }
     };
-  }, [srcDoc, socket, isConnected, challengeId]);
+  }, [sendPreviewUpdate]);
 
   // ✅ Submit
   const handleSubmit = async () => {

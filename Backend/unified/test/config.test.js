@@ -203,3 +203,45 @@ test("development configured secrets are still strength-checked", () => {
     /JWT_SECRET/,
   );
 });
+
+test("missing Product Arena flag defaults disabled", () => {
+  const config = createConfig({ NODE_ENV: "development" });
+  assert.equal(config.productArenaEnabled, false);
+});
+
+test("explicit false disables Product Arena without validating AI credentials", () => {
+  const config = createConfig({
+    NODE_ENV: "development",
+    PRODUCT_ARENA_ENABLED: "false",
+    PRODUCT_ARENA_AI_PROVIDER: "invalid-provider",
+  });
+  assert.equal(config.productArenaEnabled, false);
+  assert.equal(config.productArenaAi.provider, "");
+});
+
+test("explicit true enables Product Arena and preserves AI validation", () => {
+  const config = createConfig({
+    NODE_ENV: "development",
+    PRODUCT_ARENA_ENABLED: "true",
+    PRODUCT_ARENA_AI_PROVIDER: "mock",
+  });
+  assert.equal(config.productArenaEnabled, true);
+  assert.equal(config.productArenaAi.provider, "mock");
+  assert.throws(
+    () => createConfig({
+      NODE_ENV: "development",
+      PRODUCT_ARENA_ENABLED: "true",
+      PRODUCT_ARENA_AI_PROVIDER: "invalid",
+    }),
+    /PRODUCT_ARENA_AI_PROVIDER/,
+  );
+});
+
+test("invalid Product Arena flag values fail closed", () => {
+  for (const value of ["", "TRUE", "False", "1", "yes", " true "]) {
+    assert.throws(
+      () => createConfig({ NODE_ENV: "development", PRODUCT_ARENA_ENABLED: value }),
+      /PRODUCT_ARENA_ENABLED/,
+    );
+  }
+});

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Eye, Pencil, Users, Award, RefreshCcw, Trophy } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { io } from "socket.io-client";
@@ -16,7 +16,6 @@ export default function Monitor() {
   const [accessError, setAccessError] = useState("");
   const [viewingSubmission, setViewingSubmission] = useState(null);
   const [showCodeModal, setShowCodeModal] = useState(false);
-  const [socket, setSocket] = useState(null);
   const [liveParticipants, setLiveParticipants] = useState({});
   const [activeTab, setActiveTab] = useState('html');
   const [fullPreview, setFullPreview] = useState(false);
@@ -55,13 +54,12 @@ export default function Monitor() {
         }
       }));
     });
-    setSocket(newSocket);
     return () => {
       newSocket.close();
     };
   }, [challengeId]);
 
-  const fetchSubmissions = async () => {
+  const fetchSubmissions = useCallback(async () => {
     try {
       const data = await getSubmissions();
       console.log("📥 Fetched submissions:", data);
@@ -78,13 +76,13 @@ export default function Monitor() {
         : "Unable to load submissions.");
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
   useEffect(() => {
     fetchSubmissions();
     const interval = setInterval(fetchSubmissions, 10000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchSubmissions]);
 
   const totalUsers = submissions.length;
   const completed = submissions.filter((u) => u.score !== null).length;
@@ -469,7 +467,7 @@ export default function Monitor() {
       } catch(e) {
         console.error('JavaScript Error:', e);
       }
-    <\/script>
+    </script>
   </body>
 </html>`
                         }
@@ -523,7 +521,7 @@ export default function Monitor() {
       } catch(e) {
         console.error('JavaScript Error:', e);
       }
-    <\/script>
+    </script>
   </body>
 </html>`
               }

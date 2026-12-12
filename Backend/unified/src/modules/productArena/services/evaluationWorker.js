@@ -184,7 +184,6 @@ export function startEvaluationWorker({
 			work.then(() => false),
 			new Promise((resolve) => {
 				timeoutHandle = setTimeout(() => resolve(true), timeoutMs);
-				timeoutHandle.unref?.();
 			}),
 		]);
 		if (timeoutHandle) clearTimeout(timeoutHandle);

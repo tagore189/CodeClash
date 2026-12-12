@@ -47,7 +47,9 @@ export default function GoogleCallback() {
           // Redirect to appropriate page
           const postAuth = localStorage.getItem("postAuthRedirect");
           if (postAuth) {
-            try { localStorage.removeItem("postAuthRedirect"); } catch (_) {}
+            try { localStorage.removeItem("postAuthRedirect"); } catch {
+              // Storage cleanup is best-effort.
+            }
             navigate(postAuth, { replace: true });
           } else {
             navigate(data.redirect, { replace: true });

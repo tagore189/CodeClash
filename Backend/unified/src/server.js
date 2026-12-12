@@ -4,16 +4,6 @@ import { createUnifiedServer } from "./appServer.js";
 
 import User from "./models/User.js";
 import OAuthTransaction from "./models/OAuthTransaction.js";
-import ProductChallenge from "./modules/productArena/models/ProductChallenge.js";
-import ProductEnrollment from "./modules/productArena/models/ProductEnrollment.js";
-import ProductEvaluation from "./modules/productArena/models/ProductEvaluation.js";
-import EvaluationJob from "./modules/productArena/models/EvaluationJob.js";
-import RepositoryInspectionEvidence from "./modules/productArena/models/RepositoryInspectionEvidence.js";
-import EvaluationQuota from "./modules/productArena/models/EvaluationQuota.js";
-import ChallengeAiQuota from "./modules/productArena/models/ChallengeAiQuota.js";
-import { startAfterProductArenaIndexes } from "./modules/productArena/services/productArenaStartup.js";
-import { startEvaluationWorker } from "./modules/productArena/services/evaluationWorker.js";
-
 const config = getConfig();
 const {
   app,
@@ -39,26 +29,54 @@ mongoose
     } catch (e) {
       console.error("Index sync error:", e.message);
     }
-    try {
-      await startAfterProductArenaIndexes({
-        ProductChallengeModel: ProductChallenge,
-        ProductEnrollmentModel: ProductEnrollment,
-        ProductEvaluationModel: ProductEvaluation,
-        EvaluationJobModel: EvaluationJob,
-        RepositoryInspectionEvidenceModel: RepositoryInspectionEvidence,
-        EvaluationQuotaModel: EvaluationQuota,
-        ChallengeAiQuotaModel: ChallengeAiQuota,
-        startServer: () => {
-          server.listen(
-            PORT,
-            () => console.log(`🚀 Unified backend with WebSocket at http://localhost:${PORT}`),
-          );
-          setEvaluationWorker(startEvaluationWorker(config.productArenaEvaluationWorker));
-        },
-      });
-    } catch (error) {
-      console.error("Product Arena index creation failed; server will not start:", error.message);
-      process.exit(1);
+    if (config.productArenaEnabled) {
+      try {
+        const [
+          { default: ProductChallenge },
+          { default: ProductEnrollment },
+          { default: ProductEvaluation },
+          { default: EvaluationJob },
+          { default: RepositoryInspectionEvidence },
+          { default: EvaluationQuota },
+          { default: ChallengeAiQuota },
+          { startAfterProductArenaIndexes },
+          { startEvaluationWorker },
+        ] = await Promise.all([
+          import("./modules/productArena/models/ProductChallenge.js"),
+          import("./modules/productArena/models/ProductEnrollment.js"),
+          import("./modules/productArena/models/ProductEvaluation.js"),
+          import("./modules/productArena/models/EvaluationJob.js"),
+          import("./modules/productArena/models/RepositoryInspectionEvidence.js"),
+          import("./modules/productArena/models/EvaluationQuota.js"),
+          import("./modules/productArena/models/ChallengeAiQuota.js"),
+          import("./modules/productArena/services/productArenaStartup.js"),
+          import("./modules/productArena/services/evaluationWorker.js"),
+        ]);
+        await startAfterProductArenaIndexes({
+          ProductChallengeModel: ProductChallenge,
+          ProductEnrollmentModel: ProductEnrollment,
+          ProductEvaluationModel: ProductEvaluation,
+          EvaluationJobModel: EvaluationJob,
+          RepositoryInspectionEvidenceModel: RepositoryInspectionEvidence,
+          EvaluationQuotaModel: EvaluationQuota,
+          ChallengeAiQuotaModel: ChallengeAiQuota,
+          startServer: () => {
+            server.listen(
+              PORT,
+              () => console.log(`🚀 Unified backend with WebSocket at http://localhost:${PORT}`),
+            );
+            setEvaluationWorker(startEvaluationWorker(config.productArenaEvaluationWorker));
+          },
+        });
+      } catch (error) {
+        console.error("Product Arena index creation failed; server will not start:", error.message);
+        process.exit(1);
+      }
+    } else {
+      server.listen(
+        PORT,
+        () => console.log(`🚀 Unified backend with WebSocket at http://localhost:${PORT}`),
+      );
     }
   })
   .catch((err) => {

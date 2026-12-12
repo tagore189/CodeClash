@@ -175,6 +175,14 @@ function parseOptionalPositiveInteger(value, variable, defaultValue, maximum) {
   return parsed;
 }
 
+function parseProductArenaEnabled(env) {
+  if (env.PRODUCT_ARENA_ENABLED === undefined) return false;
+  const value = env.PRODUCT_ARENA_ENABLED;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  configurationError("PRODUCT_ARENA_ENABLED", "must be exactly true or false");
+}
+
 function parseAiConfiguration(env) {
   const provider = (env.PRODUCT_ARENA_AI_PROVIDER || "").trim().toLowerCase();
   if (provider && !["openai-compatible", "mock"].includes(provider)) {
@@ -326,6 +334,7 @@ export function createConfig(env = process.env) {
     configurationError("PORT", "must be an integer from 1 to 65535");
   }
 
+  const productArenaEnabled = parseProductArenaEnabled(env);
   return Object.freeze({
     nodeEnv,
     isProduction,
@@ -335,7 +344,18 @@ export function createConfig(env = process.env) {
     corsOrigins: parseCorsOrigins(env.CORS_ORIGINS, nodeEnv),
     googleOAuth: Object.freeze(parseOAuthCredentials(env, "GOOGLE")),
     githubOAuth: Object.freeze(parseOAuthCredentials(env, "GITHUB")),
-    productArenaAi: parseAiConfiguration(env),
+    productArenaEnabled,
+    productArenaAi: productArenaEnabled
+      ? parseAiConfiguration(env)
+      : Object.freeze({
+          provider: "",
+          endpoint: "",
+          apiKey: "",
+          timeoutMs: 15000,
+          maxRequestsPerHour: 10,
+          maxEvaluationRequestsPerHour: 20,
+          maxResponseBytes: 250000,
+        }),
     productArenaEvaluationWorker: Object.freeze({
       pollIntervalMs: parseOptionalPositiveInteger(env.PRODUCT_ARENA_WORKER_POLL_INTERVAL_MS, "PRODUCT_ARENA_WORKER_POLL_INTERVAL_MS", 5000, 300000),
       concurrency: parseOptionalPositiveInteger(env.PRODUCT_ARENA_WORKER_CONCURRENCY, "PRODUCT_ARENA_WORKER_CONCURRENCY", 2, 10),

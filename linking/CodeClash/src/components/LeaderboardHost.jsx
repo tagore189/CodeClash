@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "../styles/LeaderboardHost.css";
 import Header from "../Shared/Header";
@@ -16,14 +16,14 @@ export default function LeaderboardHost() {
   const [accessError, setAccessError] = useState("");
 
   // Get filtered data from navigation state
-  const passedUsers = location.state?.users || [];
+  const passedUsers = useMemo(() => location.state?.users || [], [location.state?.users]);
   const challengeId = location.state?.challengeId || null;
   const isFiltered = location.state?.isFiltered || false;
 
   const levels = ["Beginner", "Intermediate", "Advanced"];
 
   // Fetch all submissions
-  const fetchSubmissions = async () => {
+  const fetchSubmissions = useCallback(async () => {
     try {
       console.log("📥 Fetching submissions...", { passedUsersLength: passedUsers.length, challengeId });
       
@@ -65,14 +65,13 @@ export default function LeaderboardHost() {
       console.log("✅ Setting loading to false");
       setLoading(false);
     }
-  };
+  }, [challengeId, navigate, passedUsers]);
 
   useEffect(() => {
-    console.log("🔄 LeaderboardHost mounted/updated", { challengeId, passedUsersLength: passedUsers.length });
     fetchSubmissions();
     const interval = setInterval(fetchSubmissions, 10000); // refresh every 10s
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchSubmissions]);
 
   const handleGrade = async (submissionId) => {
     const gradeInput = prompt("Enter score for this submission (0-100):");

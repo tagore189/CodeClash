@@ -17,7 +17,6 @@ import Challenge from "./models/Challenge.js";
 import Submission from "./models/Submission.js";
 import profileRouter from "./routes/profile.js";
 import contactRouter from "./routes/contact.js";
-import productArenaRouter from "./modules/productArena/routes/productArena.js";
 import ProductChallenge from "./modules/productArena/models/ProductChallenge.js";
 import ProductEnrollment from "./modules/productArena/models/ProductEnrollment.js";
 
@@ -83,6 +82,7 @@ export function createUnifiedServer({
   const shutdownTimeoutMs = dependencies.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
   const workerDrainTimeoutMs = dependencies.workerDrainTimeoutMs ?? Math.max(1000, shutdownTimeoutMs - 2000);
   const onExit = dependencies.onExit || ((code) => process.exit(code));
+  const disconnectDatabase = dependencies.disconnectDatabase || (() => mongoose.disconnect());
   const mountRoutes = dependencies.mountRoutes ?? true;
 
   let _shuttingDown = false;
@@ -158,13 +158,45 @@ export function createUnifiedServer({
       });
     });
 
+    app.get("/api/config/features", (_req, res) => {
+      res.json({
+        success: true,
+        data: {
+          productArenaEnabled: config?.productArenaEnabled === true,
+        },
+      });
+    });
+
     app.use("/api/challenges", challengesRouter);
     app.use("/api/submissions", submissionsRouter);
     app.use("/api/leaderboard", leaderboardRouter);
     app.use("/api/auth", authRouter);
     app.use("/api/profile", profileRouter);
     app.use("/api/contact", contactRouter);
-    app.use("/api/product-arena", productArenaRouter);
+    if (config?.productArenaEnabled === true) {
+      let productArenaRouterPromise;
+      app.use("/api/product-arena", (req, res, next) => {
+        productArenaRouterPromise ||= import("./modules/productArena/routes/productArena.js");
+        productArenaRouterPromise
+          .then(({ default: productArenaRouter }) => productArenaRouter(req, res, next))
+          .catch((error) => {
+            console.error("Product Arena route initialization failed:", error.message);
+            res.status(503).json({
+              success: false,
+              code: "FEATURE_UNAVAILABLE",
+              message: "Product Arena is temporarily unavailable",
+            });
+          });
+      });
+    } else {
+      app.use("/api/product-arena", (_req, res) => {
+        res.status(404).json({
+          success: false,
+          code: "FEATURE_DISABLED",
+          message: "Product Arena is unavailable",
+        });
+      });
+    }
   }
 
   async function authenticateHandshake(socket) {
@@ -247,9 +279,10 @@ export function createUnifiedServer({
       return { error: "Insufficient permissions" };
     }
 
-    // 2. Check Product Arena challenge
-    const productChallenge = await ProductChallengeModel.findById(challengeId);
-    if (productChallenge) {
+    // 2. Check Product Arena challenge only when the feature is enabled
+    if (config?.productArenaEnabled === true) {
+      const productChallenge = await ProductChallengeModel.findById(challengeId);
+      if (productChallenge) {
       if (role === "host") {
         if (String(productChallenge.createdBy) !== userId) {
           return { error: "Not authorized for this challenge" };
@@ -271,6 +304,7 @@ export function createUnifiedServer({
         return { kind: "product", challenge: productChallenge, enrollment };
       }
       return { error: "Insufficient permissions" };
+      }
     }
 
     return { error: "Challenge not found" };
@@ -427,7 +461,7 @@ export function createUnifiedServer({
               startedAt: new Date(),
             },
           },
-          { upsert: true, new: true },
+          { upsert: true, returnDocument: "after" },
         );
 
         // Broadcast ONLY to authorized hosts monitoring this challenge
@@ -544,7 +578,6 @@ export function createUnifiedServer({
       console.error("Shutdown timeout exceeded, forcing exit");
       onExit(1);
     }, shutdownTimeoutMs);
-    timeoutHandle.unref?.();
 
     _shutdownPromise = (async () => {
       let hadError = false;
@@ -593,6 +626,14 @@ export function createUnifiedServer({
       } catch (err) {
         hadError = true;
         console.error("Worker drain error during shutdown:", err?.message);
+      }
+
+      // Mongoose 9 can retain a connection pool after Socket.IO and HTTP shutdown.
+      try {
+        await disconnectDatabase();
+      } catch (err) {
+        hadError = true;
+        console.error("Database disconnect error during shutdown:", err?.message);
       }
 
       clearTimeout(timeoutHandle);

@@ -2,8 +2,10 @@ import React from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "../Header.css";
 import profileImg from "../assets/i.png"; // Replace with your profile image
+import { useFeatureConfig } from "../featureConfig";
 
 const Header = () => {
+  const featureConfig = useFeatureConfig();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -38,7 +40,9 @@ const Header = () => {
       <div className="header-right-group">
         <div className="nav-links">
           <span onClick={() => navigate("/prompt")}>Contests</span>
-          <span onClick={() => navigate("/product-arena")}>Product Arena</span>
+          {featureConfig.resolved && featureConfig.productArenaEnabled && (
+            <span onClick={() => navigate("/product-arena")}>Product Arena</span>
+          )}
           <span onClick={() => navigate("/about")}>About</span>
           <span onClick={() => navigate("/leaderboard")}>Leaderboard</span>
           <span onClick={() => navigate("/contact")}>Contact</span>

@@ -3,8 +3,6 @@ import assert from "node:assert/strict";
 import {
   isCurrentEvaluationRequest,
   mergeLatestEvaluations,
-  mergeEvaluationStatuses,
-  evaluationStatusBySubmission,
 } from "../src/components/productArena/productArenaEvaluationState.js";
 
 // --- D3 Finding 3: Route-race regression tests ---

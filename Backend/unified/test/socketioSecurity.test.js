@@ -47,7 +47,10 @@ function createTestHarness(options = {}) {
   const submissions = new Map();
 
   const unified = createUnifiedServer({
-    config: { corsOrigins: ["http://localhost:5173"] },
+    config: {
+      corsOrigins: ["http://localhost:5173"],
+      productArenaEnabled: options.productArenaEnabled ?? true,
+    },
     dependencies: {
       mountRoutes: false,
       verifyJwt: (token) => jwtService.verify(token),
@@ -392,4 +395,18 @@ test("15. Rate limits are enforced on high-frequency socket updates", async (t) 
 
   const err = await errPromise;
   assert.match(err.message, /Rate limit exceeded/);
+});
+
+test("16. Disabled Product Arena rejects Product Arena room joins", async (t) => {
+  const { server, io } = createTestHarness({ productArenaEnabled: false });
+  const url = await startServer(server);
+  t.after(() => stopServer(io, server));
+
+  const host = await connectClient(url, jwtService.sign(HOST_1_ID, "host"));
+  t.after(() => host.close());
+
+  const errorPromise = waitForEvent(host, "error-message");
+  host.emit("join-challenge", PRODUCT_CHALLENGE_A_ID);
+  const error = await errorPromise;
+  assert.match(error.message, /Challenge not found/);
 });

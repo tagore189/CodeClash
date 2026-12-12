@@ -12,7 +12,7 @@ challengeAiQuotaSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 challengeAiQuotaSchema.statics.consume = function consume({ host, windowStart, expiresAt, limit }) {
 	const filter = { host, windowStart, count: { $lt: limit } };
-	return this.findOneAndUpdate(filter, { $inc: { count: 1 } }, { new: true, runValidators: true })
+	return this.findOneAndUpdate(filter, { $inc: { count: 1 } }, { returnDocument: "after", runValidators: true })
 		.then(async (updated) => {
 			if (updated) return updated;
 			const existing = await this.exists({ host, windowStart });
@@ -21,7 +21,7 @@ challengeAiQuotaSchema.statics.consume = function consume({ host, windowStart, e
 				return await this.create({ host, windowStart, expiresAt, count: 1 });
 			} catch (error) {
 				if (error?.code !== 11000) throw error;
-				return this.findOneAndUpdate(filter, { $inc: { count: 1 } }, { new: true, runValidators: true });
+				return this.findOneAndUpdate(filter, { $inc: { count: 1 } }, { returnDocument: "after", runValidators: true });
 			}
 		});
 };

@@ -67,7 +67,7 @@ router.put("/:id", ...requireHost, async (req, res) => {
         end,
         files,
       } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!updated) {
       return res.status(404).json({ success: false, error: "Challenge not found or not owned by this host" });

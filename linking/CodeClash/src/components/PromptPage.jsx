@@ -66,7 +66,7 @@ export default function PromptPage() {
       alert("Please log in or sign up to join a challenge.");
       try {
         localStorage.setItem("postAuthRedirect", "/");
-      } catch (e) {
+      } catch {
         // ignore storage errors
       }
       navigate("/login");

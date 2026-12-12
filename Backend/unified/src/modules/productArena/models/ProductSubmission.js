@@ -149,7 +149,7 @@ productSubmissionSchema.statics.updateOwnedSubmission = function updateOwnedSubm
 			$set: pickParticipantEditableFields(content),
 			$inc: { revision: 1 },
 		},
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 
@@ -162,7 +162,7 @@ productSubmissionSchema.statics.withdrawOwnedSubmission = function withdrawOwned
 	return registerAuthorizedQuery(this.findOneAndUpdate(
 		{ _id: id, participant, status: "submitted" },
 		{ $set: { status: "withdrawn" }, $inc: { revision: 1 } },
-		{ new: true, session },
+		{ returnDocument: "after", session },
 	));
 };
 

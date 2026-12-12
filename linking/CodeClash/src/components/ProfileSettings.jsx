@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useCallback } from "react";
 import "../styles/ProfileSettings.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
@@ -7,8 +6,24 @@ import API_BASES from "../api/apiConfig";
 
 // Profile settings simplified to username + read-only email
 
+function getLoggedInEmail() {
+  const stored = localStorage.getItem("email");
+  if (stored) return stored;
+  const token = localStorage.getItem("token");
+  if (!token) return "";
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload.email || payload.user?.email || "";
+  } catch {
+    return "";
+  }
+}
+
+function keyFor(base, email) {
+  return `${base}:${email || ""}`;
+}
+
 export default function ProfilePage() {
-  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [uploadLoading, setUploadLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -20,27 +35,7 @@ export default function ProfilePage() {
     imageDataUrl: "",
   });
 
-  const getLoggedInEmail = () => {
-    const stored = localStorage.getItem("email");
-    if (stored) return stored;
-    const token = localStorage.getItem("token");
-    if (!token) return "";
-    try {
-      const payload = JSON.parse(atob(token.split(".")[1]));
-      return payload.email || payload.user?.email || "";
-    } catch {
-      return "";
-    }
-  };
-
-  const keyFor = (base, email) => `${base}:${email || ""}`;
-
-  // Load existing profile data on component mount
-  useEffect(() => {
-    loadProfile();
-  }, []);
-
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     try {
       const token = localStorage.getItem("token");
       if (!token) {
@@ -78,7 +73,12 @@ export default function ProfilePage() {
       console.error("Error loading profile:", error);
       setErrorMsg("Error loading profile data");
     }
-  };
+  }, []);
+
+  // Load existing profile data on component mount
+  useEffect(() => {
+    loadProfile();
+  }, [loadProfile]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;

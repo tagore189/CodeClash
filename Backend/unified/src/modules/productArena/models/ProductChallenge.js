@@ -136,7 +136,7 @@ productChallengeSchema.statics.updateOwnedDraft = function updateOwnedDraft({
 			$set: content,
 			$inc: { revision: 1, coordinationVersion: 1 },
 		},
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 
@@ -159,7 +159,7 @@ productChallengeSchema.statics.publishDraftRevision = function publishDraftRevis
 			$set: { status: "published", publishedAt, submissionDeadline },
 			$inc: { coordinationVersion: 1 },
 		},
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 
@@ -171,7 +171,7 @@ productChallengeSchema.statics.coordinateEnrollment = function coordinateEnrollm
 	return registerAuthorizedQuery(this.findOneAndUpdate(
 		{ _id: id, status: "published" },
 		{ $inc: { coordinationVersion: 1 } },
-		{ new: true, session },
+		{ returnDocument: "after", session },
 	));
 };
 
@@ -187,7 +187,7 @@ productChallengeSchema.statics.archiveOwnedChallenge = function archiveOwnedChal
 			$set: { status: "archived" },
 			$inc: { coordinationVersion: 1 },
 		},
-		{ new: true, runValidators: true, session },
+		{ returnDocument: "after", runValidators: true, session },
 	));
 };
 

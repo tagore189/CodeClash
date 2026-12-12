@@ -91,7 +91,7 @@ test("duplicate quota creation races retry through the bounded atomic increment"
 	assert.equal(attempts.length, 2);
 	assert.equal(attempts[0].filter.count.$lt, 10);
 	assert.deepEqual(attempts[0].update.$inc, { count: 1 });
-	assert.equal(attempts[1].options.new, true);
+	assert.equal(attempts[1].options.returnDocument, "after");
 });
 
 test("challenge generation and improvement share quota enforcement before provider execution", async (t) => {

@@ -1,5 +1,6 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
+import { loadFeatureConfig, useFeatureConfig } from "./featureConfig";
 
 // Components
 import Home from "./components/Home";
@@ -26,6 +27,25 @@ import ProductArenaHostSubmissions from "./components/productArena/ProductArenaH
  
 
 export default function App() {
+  const featureConfig = useFeatureConfig();
+
+  useEffect(() => {
+    loadFeatureConfig();
+  }, []);
+
+  const productArenaElement = (enabledElement) => {
+    if (!featureConfig.resolved) return null;
+    if (!featureConfig.productArenaEnabled) {
+      return (
+        <main role="main" style={{ minHeight: "60vh", padding: "2rem", textAlign: "center" }}>
+          <h1>Product Arena unavailable</h1>
+          <p>This feature is not enabled for the current deployment.</p>
+        </main>
+      );
+    }
+    return enabledElement;
+  };
+
   return (
     <Routes>
       <Route path="/" element={<Home />} />
@@ -46,13 +66,13 @@ export default function App() {
       <Route path="/terms" element={<TermsAndConditions />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/profile" element={<ProfilePage />} />
-      <Route path="/product-arena" element={<ProductArenaLanding />} />
-      <Route path="/product-arena/host" element={<ProductArenaHost />} />
-      <Route path="/product-arena/host/new" element={<ProductChallengeForm />} />
-      <Route path="/product-arena/host/:id/edit" element={<ProductChallengeForm />} />
-      <Route path="/product-arena/:id" element={<ProductChallengeDetail />} />
-      <Route path="/product-arena/:id/submit" element={<ProductSubmission />} />
-      <Route path="/product-arena/host/:id/submissions" element={<ProductArenaHostSubmissions />} />
+      <Route path="/product-arena" element={productArenaElement(<ProductArenaLanding />)} />
+      <Route path="/product-arena/host" element={productArenaElement(<ProductArenaHost />)} />
+      <Route path="/product-arena/host/new" element={productArenaElement(<ProductChallengeForm />)} />
+      <Route path="/product-arena/host/:id/edit" element={productArenaElement(<ProductChallengeForm />)} />
+      <Route path="/product-arena/:id" element={productArenaElement(<ProductChallengeDetail />)} />
+      <Route path="/product-arena/:id/submit" element={productArenaElement(<ProductSubmission />)} />
+      <Route path="/product-arena/host/:id/submissions" element={productArenaElement(<ProductArenaHostSubmissions />)} />
     </Routes>
   );
 }

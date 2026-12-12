@@ -6,7 +6,9 @@ export default function ChooseRole() {
   const handleChoose = (role) => {
     try {
       localStorage.setItem("userType", role); // 'host' | 'participant'
-    } catch (_) {}
+    } catch {
+      // Storage can be unavailable in privacy-restricted browsers.
+    }
     window.location.href = "/signup";
   };
 
