@@ -1,10 +1,12 @@
 import API_BASES from "./apiConfig";
+import { legacyAuthHeaders } from "./apiConfig";
+import { csrfHeaders } from "./csrf";
 
 // Fetch leaderboard (if needed elsewhere)
 export async function getLeaderboard() {
-  const token = localStorage.getItem("token");
   const res = await fetch(`${API_BASES.leader}/leaderboard`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    credentials: "include",
+    headers: legacyAuthHeaders(),
   });
   if (!res.ok) {
     const error = new Error(`Failed to fetch leaderboard: ${res.status}`);
@@ -28,9 +30,9 @@ export async function getLeaderboard() {
 
 // Fetch submissions
 export async function getSubmissions() {
-  const token = localStorage.getItem("token");
   const res = await fetch(`${API_BASES.leader}/submissions`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    credentials: "include",
+    headers: legacyAuthHeaders(),
   });
   
   if (!res.ok) {
@@ -76,13 +78,14 @@ export async function getSubmissions() {
 
 // Grade a submission
 export async function gradeSubmission(submissionId, score) {
-  const token = localStorage.getItem("token");
   const res = await fetch(`${API_BASES.leader}/submissions/${submissionId}/grade`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(await csrfHeaders()),
+      ...legacyAuthHeaders(),
     },
+    credentials: "include",
     body: JSON.stringify({ score }),
   });
   if (!res.ok) {

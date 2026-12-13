@@ -5,6 +5,7 @@ import jwtLib from "jsonwebtoken";
 import { io as createSocketClient } from "../../../linking/CodeClash/node_modules/socket.io-client/build/esm/index.js";
 import { createUnifiedServer, MAX_CODE_LENGTH, MAX_PREVIEW_HTML_LENGTH } from "../src/appServer.js";
 import { createJwtService } from "../src/security/jwt.js";
+import { createSessionCookieUtilities } from "../src/security/sessionCookies.js";
 
 const TEST_SECRET = "xK9mQ2vL7pR4wN8sT1uY6zA3bC5dE0fG";
 const jwtService = createJwtService(TEST_SECRET);
@@ -50,10 +51,17 @@ function createTestHarness(options = {}) {
     config: {
       corsOrigins: ["http://localhost:5173"],
       productArenaEnabled: options.productArenaEnabled ?? true,
+      httpSessionAuthEnabled: options.httpSessionAuthEnabled ?? false,
+      nodeEnv: "test",
+      isProduction: false,
+      sessionTtlSeconds: 3600,
+      allowInsecureDevelopmentCookies: true,
     },
     dependencies: {
       mountRoutes: false,
       verifyJwt: (token) => jwtService.verify(token),
+      lookupSession: options.lookupSession,
+      sessionCookies: options.sessionCookies,
       socketRateLimitMax: options.socketRateLimitMax ?? 30,
       socketRateLimitWindowMs: options.socketRateLimitWindowMs ?? 10000,
       UserModel: {
@@ -111,12 +119,14 @@ async function stopServer(io, server) {
   await new Promise((resolve) => io.close(() => resolve()));
 }
 
-function connectClient(url, token) {
+function connectClient(url, token, options = {}) {
   return new Promise((resolve, reject) => {
     const client = createSocketClient(url, {
       auth: token !== undefined ? { token } : {},
-      transports: ["websocket"],
+      transports: options.transports || ["websocket"],
       reconnection: false,
+      extraHeaders: options.extraHeaders,
+      withCredentials: options.withCredentials ?? false,
     });
     client.once("connect", () => resolve(client));
     client.once("connect_error", (err) => {
@@ -409,4 +419,58 @@ test("16. Disabled Product Arena rejects Product Arena room joins", async (t) =>
   host.emit("join-challenge", PRODUCT_CHALLENGE_A_ID);
   const error = await errorPromise;
   assert.match(error.message, /Challenge not found/);
+});
+
+test("17. Cookie mode accepts a valid session cookie and rejects bearer-only credentials", async (t) => {
+  const cookieConfig = {
+    nodeEnv: "development",
+    isProduction: false,
+    sessionTtlSeconds: 3600,
+    allowInsecureDevelopmentCookies: true,
+  };
+  const sessionCookies = createSessionCookieUtilities(cookieConfig);
+  const participant = { _id: PART_A_ID, username: "alice", role: "participant", tokenVersion: 1 };
+  const session = {
+    sessionIdHash: "64byte-hash",
+    expiresAt: new Date(Date.now() + 60000),
+  };
+  const lookupSession = async (token) => token === "valid-session"
+    ? { session, user: participant }
+    : null;
+
+  const { server, io } = createTestHarness({
+    httpSessionAuthEnabled: true,
+    lookupSession,
+    sessionCookies,
+  });
+  const url = await startServer(server);
+  t.after(() => stopServer(io, server));
+
+  await assert.rejects(
+    () => connectClient(url, jwtService.sign(PART_A_ID, "participant"), {
+      extraHeaders: { Origin: "http://localhost:5173" },
+      transports: ["polling"],
+    }),
+    /Authentication required/,
+  );
+  const cookieClient = await connectClient(url, undefined, {
+    transports: ["polling"],
+    extraHeaders: {
+      Origin: "http://localhost:5173",
+      Cookie: "codeclash_session=valid-session",
+    },
+    withCredentials: true,
+  });
+  t.after(() => cookieClient.close());
+
+  await assert.rejects(
+    () => connectClient(url, undefined, {
+      transports: ["polling"],
+      extraHeaders: {
+        Origin: "http://localhost:5173",
+        Cookie: "codeclash_session=valid-session; codeclash_session=valid-session",
+      },
+    }),
+    /Invalid session cookie/,
+  );
 });

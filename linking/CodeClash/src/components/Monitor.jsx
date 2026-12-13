@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
 import { Eye, Pencil, Users, Award, RefreshCcw, Trophy } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import { io } from "socket.io-client";
 import "../styles/Monitor.css";
 import Header from "../Shared/Header";
 import { getSubmissions, gradeSubmission } from "../api/leaderboard";
+import { createRealtimeSocket } from "../api/realtimeSocket";
 
 export default function Monitor() {
   const [submissions, setSubmissions] = useState([]);
@@ -24,38 +24,43 @@ export default function Monitor() {
   const { challengeId } = useParams(); // Get challenge ID from URL
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const newSocket = io({
-      auth: token ? { token } : {},
-    });
-    newSocket.on('connect', () => {
-      console.log('🔌 Monitor connected to WebSocket server');
-      if (challengeId) {
-        newSocket.emit('join-challenge', challengeId);
+    let disposed = false;
+    let newSocket = null;
+    createRealtimeSocket().then((createdSocket) => {
+      if (disposed) {
+        createdSocket?.close();
+        return;
       }
-    });
-    newSocket.on('participant-code-update', (data) => {
-      setLiveParticipants(prev => ({
-        ...prev,
-        [data.userId]: {
-          ...prev[data.userId],
-          ...data,
-          lastUpdate: new Date().toISOString()
-        }
-      }));
-    });
-    newSocket.on('participant-preview-update', (data) => {
-      setLiveParticipants(prev => ({
-        ...prev,
-        [data.userId]: {
-          ...prev[data.userId],
-          previewHtml: data.previewHtml,
-          previewUpdate: new Date().toISOString()
-        }
-      }));
+      newSocket = createdSocket;
+      if (!newSocket) return;
+      newSocket.on('connect', () => {
+        if (challengeId) newSocket.emit('join-challenge', challengeId);
+      });
+      newSocket.on('participant-code-update', (data) => {
+        setLiveParticipants(prev => ({
+          ...prev,
+          [data.userId]: {
+            ...prev[data.userId],
+            ...data,
+            lastUpdate: new Date().toISOString()
+          }
+        }));
+      });
+      newSocket.on('participant-preview-update', (data) => {
+        setLiveParticipants(prev => ({
+          ...prev,
+          [data.userId]: {
+            ...prev[data.userId],
+            previewHtml: data.previewHtml,
+            previewUpdate: new Date().toISOString()
+          }
+        }));
+      });
+      newSocket.on('session-invalid', () => newSocket.close());
     });
     return () => {
-      newSocket.close();
+      disposed = true;
+      newSocket?.close();
     };
   }, [challengeId]);
 

@@ -183,6 +183,33 @@ function parseProductArenaEnabled(env) {
   configurationError("PRODUCT_ARENA_ENABLED", "must be exactly true or false");
 }
 
+function parseAllowInsecureDevelopmentCookies(env, nodeEnv) {
+  const value = env.SESSION_COOKIE_ALLOW_HTTP_IN_DEVELOPMENT;
+  if (value === undefined) return false;
+  if (value !== "true" && value !== "false") {
+    configurationError("SESSION_COOKIE_ALLOW_HTTP_IN_DEVELOPMENT", "must be exactly true or false");
+  }
+  if (value === "true" && nodeEnv !== "development") {
+    configurationError("SESSION_COOKIE_ALLOW_HTTP_IN_DEVELOPMENT", "may be true only in development");
+  }
+  return value === "true";
+}
+
+function parseHttpSessionAuthEnabled(env, nodeEnv) {
+  const value = env.HTTP_SESSION_AUTH_ENABLED;
+  if (value === undefined) return false;
+  if (value !== "true" && value !== "false") {
+    configurationError("HTTP_SESSION_AUTH_ENABLED", "must be exactly true or false");
+  }
+  if (value === "true" && nodeEnv === "production") {
+    configurationError("HTTP_SESSION_AUTH_ENABLED", "may not be enabled in production");
+  }
+  if (value === "true" && !["development", "test"].includes(nodeEnv)) {
+    configurationError("HTTP_SESSION_AUTH_ENABLED", "may be enabled only in development or test");
+  }
+  return value === "true";
+}
+
 function parseAiConfiguration(env) {
   const provider = (env.PRODUCT_ARENA_AI_PROVIDER || "").trim().toLowerCase();
   if (provider && !["openai-compatible", "mock"].includes(provider)) {
@@ -335,12 +362,23 @@ export function createConfig(env = process.env) {
   }
 
   const productArenaEnabled = parseProductArenaEnabled(env);
+  const sessionTtlSeconds = parseOptionalPositiveInteger(
+    env.SESSION_TTL_SECONDS,
+    "SESSION_TTL_SECONDS",
+    86400,
+    604800,
+  );
+  const allowInsecureDevelopmentCookies = parseAllowInsecureDevelopmentCookies(env, nodeEnv);
+  const httpSessionAuthEnabled = parseHttpSessionAuthEnabled(env, nodeEnv);
   return Object.freeze({
     nodeEnv,
     isProduction,
     mongoUri,
     jwtSecret,
     port,
+    sessionTtlSeconds,
+    allowInsecureDevelopmentCookies,
+    httpSessionAuthEnabled,
     corsOrigins: parseCorsOrigins(env.CORS_ORIGINS, nodeEnv),
     googleOAuth: Object.freeze(parseOAuthCredentials(env, "GOOGLE")),
     githubOAuth: Object.freeze(parseOAuthCredentials(env, "GITHUB")),

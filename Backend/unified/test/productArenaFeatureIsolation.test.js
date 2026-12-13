@@ -31,7 +31,11 @@ test("disabled Product Arena blocks direct API access and exposes only an allowl
   const featureBody = await featureResponse.json();
   assert.deepEqual(featureBody, {
     success: true,
-    data: { productArenaEnabled: false },
+    data: {
+      productArenaEnabled: false,
+      httpSessionAuthEnabled: false,
+      authenticationMode: "legacy-bearer",
+    },
   });
   assert.equal(Object.hasOwn(featureBody.data, "jwtSecret"), false);
   assert.equal(Object.hasOwn(featureBody.data, "mongoUri"), false);

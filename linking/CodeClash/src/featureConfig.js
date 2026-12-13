@@ -3,6 +3,8 @@ import React, { useSyncExternalStore } from "react";
 let state = Object.freeze({
   resolved: false,
   productArenaEnabled: false,
+  httpSessionAuthEnabled: false,
+  authenticationMode: null,
 });
 const listeners = new Set();
 
@@ -34,9 +36,20 @@ export async function loadFeatureConfig({ fetchImpl = fetch } = {}) {
     emit({
       resolved: true,
       productArenaEnabled: payload?.data?.productArenaEnabled === true,
+      httpSessionAuthEnabled: payload?.data?.httpSessionAuthEnabled === true,
+      authenticationMode: payload?.data?.authenticationMode === "session-cookie"
+        ? "session-cookie"
+        : payload?.data?.authenticationMode === "legacy-bearer"
+          ? "legacy-bearer"
+          : null,
     });
   } catch {
-    emit({ resolved: true, productArenaEnabled: false });
+    emit({
+      resolved: true,
+      productArenaEnabled: false,
+      httpSessionAuthEnabled: false,
+      authenticationMode: null,
+    });
   }
   return state;
 }

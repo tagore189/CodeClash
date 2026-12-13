@@ -33,6 +33,8 @@ test("configuration failure leaves Product Arena disabled", async () => {
   assert.deepEqual(getFeatureConfig(), {
     resolved: true,
     productArenaEnabled: false,
+    httpSessionAuthEnabled: false,
+    authenticationMode: null,
   });
 });
 

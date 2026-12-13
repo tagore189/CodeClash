@@ -3,6 +3,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import "../Header.css";
 import profileImg from "../assets/i.png"; // Replace with your profile image
 import { useFeatureConfig } from "../featureConfig";
+import API_BASES from "../api/apiConfig";
+import { csrfHeaders, setCsrfToken } from "../api/csrf";
 
 const Header = () => {
   const featureConfig = useFeatureConfig();
@@ -23,10 +25,21 @@ const Header = () => {
   const hideForPaths = ["/", "/login", "/signup"];
   const showAuthControls = !hideForPaths.includes(location.pathname);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch(`${API_BASES.codeclash}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers: await csrfHeaders(),
+      });
+    } catch {
+      // Clear the browser state even if the server is unavailable.
+    }
     localStorage.removeItem("loggedIn");
     localStorage.removeItem("userType");
     localStorage.removeItem("token");
+    localStorage.removeItem("email");
+    setCsrfToken(null);
     navigate("/");
   };
 

@@ -1,10 +1,16 @@
 import express from "express";
 import bcrypt from "bcryptjs";
+import { createHash, randomBytes } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import User from "../models/User.js";
 import OAuthTransaction from "../models/OAuthTransaction.js";
 import { getConfig } from "../config.js";
+import { createSessionCookieUtilities, parseCookieHeader } from "../security/sessionCookies.js";
+import { createSession, lookupSession, revokeSession } from "../security/sessionService.js";
 import { signToken } from "../security/jwt.js";
+import { createCsrfUtilities, validateRequestOrigin } from "../security/csrf.js";
+import { authenticateToken, getDefaultHttpAuthentication } from "../middleware/auth.js";
+import { socketSessionRegistry } from "../security/socketSessionRegistry.js";
 import {
 	consumeOAuthTransactionRecord,
 	createOAuthBindingCookie,
@@ -18,8 +24,86 @@ import {
 
 const router = express.Router();
 const config = getConfig();
+const sessionCookies = createSessionCookieUtilities(config);
+const csrfUtilities = createCsrfUtilities(config.jwtSecret);
+const authenticateSession = getDefaultHttpAuthentication();
+const CSRF_COOKIE_NAME = config.isProduction ? "__Host-codeclash_csrf" : "codeclash_csrf";
+const PRE_AUTH_COOKIE_NAME = config.isProduction ? "__Host-codeclash_pre_auth" : "codeclash_pre_auth";
+const PRE_AUTH_CONTEXT_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
-const generateToken = (id, role) => signToken(id, role);
+function csrfCookieValue(token, clear = false) {
+	const expires = clear ? "Thu, 01 Jan 1970 00:00:00 GMT" : new Date(Date.now() + 15 * 60 * 1000).toUTCString();
+	const parts = [
+		`${clear ? CSRF_COOKIE_NAME : CSRF_COOKIE_NAME}=${clear ? "" : encodeURIComponent(token)}`,
+		"Max-Age=" + (clear ? "0" : "900"),
+		`Expires=${expires}`,
+		"Path=/",
+		"HttpOnly",
+		"SameSite=Lax",
+	];
+	if (config.isProduction || !config.allowInsecureDevelopmentCookies) parts.push("Secure");
+	return parts.join("; ");
+}
+
+function preAuthCookieValue(context, clear = false) {
+	const parts = [
+		`${PRE_AUTH_COOKIE_NAME}=${clear ? "" : encodeURIComponent(context)}`,
+		"Max-Age=" + (clear ? "0" : "900"),
+		`Expires=${clear ? "Thu, 01 Jan 1970 00:00:00 GMT" : new Date(Date.now() + 15 * 60 * 1000).toUTCString()}`,
+		"Path=/",
+		"HttpOnly",
+		"SameSite=Lax",
+	];
+	if (config.isProduction || !config.allowInsecureDevelopmentCookies) parts.push("Secure");
+	return parts.join("; ");
+}
+
+function issueAuthenticatedSession(res, sessionResult) {
+	sessionCookies.issue(res, sessionResult.token);
+	const csrfToken = csrfUtilities.sign(sessionResult.session.sessionIdHash);
+	res.append("Set-Cookie", csrfCookieValue(csrfToken));
+	res.append("Set-Cookie", preAuthCookieValue("", true));
+	return csrfToken;
+}
+
+function requirePreAuthCsrf(req, res, next) {
+	if (!config.httpSessionAuthEnabled) return next();
+	if (!validateRequestOrigin(req, config.corsOrigins, { allowMissing: config.nodeEnv !== "production" })) {
+		return res.status(403).json({ message: "Origin validation failed" });
+	}
+	const headerToken = req.headers?.["x-csrf-token"];
+	let cookies;
+	try {
+		cookies = parseCookieHeader(req.headers?.cookie);
+	} catch {
+		return res.status(403).json({ message: "Invalid CSRF context" });
+	}
+	const context = cookies.get(PRE_AUTH_COOKIE_NAME);
+	const cookieToken = cookies.get(CSRF_COOKIE_NAME);
+	if (
+		config.nodeEnv !== "production" &&
+		typeof headerToken !== "string" &&
+		typeof context !== "string" &&
+		typeof cookieToken !== "string"
+	) {
+		return next();
+	}
+	if (
+		typeof headerToken !== "string" ||
+		typeof context !== "string" ||
+		!PRE_AUTH_CONTEXT_PATTERN.test(context) ||
+		!cookieToken ||
+		headerToken !== cookieToken
+	) {
+		return res.status(403).json({ message: "CSRF protection is required" });
+	}
+	const contextHash = createHash("sha256").update(context).digest("hex");
+	if (!csrfUtilities.verify(headerToken, contextHash)) {
+		return res.status(403).json({ message: "Invalid or expired CSRF token" });
+	}
+	req.csrfValidated = true;
+	return next();
+}
 
 function oauthError(res, status, message) {
 	return res.status(status).json({ message });
@@ -84,7 +168,39 @@ async function consumeOAuthTransaction(req, res, provider) {
 	return { transaction };
 }
 
-router.post("/signup", async (req, res) => {
+router.get("/csrf", async (req, res) => {
+	res.set("Cache-Control", "no-store");
+	if (!config.httpSessionAuthEnabled) {
+		return res.json({ csrfToken: null });
+	}
+	let cookies;
+	try {
+		cookies = parseCookieHeader(req.headers?.cookie);
+	} catch {
+		return res.status(400).json({ message: "Invalid cookie context" });
+	}
+	const existingSessionToken = sessionCookies.read(req);
+	if (existingSessionToken) {
+		const { lookupSession } = await import("../security/sessionService.js");
+		const result = await lookupSession(existingSessionToken);
+		if (result?.session) {
+			const csrfToken = csrfUtilities.sign(result.session.sessionIdHash);
+			res.append("Set-Cookie", csrfCookieValue(csrfToken));
+			return res.json({ csrfToken });
+		}
+	}
+	let context = cookies.get(PRE_AUTH_COOKIE_NAME);
+	if (typeof context !== "string" || !PRE_AUTH_CONTEXT_PATTERN.test(context)) {
+		context = randomBytes(32).toString("base64url");
+	}
+	const contextHash = createHash("sha256").update(context).digest("hex");
+	const csrfToken = csrfUtilities.sign(contextHash);
+	res.append("Set-Cookie", preAuthCookieValue(context));
+	res.append("Set-Cookie", csrfCookieValue(csrfToken));
+	return res.json({ csrfToken });
+});
+
+router.post("/signup", requirePreAuthCsrf, async (req, res) => {
 	const { email, password } = req.body;
 	if (!email || !password) {
 		return res.status(400).json({ message: "All fields required" });
@@ -98,14 +214,24 @@ router.post("/signup", async (req, res) => {
 		}
 		const hashed = await bcrypt.hash(password, 10);
 		const user = await User.create({ email, password: hashed, role: "participant" });
-		const token = generateToken(user._id, user.role);
-		return res.status(201).json({ token, redirect: "/prompt", role: user.role });
+		if (!config.httpSessionAuthEnabled) {
+			const token = signToken(String(user._id), user.role);
+			return res.status(201).json({ token, redirect: "/prompt", role: user.role });
+		}
+		const sessionResult = await createSession(String(user._id));
+		const csrfToken = issueAuthenticatedSession(res, sessionResult);
+		return res.status(201).json({
+			redirect: "/prompt",
+			role: user.role,
+			csrfToken,
+			user: { id: String(user._id), email: user.email, role: user.role },
+		});
 	} catch {
 		return res.status(500).json({ message: "Server error during signup." });
 	}
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", requirePreAuthCsrf, async (req, res) => {
 	const { email, password } = req.body;
 	if (!email || !password) {
 		return res.status(400).json({ message: "All fields required" });
@@ -117,15 +243,26 @@ router.post("/login", async (req, res) => {
 		}
 		const ok = await bcrypt.compare(password, user.password);
 		if (!ok) return res.status(400).json({ message: "Invalid credentials." });
-		const token = generateToken(user._id, user.role);
+		if (!config.httpSessionAuthEnabled) {
+			const token = signToken(String(user._id), user.role);
+			const redirect = user.role === "host" ? "/host" : "/prompt";
+			return res.status(200).json({ token, redirect, role: user.role });
+		}
+		const sessionResult = await createSession(String(user._id));
+		const csrfToken = issueAuthenticatedSession(res, sessionResult);
 		const redirect = user.role === "host" ? "/host" : "/prompt";
-		return res.status(200).json({ token, redirect, role: user.role });
+		return res.status(200).json({
+			redirect,
+			role: user.role,
+			csrfToken,
+			user: { id: String(user._id), email: user.email, role: user.role },
+		});
 	} catch {
 		return res.status(500).json({ message: "Server error during login." });
 	}
 });
 
-router.get("/google", async (_req, res) => {
+router.post("/google", requirePreAuthCsrf, async (_req, res) => {
 	if (!config.googleOAuth.enabled) {
 		return oauthError(res, 503, "Google OAuth is not configured");
 	}
@@ -194,10 +331,19 @@ router.post("/google/callback", async (req, res) => {
 			avatar: payload.picture,
 		});
 
-		const token = generateToken(user._id, user.role);
+		if (!config.httpSessionAuthEnabled) {
+			const token = signToken(String(user._id), user.role);
+			return res.status(200).json({
+				token,
+				redirect: user.role === "host" ? "/host" : "/prompt",
+				user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
+			});
+		}
+		const sessionResult = await createSession(String(user._id));
+		const csrfToken = issueAuthenticatedSession(res, sessionResult);
 		return res.status(200).json({
-			token,
 			redirect: user.role === "host" ? "/host" : "/prompt",
+			csrfToken,
 			user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 		});
 	} catch {
@@ -205,7 +351,7 @@ router.post("/google/callback", async (req, res) => {
 	}
 });
 
-router.get("/github", async (_req, res) => {
+router.post("/github", requirePreAuthCsrf, async (_req, res) => {
 	if (!config.githubOAuth.enabled) {
 		return oauthError(res, 503, "GitHub OAuth is not configured");
 	}
@@ -289,14 +435,65 @@ router.post("/github/callback", async (req, res) => {
 			avatar: githubUser.avatar_url,
 		});
 
-		const token = generateToken(user._id, user.role);
+		if (!config.httpSessionAuthEnabled) {
+			const token = signToken(String(user._id), user.role);
+			return res.status(200).json({
+				token,
+				redirect: user.role === "host" ? "/host" : "/prompt",
+				user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
+			});
+		}
+		const sessionResult = await createSession(String(user._id));
+		const csrfToken = issueAuthenticatedSession(res, sessionResult);
 		return res.status(200).json({
-			token,
 			redirect: user.role === "host" ? "/host" : "/prompt",
+			csrfToken,
 			user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 		});
 	} catch {
 		return oauthError(res, 400, "GitHub authentication failed");
+	}
+});
+
+router.get("/me", authenticateToken, async (req, res) => {
+	const user = req.user;
+	return res.json({
+		user: {
+			id: String(user._id),
+			email: user.email,
+			role: user.role,
+			username: user.username,
+			profile: user.profile
+				? { fullName: user.profile.fullName, avatar: user.profile.avatar }
+				: null,
+		},
+	});
+});
+
+function requireLogoutAuthentication(req, res, next) {
+	if (!config.httpSessionAuthEnabled) return next();
+	return authenticateSession(req, res, next);
+}
+
+router.post("/logout", requireLogoutAuthentication, async (req, res) => {
+	if (!config.httpSessionAuthEnabled) {
+		return res.status(200).json({ success: true });
+	}
+	try {
+		const sessionToken = sessionCookies.read(req);
+		const existingSession = sessionToken ? await lookupSession(sessionToken) : null;
+		await revokeSession(sessionToken);
+		if (existingSession?.session?.sessionIdHash) {
+			socketSessionRegistry.disconnectSession(existingSession.session.sessionIdHash, "Logged out");
+		}
+		sessionCookies.clear(res);
+		res.append("Set-Cookie", csrfCookieValue("", true));
+		res.append("Set-Cookie", preAuthCookieValue("", true));
+		return res.status(200).json({ success: true });
+	} catch {
+		sessionCookies.clear(res);
+		res.append("Set-Cookie", csrfCookieValue("", true));
+		return res.status(500).json({ message: "Unable to complete logout" });
 	}
 });
 

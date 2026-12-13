@@ -2,21 +2,15 @@ import React, { useState, useEffect, useCallback } from "react";
 import "../styles/ProfileSettings.css";
 import Header from "../Shared/Header";
 import Footer from "../Shared/Footer";
-import API_BASES from "../api/apiConfig";
+import API_BASES, { legacyAuthHeaders } from "../api/apiConfig";
+import { csrfHeaders } from "../api/csrf";
 
 // Profile settings simplified to username + read-only email
 
 function getLoggedInEmail() {
   const stored = localStorage.getItem("email");
   if (stored) return stored;
-  const token = localStorage.getItem("token");
-  if (!token) return "";
-  try {
-    const payload = JSON.parse(atob(token.split(".")[1]));
-    return payload.email || payload.user?.email || "";
-  } catch {
-    return "";
-  }
+  return "";
 }
 
 function keyFor(base, email) {
@@ -37,17 +31,9 @@ export default function ProfilePage() {
 
   const loadProfile = useCallback(async () => {
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setErrorMsg("Please log in to view your profile");
-        return;
-      }
-
       const response = await fetch(`${API_BASES.codeclash}/profile/me`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
+        credentials: "include",
+        headers: legacyAuthHeaders(),
       });
 
       if (response.ok) {
@@ -98,19 +84,11 @@ export default function ProfilePage() {
     const formDataUpload = new FormData();
     formDataUpload.append('profilePic', file);
 
-    const token = localStorage.getItem("token");
-    if (!token) {
-      setUploadError("Please log in to upload images");
-      setUploadLoading(false);
-      return;
-    }
-
     try {
       const response = await fetch(`${API_BASES.codeclash}/profile/upload-profile-pic`, {
         method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-        },
+        headers: { ...(await csrfHeaders()), ...legacyAuthHeaders() },
+        credentials: "include",
         body: formDataUpload
       });
 
@@ -144,13 +122,6 @@ export default function ProfilePage() {
     setLoading(true);
 
     try {
-      const token = localStorage.getItem("token");
-      if (!token) {
-        setErrorMsg("Please log in to save your profile");
-        setLoading(false);
-        return;
-      }
-
       // Prepare data for backend (send only fields we allow to change)
       const profileData = {
         username: formData.username,
@@ -159,9 +130,11 @@ export default function ProfilePage() {
       const response = await fetch(`${API_BASES.codeclash}/profile`, {
         method: "POST",
         headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...(await csrfHeaders()),
+          ...legacyAuthHeaders(),
         },
+        credentials: "include",
         body: JSON.stringify(profileData)
       });
 

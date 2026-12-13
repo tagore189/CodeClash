@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
-import { io } from "socket.io-client";
 import "../styles/compiler.css";
 import Header from "../Shared/Header";
 import API_BASES from "../api/apiConfig";
 import { getChallengeById } from "../api/challenges";
+import { csrfHeaders } from "../api/csrf";
+import { createRealtimeSocket } from "../api/realtimeSocket";
 
 // Backend URLs
 const HOST_API = `${API_BASES.host}/challenges`; 
@@ -95,30 +96,34 @@ export default function Compiler() {
 
   // Initialize WebSocket connection
   useEffect(() => {
-    if (challengeId) {
-      const token = localStorage.getItem("token");
-      const newSocket = io({
-        auth: token ? { token } : {},
-      });
-      
+    if (!challengeId) return undefined;
+    let disposed = false;
+    let newSocket = null;
+    createRealtimeSocket().then((createdSocket) => {
+      if (disposed) {
+        createdSocket?.close();
+        return;
+      }
+      newSocket = createdSocket;
+      if (!newSocket) {
+        setIsConnected(false);
+        return;
+      }
       newSocket.on('connect', () => {
-        console.log('🔌 Connected to WebSocket server');
         setIsConnected(true);
-        // Join the challenge room
         newSocket.emit('join-challenge', challengeId);
       });
-
-      newSocket.on('disconnect', () => {
-        console.log('🔌 Disconnected from WebSocket server');
-        setIsConnected(false);
-      });
-
-      setSocket(newSocket);
-
-      return () => {
+      newSocket.on('disconnect', () => setIsConnected(false));
+      newSocket.on('session-invalid', () => {
         newSocket.close();
-      };
-    }
+      });
+      setSocket(newSocket);
+    });
+
+    return () => {
+      disposed = true;
+      newSocket?.close();
+    };
   }, [challengeId, navigate]);
 
   // ✅ Fetch challenge
@@ -340,17 +345,7 @@ export default function Compiler() {
       return acc;
     }, {});
 
-    const token = localStorage.getItem("token");
-    let userId = null;
-
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split(".")[1]));
-        userId = payload.id;
-      } catch (e) {
-        console.error("Error decoding token:", e);
-      }
-    }
+    const userId = null;
 
     const contestId = challenge._id || challenge.id;
     
@@ -410,7 +405,6 @@ export default function Compiler() {
       jsCode: jsCode?.substring(0, 100) + "...",
     });
     console.log("🌐 API Endpoint:", LEADER_API);
-    console.log("🔑 Has token:", !!token);
     console.log("📋 Full payload details:", {
       userId: submissionPayload.userId,
       username: submissionPayload.username,
@@ -423,9 +417,10 @@ export default function Compiler() {
     try {
       const response = await axios.post(LEADER_API, submissionPayload, {
         headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           'Content-Type': 'application/json',
+          ...(await csrfHeaders()),
         },
+        withCredentials: true,
         timeout: 10000, // 10 second timeout
       });
       

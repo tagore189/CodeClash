@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import API_BASES from "../api/apiConfig"; // ✅ correct import
 import Header from "../Shared/Header";
+import { csrfHeaders, setCsrfToken } from "../api/csrf";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -24,7 +25,11 @@ export default function Signup() {
 
   const handleGoogleSignup = async () => {
     try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/google`, { credentials: "same-origin" });
+      const res = await fetch(`${API_BASES.codeclash}/auth/google`, {
+        method: "POST",
+        credentials: "include",
+        headers: await csrfHeaders(),
+      });
       const data = await res.json();
       
       if (res.ok) {
@@ -62,7 +67,8 @@ export default function Signup() {
     try {
       const res = await fetch(`${API_BASES.codeclash}/auth/signup`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await csrfHeaders()) },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       });
 
@@ -70,7 +76,9 @@ export default function Signup() {
 
       if (res.ok) {
         localStorage.setItem("loggedIn", "true");
-        localStorage.setItem("token", data.token);
+        setCsrfToken(data.csrfToken || null);
+        if (data.token) localStorage.setItem("token", data.token);
+        else localStorage.removeItem("token");
         localStorage.setItem("userType", data.role || "participant");
         localStorage.setItem("email", email);
         const postAuth = localStorage.getItem("postAuthRedirect");

@@ -1,11 +1,9 @@
 // src/api/challenges.js
 import axios from "axios";
 import API_BASES from "./apiConfig";
+import { csrfHeaders } from "./csrf";
 
-const authHeaders = () => {
-  const token = localStorage.getItem("token");
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
+axios.defaults.withCredentials = true;
 
 // ✅ Fetch all challenges from Host backend
 export const getChallenges = async () => {
@@ -17,7 +15,7 @@ export const getChallenges = async () => {
 export const addChallenge = async (challenge) => {
   const config = {
     headers: {
-      ...authHeaders(),
+      ...(await csrfHeaders()),
       'Content-Type': challenge instanceof FormData ? 'multipart/form-data' : 'application/json'
     }
   };
@@ -35,7 +33,7 @@ export const getChallengeById = async (id) => {
 // ✅ Delete a challenge by ID
 export const deleteChallenge = async (id) => {
   const res = await axios.delete(`${API_BASES.host}/challenges/${id}`, {
-    headers: authHeaders(),
+    headers: await csrfHeaders(),
   });
   return res.data.success === true;
 };
@@ -43,7 +41,7 @@ export const deleteChallenge = async (id) => {
 // ✅ Update a challenge by ID
 export const updateChallenge = async (id, updates) => {
   const res = await axios.put(`${API_BASES.host}/challenges/${id}`, updates, {
-    headers: authHeaders(),
+    headers: await csrfHeaders(),
   });
   return res.data.data;
 };
@@ -51,7 +49,7 @@ export const updateChallenge = async (id, updates) => {
 // ✅ Bulk reassign deadlines (start this week, 2 weeks apart)
 export const reassignDeadlines = async () => {
   const res = await axios.patch(`${API_BASES.host}/challenges/reassign-deadlines`, {}, {
-    headers: authHeaders(),
+    headers: await csrfHeaders(),
   });
   return res.data.data;
 };

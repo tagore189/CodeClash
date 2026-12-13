@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
 import { loadFeatureConfig, useFeatureConfig } from "./featureConfig";
+import { getCsrfToken } from "./api/csrf";
 
 // Components
 import Home from "./components/Home";
@@ -31,6 +32,7 @@ export default function App() {
 
   useEffect(() => {
     loadFeatureConfig();
+    getCsrfToken().catch(() => {});
   }, []);
 
   const productArenaElement = (enabledElement) => {

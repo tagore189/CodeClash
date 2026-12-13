@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASES from "../api/apiConfig";
+import { csrfHeaders, setCsrfToken } from "../api/csrf";
 
 export default function GitHubCallback() {
   const [loading, setLoading] = useState(true);
@@ -23,8 +24,8 @@ export default function GitHubCallback() {
 
         const response = await fetch(`${API_BASES.codeclash}/auth/github/callback`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: "same-origin",
+          headers: { 'Content-Type': 'application/json', ...(await csrfHeaders()) },
+          credentials: "include",
           body: JSON.stringify({
             code,
             state,
@@ -35,7 +36,9 @@ export default function GitHubCallback() {
 
         if (response.ok) {
           localStorage.setItem("loggedIn", "true");
-          localStorage.setItem("token", data.token);
+          if (data.token) localStorage.setItem("token", data.token);
+          else localStorage.removeItem("token");
+          setCsrfToken(data.csrfToken);
           localStorage.setItem("userType", data.user.role);
           if (data?.user?.email) {
             localStorage.setItem("email", data.user.email);

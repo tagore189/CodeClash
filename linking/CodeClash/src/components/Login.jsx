@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import API_BASES from "../api/apiConfig"; // ✅ correct base config
 import Header from "../Shared/Header";
+import { csrfHeaders, setCsrfToken } from "../api/csrf";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -29,7 +30,11 @@ export default function Login() {
 
   const handleGoogleLogin = async () => {
     try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/google`, { credentials: "same-origin" });
+      const res = await fetch(`${API_BASES.codeclash}/auth/google`, {
+        method: "POST",
+        credentials: "include",
+        headers: await csrfHeaders(),
+      });
       const data = await res.json();
       
       if (res.ok) {
@@ -46,7 +51,11 @@ export default function Login() {
 
   const handleGithubLogin = async () => {
     try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/github`, { credentials: "same-origin" });
+      const res = await fetch(`${API_BASES.codeclash}/auth/github`, {
+        method: "POST",
+        credentials: "include",
+        headers: await csrfHeaders(),
+      });
       const data = await res.json();
       if (res.ok) {
         window.location.href = data.authUrl;
@@ -74,7 +83,8 @@ export default function Login() {
     try {
       const res = await fetch(`${API_BASES.codeclash}/auth/login`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(await csrfHeaders()) },
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       });
 
@@ -82,7 +92,9 @@ export default function Login() {
 
       if (res.ok) {
         localStorage.setItem("loggedIn", "true");
-        localStorage.setItem("token", data.token);
+        setCsrfToken(data.csrfToken || null);
+        if (data.token) localStorage.setItem("token", data.token);
+        else localStorage.removeItem("token");
         localStorage.setItem(
           "userType",
           data.role || (data.redirect === "/host" ? "host" : "participant"),

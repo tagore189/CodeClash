@@ -209,6 +209,32 @@ test("missing Product Arena flag defaults disabled", () => {
   assert.equal(config.productArenaEnabled, false);
 });
 
+test("HTTP session authentication is disabled by default and rejected in production", () => {
+  const development = createConfig({ NODE_ENV: "development" });
+  assert.equal(development.httpSessionAuthEnabled, false);
+  assert.throws(
+    () => createConfig({
+      ...validProductionConfig(),
+      HTTP_SESSION_AUTH_ENABLED: "true",
+    }),
+    /HTTP_SESSION_AUTH_ENABLED/,
+  );
+});
+
+test("HTTP session authentication requires an explicit isolated environment opt-in", () => {
+  assert.equal(createConfig({
+    NODE_ENV: "test",
+    HTTP_SESSION_AUTH_ENABLED: "true",
+  }).httpSessionAuthEnabled, true);
+  assert.throws(
+    () => createConfig({
+      NODE_ENV: "development",
+      HTTP_SESSION_AUTH_ENABLED: "invalid",
+    }),
+    /HTTP_SESSION_AUTH_ENABLED/,
+  );
+});
+
 test("explicit false disables Product Arena without validating AI credentials", () => {
   const config = createConfig({
     NODE_ENV: "development",

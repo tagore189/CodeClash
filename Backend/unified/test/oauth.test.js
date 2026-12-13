@@ -14,6 +14,7 @@ import {
 } from "../src/security/oauth.js";
 import OAuthTransaction from "../src/models/OAuthTransaction.js";
 import User from "../src/models/User.js";
+import Session from "../src/models/Session.js";
 
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = generateOAuthSecret();
@@ -299,8 +300,8 @@ test("OAuth callback errors clear cookies and cannot reach account creation", as
 	}
 	assert.match(appSource, /\/auth\/google\/callback/);
 	assert.match(appSource, /\/auth\/github\/callback/);
-	assert.match(googleSource, /credentials:\s*["']same-origin["']/);
-	assert.match(githubSource, /credentials:\s*["']same-origin["']/);
+	assert.match(googleSource, /credentials:\s*["']include["']/);
+	assert.match(githubSource, /credentials:\s*["']include["']/);
 	assert.match(googleSource, /replaceState/);
 	assert.match(githubSource, /replaceState/);
 	assert.match(googleSource, /providerError:\s*Boolean\(providerError\)/);
@@ -406,6 +407,8 @@ test("Google callback ignores client role and creates only participant after val
 	const originalVerifyIdToken = OAuth2Client.prototype.verifyIdToken;
 	const originalFindOne = User.findOne;
 	const originalCreate = User.create;
+	const originalFindById = User.findById;
+	const originalSessionCreate = Session.create;
 	let createdUser;
 
 	OAuthTransaction.findOneAndDelete = async (filter) => {
@@ -441,14 +444,18 @@ test("Google callback ignores client role and creates only participant after val
 	};
 	User.create = async (document) => {
 		createdUser = document;
-		return { ...document, _id: "participant-id" };
+		return { ...document, _id: "64b000000000000000000011" };
 	};
+	User.findById = async () => ({ _id: "64b000000000000000000011", role: "participant" });
+	Session.create = async (document) => ({ ...document, _id: "64b000000000000000000021" });
 	t.after(() => {
 		OAuthTransaction.findOneAndDelete = originalDelete;
 		OAuth2Client.prototype.getToken = originalGetToken;
 		OAuth2Client.prototype.verifyIdToken = originalVerifyIdToken;
 		User.findOne = originalFindOne;
 		User.create = originalCreate;
+		User.findById = originalFindById;
+		Session.create = originalSessionCreate;
 	});
 
 	const res = mockResponse();
@@ -461,6 +468,7 @@ test("Google callback ignores client role and creates only participant after val
 	assert.equal(createdUser.role, "participant");
 	assert.equal(res.body.user.role, "participant");
 	assert.equal(typeof res.body.token, "string");
+	assert.equal(res.body.csrfToken, undefined);
 	assert.match(res.headers[0][1], /Max-Age=0/);
 });
 
@@ -470,7 +478,9 @@ test("GitHub callback uses verified email and creates only participant after val
 	const originalDelete = OAuthTransaction.findOneAndDelete;
 	const originalFindOne = User.findOne;
 	const originalCreate = User.create;
+	const originalFindById = User.findById;
 	const originalFetch = globalThis.fetch;
+	const originalSessionCreate = Session.create;
 	let createdUser;
 	const fetchCalls = [];
 
@@ -509,13 +519,17 @@ test("GitHub callback uses verified email and creates only participant after val
 	};
 	User.create = async (document) => {
 		createdUser = document;
-		return { ...document, _id: "participant-id" };
+		return { ...document, _id: "64b000000000000000000012" };
 	};
+	User.findById = async () => ({ _id: "64b000000000000000000012", role: "participant" });
+	Session.create = async (document) => ({ ...document, _id: "64b000000000000000000022" });
 	t.after(() => {
 		OAuthTransaction.findOneAndDelete = originalDelete;
 		User.findOne = originalFindOne;
 		User.create = originalCreate;
+		User.findById = originalFindById;
 		globalThis.fetch = originalFetch;
+		Session.create = originalSessionCreate;
 	});
 
 	const res = mockResponse();

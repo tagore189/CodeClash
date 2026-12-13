@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASES from "../api/apiConfig";
+import { csrfHeaders, setCsrfToken } from "../api/csrf";
 
 export default function GoogleCallback() {
   const [loading, setLoading] = useState(true);
@@ -27,8 +28,9 @@ export default function GoogleCallback() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...(await csrfHeaders()),
           },
-          credentials: "same-origin",
+          credentials: "include",
           body: JSON.stringify({
             code,
             state,
@@ -41,7 +43,9 @@ export default function GoogleCallback() {
         if (response.ok) {
           // Store authentication data
           localStorage.setItem("loggedIn", "true");
-          localStorage.setItem("token", data.token);
+          if (data.token) localStorage.setItem("token", data.token);
+          else localStorage.removeItem("token");
+          setCsrfToken(data.csrfToken);
           localStorage.setItem("userType", data.user.role);
           
           // Redirect to appropriate page

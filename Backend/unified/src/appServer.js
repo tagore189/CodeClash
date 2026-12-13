@@ -7,6 +7,10 @@ import { dirname } from "path";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import { verifyToken } from "./security/jwt.js";
+import { isSafeHttpMethod, validateRequestOrigin } from "./security/csrf.js";
+import { createSessionCookieUtilities } from "./security/sessionCookies.js";
+import { lookupSession as lookupDefaultSession } from "./security/sessionService.js";
+import { socketSessionRegistry } from "./security/socketSessionRegistry.js";
 
 import challengesRouter from "./routes/challenges.js";
 import submissionsRouter from "./routes/submissions.js";
@@ -30,6 +34,31 @@ export const MAX_PREVIEW_HTML_LENGTH = 500000;
 export const DEFAULT_SOCKET_RATE_LIMIT_MAX = 30;
 export const DEFAULT_SOCKET_RATE_LIMIT_WINDOW_MS = 10000;
 export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 15000;
+
+export function validateSocketOrigin(socketOrHandshake, allowedOrigins, {
+  isProduction = false,
+  allowMissingLegacy = true,
+  cookieMode = false,
+} = {}) {
+  const headers = socketOrHandshake?.headers || socketOrHandshake?.request?.headers || {};
+  const origin = headers.origin;
+
+  if (origin === undefined || origin === null) {
+    if (cookieMode || isProduction || !allowMissingLegacy) return false;
+    return true;
+  }
+  if (typeof origin !== "string" || origin.trim() === "" || origin === "null") return false;
+  if (origin !== origin.trim() || origin.includes(",")) return false;
+
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.origin !== origin) return false;
+  return allowedOrigins.includes(parsed.origin);
+}
 
 const CODE_UPDATE_ALLOWED_KEYS = new Set([
   "challengeId",
@@ -77,8 +106,16 @@ export function createUnifiedServer({
   const ProductChallengeModel = dependencies.ProductChallengeModel || ProductChallenge;
   const ProductEnrollmentModel = dependencies.ProductEnrollmentModel || ProductEnrollment;
   const verifyJwt = dependencies.verifyJwt || verifyToken;
+  const cookieMode = config?.httpSessionAuthEnabled === true;
+  const sessionLookup = dependencies.lookupSession || lookupDefaultSession;
+  const sessionCookies = dependencies.sessionCookies || (
+    cookieMode && config?.sessionTtlSeconds
+      ? createSessionCookieUtilities(config)
+      : null
+  );
   const socketRateLimitMax = dependencies.socketRateLimitMax ?? DEFAULT_SOCKET_RATE_LIMIT_MAX;
   const socketRateLimitWindowMs = dependencies.socketRateLimitWindowMs ?? DEFAULT_SOCKET_RATE_LIMIT_WINDOW_MS;
+  const socketRevalidationIntervalMs = dependencies.socketRevalidationIntervalMs ?? 30000;
   const shutdownTimeoutMs = dependencies.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
   const workerDrainTimeoutMs = dependencies.workerDrainTimeoutMs ?? Math.max(1000, shutdownTimeoutMs - 2000);
   const onExit = dependencies.onExit || ((code) => process.exit(code));
@@ -104,9 +141,29 @@ export function createUnifiedServer({
   const io = new Server(server, {
     cors: {
       origin(origin, callback) {
-        callback(null, !origin || allowedOrigins.includes(origin));
+        if (origin === undefined) {
+          callback(null, !cookieMode && !config?.isProduction);
+          return;
+        }
+        callback(null, validateSocketOrigin({ headers: { origin } }, allowedOrigins, {
+          isProduction: config?.isProduction === true,
+          allowMissingLegacy: !cookieMode,
+          cookieMode,
+        }));
       },
       methods: ["GET", "POST"],
+    },
+    allowRequest(req, callback) {
+      const origin = req.headers?.origin;
+      if (!validateSocketOrigin({ headers: { origin } }, allowedOrigins, {
+        isProduction: config?.isProduction === true,
+        allowMissingLegacy: !cookieMode,
+        cookieMode,
+      })) {
+        callback("Origin validation failed", false);
+        return;
+      }
+      callback(null, true);
     },
   });
 
@@ -114,8 +171,18 @@ export function createUnifiedServer({
     origin(origin, callback) {
       callback(null, !origin || allowedOrigins.includes(origin));
     },
+    credentials: true,
   }));
   app.use(express.json());
+
+  app.use((req, res, next) => {
+    if (!isSafeHttpMethod(req.method)) {
+      if (!validateRequestOrigin(req, allowedOrigins, { allowMissing: config?.nodeEnv !== "production" })) {
+        return res.status(403).json({ message: "Origin validation failed" });
+      }
+    }
+    return next();
+  });
 
   // Track active HTTP requests so shutdown can wait for in-flight requests to finish
   app.use((req, res, next) => {
@@ -163,6 +230,8 @@ export function createUnifiedServer({
         success: true,
         data: {
           productArenaEnabled: config?.productArenaEnabled === true,
+          httpSessionAuthEnabled: cookieMode,
+          authenticationMode: cookieMode ? "session-cookie" : "legacy-bearer",
         },
       });
     });
@@ -204,6 +273,90 @@ export function createUnifiedServer({
       throw new Error("Server is shutting down");
     }
 
+    if (!validateSocketOrigin(socket.handshake, allowedOrigins, {
+      isProduction: config?.isProduction === true,
+      allowMissingLegacy: !cookieMode,
+      cookieMode,
+    })) {
+      throw new Error("Origin validation failed");
+    }
+
+    if (cookieMode) {
+      if (!sessionCookies) {
+        throw new Error("Session authentication unavailable");
+      }
+      let token;
+      try {
+        token = sessionCookies.read({ headers: socket.handshake?.headers || {} });
+      } catch {
+        throw new Error("Invalid session cookie");
+      }
+      if (!token) {
+        throw new Error("Authentication required");
+      }
+
+      let result;
+      try {
+        result = await sessionLookup(token);
+      } catch {
+        throw new Error("Unable to verify session access");
+      }
+      if (!result?.session || !result?.user) {
+        throw new Error("Authentication required");
+      }
+      if (!isAccountActive(result.user)) {
+        throw new Error("Authentication required");
+      }
+
+      socket.data.userId = String(result.user._id);
+      socket.data.role = result.user.role;
+      socket.data.user = result.user;
+      socket.data.authenticationMode = "session-cookie";
+      socket.data.sessionIdHash = result.session.sessionIdHash;
+      socket.data.sessionExpiresAt = result.session.expiresAt instanceof Date
+        ? result.session.expiresAt
+        : null;
+      if (result.jwtExpiresAt instanceof Date) {
+        socket.data.sessionExpiresAt = socket.data.sessionExpiresAt
+          ? new Date(Math.min(socket.data.sessionExpiresAt.getTime(), result.jwtExpiresAt.getTime()))
+          : result.jwtExpiresAt;
+      }
+      let postHandshakeLookup;
+      try {
+        postHandshakeLookup = await sessionLookup(token);
+      } catch {
+        throw new Error("Unable to verify session access");
+      }
+      if (
+        !postHandshakeLookup?.session ||
+        String(postHandshakeLookup.session.sessionIdHash) !== String(result.session.sessionIdHash)
+      ) {
+        throw new Error("Authentication required");
+      }
+      socketSessionRegistry.register(socket, {
+        sessionIdHash: result.session.sessionIdHash,
+        expiresAt: socket.data.sessionExpiresAt,
+        revalidationIntervalMs: socketRevalidationIntervalMs,
+        revalidate: async (registeredSocket) => {
+          const user = await revalidateSocketActor(registeredSocket);
+          if (!user) return false;
+          const challengeId = registeredSocket.data.challengeId;
+          if (!challengeId) return true;
+          const auth = await authorizeChallengeAccess(
+            challengeId,
+            String(user._id),
+            user.role,
+          );
+          if (auth.error) {
+            leaveChallengeRooms(registeredSocket);
+            return false;
+          }
+          return true;
+        },
+      });
+      return;
+    }
+
     const token = socket.handshake?.auth?.token;
     if (!token || typeof token !== "string") {
       throw new Error("Authentication required");
@@ -235,6 +388,28 @@ export function createUnifiedServer({
     socket.data.userId = String(user._id);
     socket.data.role = user.role;
     socket.data.tokenDecoded = decoded;
+    socket.data.authenticationMode = "legacy-bearer";
+    socketSessionRegistry.register(socket, {
+      sessionIdHash: `legacy:${socket.id}`,
+      expiresAt: Number.isInteger(decoded.exp) ? new Date(decoded.exp * 1000) : null,
+      revalidationIntervalMs: socketRevalidationIntervalMs,
+      revalidate: async (registeredSocket) => {
+        const currentUser = await revalidateSocketActor(registeredSocket);
+        if (!currentUser) return false;
+        const challengeId = registeredSocket.data.challengeId;
+        if (!challengeId) return true;
+        const auth = await authorizeChallengeAccess(
+          challengeId,
+          String(currentUser._id),
+          currentUser.role,
+        );
+        if (auth.error) {
+          leaveChallengeRooms(registeredSocket);
+          return false;
+        }
+        return true;
+      },
+    });
   }
 
   async function revalidateSocketActor(socket) {
@@ -242,6 +417,52 @@ export function createUnifiedServer({
       socket.emit("error-message", { message: "Server is shutting down" });
       socket.disconnect(true);
       return null;
+    }
+
+    if (socket.data.authenticationMode === "session-cookie") {
+      let token;
+      try {
+        token = sessionCookies.read({ headers: socket.handshake?.headers || {} });
+      } catch {
+        socket.emit("error-message", { message: "Authentication required" });
+        socket.disconnect(true);
+        return null;
+      }
+      if (!token) {
+        socket.emit("error-message", { message: "Authentication required" });
+        socket.disconnect(true);
+        return null;
+      }
+      let result;
+      try {
+        result = await sessionLookup(token);
+      } catch {
+        socket.emit("error-message", { message: "Unable to verify session access" });
+        socket.disconnect(true);
+        return null;
+      }
+      if (!result?.session || !result?.user || !isAccountActive(result.user)) {
+        socket.emit("error-message", { message: "Authentication required" });
+        socket.disconnect(true);
+        return null;
+      }
+      if (String(result.session.sessionIdHash) !== String(socket.data.sessionIdHash)) {
+        socket.emit("error-message", { message: "Authentication required" });
+        socket.disconnect(true);
+        return null;
+      }
+      socket.data.user = result.user;
+      socket.data.role = result.user.role;
+      socket.data.userId = String(result.user._id);
+      socket.data.sessionExpiresAt = result.session.expiresAt instanceof Date
+        ? result.session.expiresAt
+        : null;
+      if (result.jwtExpiresAt instanceof Date) {
+        socket.data.sessionExpiresAt = socket.data.sessionExpiresAt
+          ? new Date(Math.min(socket.data.sessionExpiresAt.getTime(), result.jwtExpiresAt.getTime()))
+          : result.jwtExpiresAt;
+      }
+      return result.user;
     }
 
     let user;
@@ -551,6 +772,7 @@ export function createUnifiedServer({
     });
 
     socket.on("disconnect", () => {
+      socketSessionRegistry.unregister(socket);
       leaveChallengeRooms(socket);
       socket.data.user = null;
       socket.data.userId = null;

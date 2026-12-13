@@ -1,6 +1,9 @@
 import axios from "axios";
 import API_BASES from "./apiConfig.js";
+import { legacyAuthHeaders } from "./apiConfig.js";
 import { getFeatureConfig } from "../featureConfig.js";
+import { csrfHeadersSync } from "./csrf.js";
+axios.defaults.withCredentials = true;
 
 const endpoint = `${API_BASES.unified}/product-arena`;
 
@@ -12,10 +15,9 @@ function requireProductArenaEnabled() {
 }
 
 function authenticatedConfig(options = {}) {
-  const token = localStorage.getItem("token");
   return {
     ...(options.signal ? { signal: options.signal } : {}),
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: { ...csrfHeadersSync(), ...legacyAuthHeaders() },
   };
 }
 

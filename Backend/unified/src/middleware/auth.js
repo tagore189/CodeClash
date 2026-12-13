@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import User from "../models/User.js";
 import { verifyToken } from "../security/jwt.js";
+import { getConfig } from "../config.js";
+import { createSessionCookieUtilities, parseCookieHeader } from "../security/sessionCookies.js";
+import { lookupSession, revokeSession } from "../security/sessionService.js";
+import { createCsrfUtilities, isSafeHttpMethod, validateRequestOrigin } from "../security/csrf.js";
 
 export function createAuthenticateToken({
 	findUserById = (id) => User.findById(id),
@@ -40,7 +44,110 @@ export function createAuthenticateToken({
 	};
 }
 
-export const authenticateToken = createAuthenticateToken();
+export function createAuthenticateSession({
+	readSessionToken,
+	lookupSession,
+	csrfUtilities,
+	sessionCookieName,
+	csrfCookieName,
+	trustedOrigins,
+} = {}) {
+	if (typeof readSessionToken !== "function" || typeof lookupSession !== "function") {
+		throw new TypeError("Session cookie reader and lookup function are required");
+	}
+
+	return async function authenticateSession(req, res, next) {
+		const method = typeof req.method === "string" ? req.method.toUpperCase() : "";
+		if (!isSafeHttpMethod(method)) {
+			if (
+				!csrfUtilities ||
+				typeof trustedOrigins !== "object" ||
+				!validateRequestOrigin(req, trustedOrigins, { allowMissing: getConfig().nodeEnv !== "production" }) ||
+				typeof req.headers?.["x-csrf-token"] !== "string"
+			) {
+				return res.status(403).json({ message: "CSRF protection is required" });
+			}
+		}
+		let token;
+		try {
+			token = readSessionToken(req);
+		} catch {
+			return res.status(401).json({ message: "Invalid session cookie" });
+		}
+		if (!token) {
+			return res.status(401).json({ message: "Authentication required" });
+		}
+
+		try {
+			const result = await lookupSession(token);
+			if (!result?.user || !result?.session) {
+				return res.status(401).json({ message: "Authentication required" });
+			}
+			req.user = result.user;
+			req.authSession = result.session;
+
+			if (!isSafeHttpMethod(method)) {
+				if (
+					!csrfUtilities ||
+					typeof trustedOrigins !== "object" ||
+					!validateRequestOrigin(req, trustedOrigins) ||
+					typeof req.headers?.["x-csrf-token"] !== "string"
+				) {
+					return res.status(403).json({ message: "CSRF protection is required" });
+				}
+				let csrfCookie;
+				try {
+					csrfCookie = parseCookieHeader(req.headers?.cookie).get(csrfCookieName);
+				} catch {
+					return res.status(403).json({ message: "Invalid CSRF context" });
+				}
+				const headerToken = req.headers["x-csrf-token"];
+				if (
+					!csrfCookie ||
+					headerToken !== csrfCookie ||
+					!csrfUtilities.verify(headerToken, result.session.sessionIdHash)
+				) {
+					return res.status(403).json({ message: "Invalid or expired CSRF token" });
+				}
+				req.csrfValidated = true;
+			}
+			return next();
+		} catch {
+			return res.status(500).json({ message: "Unable to verify session access" });
+		}
+	};
+}
+
+export function getDefaultHttpAuthentication() {
+	const config = getConfig();
+	const sessionCookies = createSessionCookieUtilities(config);
+	const csrfUtilities = createCsrfUtilities(config.jwtSecret);
+	return createAuthenticateSession({
+		readSessionToken: sessionCookies.read,
+		lookupSession,
+		csrfUtilities,
+		sessionCookieName: sessionCookies.name,
+		csrfCookieName: config.isProduction
+			? "__Host-codeclash_csrf"
+			: "codeclash_csrf",
+		trustedOrigins: config.corsOrigins,
+	});
+}
+
+const legacyAuthenticateToken = createAuthenticateToken();
+const httpSessionAuthenticate = getDefaultHttpAuthentication();
+
+export async function authenticateToken(req, res, next) {
+	const config = getConfig();
+	if (config.httpSessionAuthEnabled) {
+		return httpSessionAuthenticate(req, res, next);
+	}
+	const authorization = req.headers?.authorization;
+	if (typeof authorization === "string" && /^Bearer\s+\S+$/i.test(authorization)) {
+		return legacyAuthenticateToken(req, res, next);
+	}
+	return legacyAuthenticateToken(req, res, next);
+}
 
 export function requireRole(role) {
 	return (req, res, next) => {
