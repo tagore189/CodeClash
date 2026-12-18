@@ -2,7 +2,7 @@
 
 ## HTTP boundary
 
-- Helmet sets baseline response headers; the API does not serve the React application.
+- Helmet sets baseline response headers. When a built frontend is present, Express serves the same-origin React application and its static assets; `/healthz` is a minimal, non-sensitive health endpoint.
 - CORS and unsafe-method origin checks use exact configured origins. Configure `CORS_ORIGINS` with the frontend's complete scheme/host/port origin.
 - JSON request bodies are limited to 2 MiB, use the simple query parser, and reject MongoDB operator and prototype-pollution keys. The bound accommodates three 100,000-character editor fields including worst-case UTF-8/JSON escaping; challenge file collections have a separate 1.5 MB serialized-size limit.
 - Authentication responses are not cached. Errors are returned with a request ID and a generic message; structured server logs contain the request ID, route/method, event name, and error class, never request bodies, credentials, cookies, tokens, or submitted code.
@@ -39,7 +39,7 @@ The general per-IP budget is deliberately generous for shared campus NAT. The pr
 
 Vite development and preview servers send a **report-only** CSP. It allows inline scripts because CodeClash previews execute user-authored HTML/JavaScript inside sandboxed `srcDoc` iframes, and it does not allow `unsafe-eval`. Report-only does not block content and is not a production policy.
 
-The production frontend host is not defined by this repository. Before deployment, configure and test response headers at that host, enforce an appropriate CSP, and isolate executable user previews on a separate origin. Do not claim production preview isolation based on the Vite development headers.
+The production CSP is not yet implemented. Before deployment, enforce and test a production policy and isolate executable user previews on a separate origin. Do not claim production preview isolation based on the Vite development headers.
 
 ## Realtime authorization
 

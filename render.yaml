@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: codeclash-core-pilot
+    runtime: node
+    plan: free
+    branch: release/core-production
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --prefix Backend/unified && npm ci --prefix linking/CodeClash && npm run build --prefix linking/CodeClash
+    startCommand: npm start --prefix Backend/unified
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CORS_ORIGINS
+        value: https://codeclash-core-pilot.onrender.com
+      - key: HTTP_SESSION_AUTH_ENABLED
+        value: "false"
+      - key: PRODUCT_ARENA_ENABLED
+        value: "false"

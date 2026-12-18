@@ -119,7 +119,7 @@ export default function PromptPage() {
                     <div className="image-section">
                       <button 
                         className="view-image-btn"
-                        onClick={() => handleViewImage(`http://localhost:5000${challenge.image}`, challenge.title)}
+                        onClick={() => handleViewImage(challenge.image, challenge.title)}
                       >
                         📷 View Challenge Image
                       </button>

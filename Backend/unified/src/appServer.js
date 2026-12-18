@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import mongoose from "mongoose";
 import path from "path";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
 import { createServer } from "http";
@@ -387,16 +388,11 @@ export function createUnifiedServer({
 
   if (mountRoutes) {
     const uploadsPath = path.join(__dirname, "../uploads");
+    const frontendDistPath = dependencies.frontendDistPath ||
+      path.resolve(__dirname, "../../../linking/CodeClash/dist");
     app.use("/uploads", express.static(uploadsPath));
 
-    app.get("/", (_req, res) => {
-      res.json({
-        status: "ok",
-        services: ["auth", "challenges", "submissions", "leaderboard", "profile", "contact"],
-        database: "codeclash",
-        ts: new Date(),
-      });
-    });
+    app.get("/healthz", (_req, res) => res.status(200).json({ status: "ok" }));
 
     app.get("/api/config/features", (_req, res) => {
       res.json({
@@ -446,6 +442,33 @@ export function createUnifiedServer({
           code: "FEATURE_DISABLED",
           message: "Product Arena is unavailable",
         });
+      });
+    }
+
+    if (existsSync(path.join(frontendDistPath, "index.html"))) {
+      app.use(express.static(frontendDistPath, {
+        index: false,
+        fallthrough: true,
+        setHeaders(res, filePath) {
+          if (path.basename(filePath) === "index.html") {
+            res.setHeader("Cache-Control", "no-cache");
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          } else {
+            res.setHeader("Cache-Control", "public, max-age=3600");
+          }
+        },
+      }));
+
+      app.get("*", (req, res, next) => {
+        if (
+          req.path === "/api" || req.path.startsWith("/api/") ||
+          req.path === "/socket.io" || req.path.startsWith("/socket.io/") ||
+          req.path === "/uploads" || req.path.startsWith("/uploads/") ||
+          req.path === "/healthz"
+        ) return next();
+
+        return res.sendFile(path.join(frontendDistPath, "index.html"));
       });
     }
   }

@@ -305,7 +305,7 @@ const Host = () => {
                         {challenge.image && (
                           <div className="challenge-image">
                             <img 
-                              src={`http://localhost:5000${challenge.image}`} 
+                              src={challenge.image}
                               alt={challenge.title}
                               style={{ 
                                 maxWidth: '200px', 

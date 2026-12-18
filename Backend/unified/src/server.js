@@ -64,6 +64,7 @@ mongoose
           startServer: () => {
             server.listen(
               PORT,
+              "0.0.0.0",
               () => console.log(`🚀 Unified backend with WebSocket at http://localhost:${PORT}`),
             );
             setEvaluationWorker(startEvaluationWorker(config.productArenaEvaluationWorker));
@@ -76,6 +77,7 @@ mongoose
     } else {
       server.listen(
         PORT,
+        "0.0.0.0",
         () => console.log(`🚀 Unified backend with WebSocket at http://localhost:${PORT}`),
       );
     }

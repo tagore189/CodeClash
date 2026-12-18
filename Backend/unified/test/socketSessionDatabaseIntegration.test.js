@@ -114,7 +114,10 @@ test("real MongoDB sessions authenticate real Socket.IO polling and WebSocket co
       mountRoutes: false,
       lookupSession: sessionService.lookupSession,
       sessionCookies,
-      socketRevalidationIntervalMs: 40,
+      // Keep periodic revalidation out of this explicit revocation-path test.
+      // Otherwise it can invalidate socketA between the DB revocation and the
+      // listener/manual registry disconnect below, making the assertion racy.
+      socketRevalidationIntervalMs: 10000,
       UserModel: User,
       ChallengeModel: Challenge,
       SubmissionModel: Submission,
@@ -205,8 +208,6 @@ test("real MongoDB sessions authenticate real Socket.IO polling and WebSocket co
   otherHostSocket.emit("join-challenge", String(challenge._id));
   assert.match((await unauthorizedPromise).message, /Not authorized/);
 
-  await sessionService.revokeSession(sessionA.token);
-  assert.equal(await sessionService.lookupSession(sessionA.token), null);
   const invalidated = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("socketA was not invalidated after revocation")), 1500);
     socketA.once("session-invalid", (payload) => {
@@ -214,8 +215,13 @@ test("real MongoDB sessions authenticate real Socket.IO polling and WebSocket co
       resolve(payload);
     });
   });
+  await sessionService.revokeSession(sessionA.token);
+  assert.equal(await sessionService.lookupSession(sessionA.token), null);
   const claims = jwt.decode(sessionA.token);
-  socketSessionRegistry.disconnectSession(hashSessionId(claims.jti), "Session revoked");
+  assert.equal(
+    socketSessionRegistry.disconnectSession(hashSessionId(claims.jti), "Session revoked"),
+    1,
+  );
   await invalidated;
   await assert.rejects(
     () => connectClient(url, { cookie: cookieA }),
