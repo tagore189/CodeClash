@@ -45,8 +45,21 @@ function responseStub() {
 	return {
 		statusCode: 200,
 		body: undefined,
+		headers: {},
 		status(code) { this.statusCode = code; return this; },
 		json(body) { this.body = body; return this; },
+		setHeader(name, value) {
+			this.headers[name.toLowerCase()] = value;
+			return this;
+		},
+		getHeader(name) {
+			return this.headers[name.toLowerCase()];
+		},
+		append(name, value) {
+			const key = name.toLowerCase();
+			this.headers[key] = [...(this.headers[key] || []), value];
+			return this;
+		},
 	};
 }
 

@@ -234,7 +234,7 @@ const Host = () => {
                 type="file"
                 id="image"
                 name="image"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/gif,image/webp"
                 onChange={handleChange}
                 className="file-input-input"
               />

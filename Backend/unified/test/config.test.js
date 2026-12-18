@@ -15,8 +15,25 @@ test("production configuration accepts valid isolated values", () => {
 
   assert.equal(config.nodeEnv, "production");
   assert.equal(config.isProduction, true);
+  assert.equal(config.rateLimitStore, "mongodb");
   assert.deepEqual(config.corsOrigins, ["https://frontend.example.test"]);
   assert.equal(config.googleOAuth.enabled, false);
+});
+
+test("rate-limit storage uses MongoDB in production and rejects process-local production limits", () => {
+  assert.equal(createConfig({ NODE_ENV: "test" }).rateLimitStore, "memory");
+  assert.equal(
+    createConfig({ NODE_ENV: "development", RATE_LIMIT_STORE: "mongodb" }).rateLimitStore,
+    "mongodb",
+  );
+  assert.throws(
+    () => createConfig({ ...validProductionConfig(), RATE_LIMIT_STORE: "memory" }),
+    /production requires the shared MongoDB store/,
+  );
+  assert.throws(
+    () => createConfig({ NODE_ENV: "test", RATE_LIMIT_STORE: "invalid" }),
+    /RATE_LIMIT_STORE/,
+  );
 });
 
 test("NODE_ENV is required and must be recognized", () => {

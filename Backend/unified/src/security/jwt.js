@@ -6,9 +6,13 @@ export const SESSION_TOKEN_AUDIENCE = "codeclash-web-session";
 
 export function createJwtService(secret) {
   return {
-    sign(id, role) {
+    sign(id, role, tokenVersion) {
+      const payload = { id, role };
+      if (Number.isSafeInteger(tokenVersion) && tokenVersion >= 0) {
+        payload.tokenVersion = tokenVersion;
+      }
       return jwt.sign(
-        { id, role },
+        payload,
         secret,
         { algorithm: "HS256", expiresIn: "1d" },
       );
@@ -55,8 +59,8 @@ function getJwtService() {
   return createJwtService(getConfig().jwtSecret);
 }
 
-export function signToken(id, role) {
-  return getJwtService().sign(id, role);
+export function signToken(id, role, tokenVersion) {
+  return getJwtService().sign(id, role, tokenVersion);
 }
 
 export function verifyToken(token) {

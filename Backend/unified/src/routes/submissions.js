@@ -2,8 +2,27 @@ import express from "express";
 import Submission from "../models/Submission.js";
 import Challenge from "../models/Challenge.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
+import {
+  isValidObjectId,
+  validateGradeBody,
+  validateLegacySubmissionBody,
+} from "../middleware/inputValidation.js";
+import { createRateLimiter, authenticatedUserKey } from "../middleware/rateLimit.js";
+import { respondWithInternalError } from "../middleware/safeErrors.js";
 
 const router = express.Router();
+const submissionMutationLimiter = createRateLimiter({
+  name: "submission-mutation-user",
+  windowMs: 60000,
+  limit: 120,
+  keyGenerator: authenticatedUserKey,
+});
+const gradingLimiter = createRateLimiter({
+  name: "grading-user",
+  windowMs: 60000,
+  limit: 60,
+  keyGenerator: authenticatedUserKey,
+});
 
 router.get("/", authenticateToken, async (req, res) => {
   try {
@@ -14,12 +33,12 @@ router.get("/", authenticateToken, async (req, res) => {
       .populate("contest", "title level")
       .populate("user", "username")
       .sort({ submittedAt: -1 })
+      .limit(500)
       .lean();
     
     res.json({ success: true, count: rows.length, data: rows });
-  } catch (e) {
-    console.error("❌ Error fetching submissions:", e);
-    res.status(500).json({ message: e.message });
+  } catch (error) {
+    return respondWithInternalError(req, res, error, { message: "Unable to list submissions." });
   }
 });
 
@@ -27,26 +46,32 @@ router.get("/", authenticateToken, async (req, res) => {
 router.get("/check", authenticateToken, async (req, res) => {
   try {
     const { contestId } = req.query;
-    if (!contestId) return res.status(400).json({ message: "contestId is required" });
+    if (
+      !Object.keys(req.query || {}).every((key) => key === "contestId") ||
+      !isValidObjectId(contestId)
+    ) {
+      return res.status(400).json({ message: "contestId must be a valid identifier" });
+    }
     const exists = await Submission.exists({ user: req.user._id, contest: contestId });
     res.json({ exists: !!exists });
-  } catch (e) {
-    res.status(500).json({ message: e.message });
+  } catch (error) {
+    return respondWithInternalError(req, res, error, { message: "Unable to check submission status." });
   }
 });
 
-router.post("/", authenticateToken, requireRole("participant"), async (req, res) => {
+router.post("/", authenticateToken, requireRole("participant"), submissionMutationLimiter, async (req, res) => {
   try {
+    const validationError = validateLegacySubmissionBody(req.body);
+    if (validationError) return res.status(400).json({ message: validationError });
     const { contestId, htmlCode, cssCode, jsCode, level } = req.body;
-    
-    if (!contestId || contestId === 'null' || contestId === null) {
-      return res.status(400).json({ message: "Valid contestId is required" });
-    }
 
     // Check if contest exists
     const contest = await Challenge.findById(contestId);
     if (!contest) {
       return res.status(404).json({ message: "Contest not found" });
+    }
+    if (contest.end && new Date(contest.end).getTime() <= Date.now()) {
+      return res.status(422).json({ message: "This contest has ended" });
     }
 
     // Check for existing submission
@@ -76,9 +101,14 @@ router.post("/", authenticateToken, requireRole("participant"), async (req, res)
 
     let submission;
     if (existingSubmission) {
-      submission = await Submission.findByIdAndUpdate(
-        existingSubmission._id,
-        submissionData,
+      submission = await Submission.findOneAndUpdate(
+        {
+          _id: existingSubmission._id,
+          user: req.user._id,
+          contest: contestId,
+          status: { $ne: "Submitted" },
+        },
+        { $set: submissionData },
         { returnDocument: "after", runValidators: true },
       );
     } else {
@@ -89,29 +119,33 @@ router.post("/", authenticateToken, requireRole("participant"), async (req, res)
     }
     
     res.status(201).json({ success: true, data: submission });
-  } catch (e) {
-    console.error("❌ Submission error:", e);
-    res.status(500).json({ message: e.message });
+  } catch (error) {
+    return respondWithInternalError(req, res, error, {
+      message: "Unable to submit work.",
+      clientErrorMessage: "Invalid submission data.",
+    });
   }
 });
 
-router.post("/:id/grade", authenticateToken, requireRole("host"), async (req, res) => {
+router.post("/:id/grade", authenticateToken, requireRole("host"), gradingLimiter, async (req, res) => {
+  if (!isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid submission identifier" });
+  }
+  const validationError = validateGradeBody(req.body);
+  if (validationError) return res.status(400).json({ message: validationError });
   try {
     const { id } = req.params;
     const { score } = req.body;
-    if (typeof score !== "number" || !Number.isFinite(score) || score < 0 || score > 100) {
-      return res.status(400).json({ message: "Score must be a number from 0 to 100" });
-    }
     const ownedChallengeIds = await Challenge.distinct("_id", { createdBy: req.user._id });
     const updated = await Submission.findOneAndUpdate(
       { _id: id, contest: { $in: ownedChallengeIds } },
-      { score, evaluated: true },
+      { $set: { score, evaluated: true } },
       { returnDocument: "after", runValidators: true }
     );
     if (!updated) return res.status(404).json({ message: "Submission not found" });
     res.json({ success: true, data: updated });
-  } catch (e) {
-    res.status(500).json({ message: e.message });
+  } catch (error) {
+    return respondWithInternalError(req, res, error, { message: "Unable to grade submission." });
   }
 });
 

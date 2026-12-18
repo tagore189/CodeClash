@@ -5,6 +5,8 @@ import { getConfig } from "../config.js";
 import { createSessionCookieUtilities, parseCookieHeader } from "../security/sessionCookies.js";
 import { lookupSession, revokeSession } from "../security/sessionService.js";
 import { createCsrfUtilities, isSafeHttpMethod, validateRequestOrigin } from "../security/csrf.js";
+import { isAccountActive } from "../security/account.js";
+import { logSafeError } from "./safeErrors.js";
 
 export function createAuthenticateToken({
 	findUserById = (id) => User.findById(id),
@@ -33,12 +35,13 @@ export function createAuthenticateToken({
 
 		try {
 			const user = await findUserById(decoded.id);
-			if (!user) {
+			if (!isAccountActive(user, decoded)) {
 				return res.status(401).json({ message: "Authentication required" });
 			}
 			req.user = user;
 			return next();
-		} catch {
+		} catch (error) {
+			logSafeError(req, error, "bearer_account_lookup_failed");
 			return res.status(500).json({ message: "Unable to verify account access" });
 		}
 	};
@@ -112,7 +115,8 @@ export function createAuthenticateSession({
 				req.csrfValidated = true;
 			}
 			return next();
-		} catch {
+		} catch (error) {
+			logSafeError(req, error, "session_account_lookup_failed");
 			return res.status(500).json({ message: "Unable to verify session access" });
 		}
 	};
@@ -179,6 +183,7 @@ export function requireResourceOwner({
 			if (error?.name === "CastError") {
 				return res.status(400).json({ message: "Invalid resource identifier" });
 			}
+			logSafeError(req, error, "resource_access_lookup_failed");
 			return res.status(500).json({ message: "Unable to verify resource access" });
 		}
 

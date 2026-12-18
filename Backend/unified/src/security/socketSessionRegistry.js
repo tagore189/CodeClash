@@ -1,10 +1,19 @@
+import { logSafeError } from "../middleware/safeErrors.js";
+
 export class SocketSessionRegistry {
-  constructor({ revalidationIntervalMs = 30000 } = {}) {
+  constructor({ revalidationIntervalMs = 30000, revalidationTimeoutMs = 5000 } = {}) {
     this.revalidationIntervalMs = revalidationIntervalMs;
+    this.revalidationTimeoutMs = revalidationTimeoutMs;
     this.entries = new Map();
   }
 
-  register(socket, { sessionIdHash, expiresAt, revalidate, revalidationIntervalMs }) {
+  register(socket, {
+    sessionIdHash,
+    expiresAt,
+    revalidate,
+    revalidationIntervalMs,
+    revalidationTimeoutMs,
+  }) {
     if (!socket || typeof socket.disconnect !== "function") {
       throw new TypeError("A Socket.IO socket is required");
     }
@@ -28,6 +37,10 @@ export class SocketSessionRegistry {
       ? revalidationIntervalMs
       : this.revalidationIntervalMs;
     entry.revalidationIntervalMs = intervalMs;
+    entry.revalidationTimeoutMs = Number.isInteger(revalidationTimeoutMs)
+      && revalidationTimeoutMs > 0
+      ? revalidationTimeoutMs
+      : this.revalidationTimeoutMs;
     this._scheduleRevalidation(sessionIdHash, entry);
   }
 
@@ -71,15 +84,27 @@ export class SocketSessionRegistry {
 
       for (const [socket, revalidate] of [...currentEntry.sockets]) {
         if (!revalidate) continue;
+        let timeout;
         try {
-          const valid = await revalidate(socket);
+          const valid = await Promise.race([
+            Promise.resolve().then(() => revalidate(socket)),
+            new Promise((_, reject) => {
+              timeout = setTimeout(
+                () => reject(new Error("Socket authorization revalidation timed out")),
+                currentEntry.revalidationTimeoutMs || this.revalidationTimeoutMs,
+              );
+            }),
+          ]);
           if (valid === false) {
             socket.emit("session-invalid", { message: "Session authorization changed" });
             socket.disconnect(true);
           }
-        } catch {
+        } catch (error) {
+          logSafeError(null, error, "socket_authorization_revalidation_failed");
           socket.emit("session-invalid", { message: "Unable to verify session authorization" });
           socket.disconnect(true);
+        } finally {
+          clearTimeout(timeout);
         }
       }
 

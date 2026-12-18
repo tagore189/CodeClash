@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import mongoose from "mongoose";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -11,6 +12,20 @@ import { isSafeHttpMethod, validateRequestOrigin } from "./security/csrf.js";
 import { createSessionCookieUtilities } from "./security/sessionCookies.js";
 import { lookupSession as lookupDefaultSession } from "./security/sessionService.js";
 import { socketSessionRegistry } from "./security/socketSessionRegistry.js";
+import {
+  clientIpKey,
+  createRateLimiter,
+  normalizedAccountKey,
+  requestAccountKey,
+  shutdownRateLimitStores,
+} from "./middleware/rateLimit.js";
+import {
+  assignRequestId,
+  rejectUnsafeRequestInput,
+  requestErrorHandler,
+} from "./middleware/requestSecurity.js";
+import { logSafeError } from "./middleware/safeErrors.js";
+import { isAccountActive } from "./security/account.js";
 
 import challengesRouter from "./routes/challenges.js";
 import submissionsRouter from "./routes/submissions.js";
@@ -33,6 +48,8 @@ export const MAX_LEVEL_LENGTH = 50;
 export const MAX_PREVIEW_HTML_LENGTH = 500000;
 export const DEFAULT_SOCKET_RATE_LIMIT_MAX = 30;
 export const DEFAULT_SOCKET_RATE_LIMIT_WINDOW_MS = 10000;
+export const MAX_PROTECTED_BROADCAST_RECIPIENTS = 16;
+export const DEFAULT_SOCKET_REVALIDATION_TIMEOUT_MS = 5000;
 export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 15000;
 
 export function validateSocketOrigin(socketOrHandshake, allowedOrigins, {
@@ -44,8 +61,35 @@ export function validateSocketOrigin(socketOrHandshake, allowedOrigins, {
   const origin = headers.origin;
 
   if (origin === undefined || origin === null) {
-    if (cookieMode || isProduction || !allowMissingLegacy) return false;
-    return true;
+    const referer = headers.referer;
+    if (referer !== undefined && referer !== null && referer !== "") {
+      if (
+        typeof referer !== "string" ||
+        referer.length > 2048 ||
+        referer !== referer.trim() ||
+        referer.includes(",")
+      ) {
+        return false;
+      }
+
+      let refererUrl;
+      try {
+        refererUrl = new URL(referer);
+      } catch {
+        return false;
+      }
+
+      return (
+        ["http:", "https:"].includes(refererUrl.protocol) &&
+        !refererUrl.username &&
+        !refererUrl.password &&
+        !refererUrl.search &&
+        !refererUrl.hash &&
+        allowedOrigins.includes(refererUrl.origin)
+      );
+    }
+
+    return !cookieMode && !isProduction && allowMissingLegacy;
   }
   if (typeof origin !== "string" || origin.trim() === "" || origin === "null") return false;
   if (origin !== origin.trim() || origin.includes(",")) return false;
@@ -81,19 +125,21 @@ function isValidObjectIdString(value) {
   return typeof value === "string" && /^[a-f\d]{24}$/i.test(value);
 }
 
-function isAccountActive(user, decoded) {
-  if (!user) return false;
-  if (user.disabled === true || user.isActive === false || user.status === "disabled" || user.status === "suspended") {
-    return false;
-  }
-  if (decoded && decoded.tokenVersion !== undefined && user.tokenVersion !== undefined && decoded.tokenVersion !== user.tokenVersion) {
-    return false;
-  }
-  return true;
-}
-
 function resolveDisplayName(user, userId) {
   return user?.username || user?.profile?.fullName || user?.email?.split("@")[0] || `user_${userId}`;
+}
+
+function withAuthorizationTimeout(operation, timeoutMs, message) {
+  let timeout;
+  const timedOut = new Promise((_, reject) => {
+    timeout = setTimeout(() => {
+      const error = new Error(message);
+      error.code = "SOCKET_AUTH_TIMEOUT";
+      reject(error);
+    }, timeoutMs);
+  });
+  return Promise.race([Promise.resolve().then(operation), timedOut])
+    .finally(() => clearTimeout(timeout));
 }
 
 export function createUnifiedServer({
@@ -116,6 +162,10 @@ export function createUnifiedServer({
   const socketRateLimitMax = dependencies.socketRateLimitMax ?? DEFAULT_SOCKET_RATE_LIMIT_MAX;
   const socketRateLimitWindowMs = dependencies.socketRateLimitWindowMs ?? DEFAULT_SOCKET_RATE_LIMIT_WINDOW_MS;
   const socketRevalidationIntervalMs = dependencies.socketRevalidationIntervalMs ?? 30000;
+  const socketRevalidationTimeoutMs =
+    dependencies.socketRevalidationTimeoutMs ?? DEFAULT_SOCKET_REVALIDATION_TIMEOUT_MS;
+  const maxProtectedBroadcastRecipients =
+    dependencies.maxProtectedBroadcastRecipients ?? MAX_PROTECTED_BROADCAST_RECIPIENTS;
   const shutdownTimeoutMs = dependencies.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
   const workerDrainTimeoutMs = dependencies.workerDrainTimeoutMs ?? Math.max(1000, shutdownTimeoutMs - 2000);
   const onExit = dependencies.onExit || ((code) => process.exit(code));
@@ -136,6 +186,9 @@ export function createUnifiedServer({
   }
 
   const app = express();
+  app.disable("x-powered-by");
+  app.set("trust proxy", config?.trustedProxyCidrs || []);
+  app.set("query parser", "simple");
   const server = createServer(app);
   const allowedOrigins = config?.corsOrigins || [];
   const io = new Server(server, {
@@ -154,8 +207,7 @@ export function createUnifiedServer({
       methods: ["GET", "POST"],
     },
     allowRequest(req, callback) {
-      const origin = req.headers?.origin;
-      if (!validateSocketOrigin({ headers: { origin } }, allowedOrigins, {
+      if (!validateSocketOrigin({ headers: req.headers || {} }, allowedOrigins, {
         isProduction: config?.isProduction === true,
         allowMissingLegacy: !cookieMode,
         cookieMode,
@@ -167,13 +219,134 @@ export function createUnifiedServer({
     },
   });
 
+  app.use(assignRequestId);
+  app.use(helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: false,
+    crossOriginOpenerPolicy: false,
+    strictTransportSecurity: false,
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    frameguard: { action: "deny" },
+  }));
+  app.use((req, res, next) => {
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
+    if (config?.isProduction && req.secure) {
+      res.setHeader("Strict-Transport-Security", "max-age=31536000");
+    }
+    if (req.path.startsWith("/api/auth/")) {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Pragma", "no-cache");
+    }
+    return next();
+  });
+  app.use((req, res, next) => {
+    const origin = req.headers?.origin;
+    if (
+      origin !== undefined &&
+      (typeof origin !== "string" ||
+        origin.length > 2048 ||
+        origin !== origin.trim() ||
+        origin.includes(",") ||
+        !allowedOrigins.includes(origin))
+    ) {
+      return res.status(403).json({
+        success: false,
+        code: "ORIGIN_REJECTED",
+        message: "Origin is not allowed.",
+        requestId: res.locals?.requestId,
+      });
+    }
+    return next();
+  });
   app.use(cors({
     origin(origin, callback) {
-      callback(null, !origin || allowedOrigins.includes(origin));
+      callback(null, typeof origin === "string" && allowedOrigins.includes(origin));
     },
     credentials: true,
   }));
-  app.use(express.json());
+
+  const rateLimiters = [];
+  function addRateLimiter(options) {
+    const limiter = createRateLimiter({
+      ...options,
+      storeType: config?.rateLimitStore,
+    });
+    rateLimiters.push(limiter);
+    return limiter;
+  }
+  const apiRateLimiter = addRateLimiter({
+    name: "api-ip",
+    windowMs: config?.apiRateLimitWindowMs || 900000,
+    limit: config?.apiRateLimitMaxRequests || 10000,
+    keyGenerator: clientIpKey,
+  });
+  const loginRateLimiter = addRateLimiter({
+    name: "login-account",
+    windowMs: config?.loginRateLimitWindowMs || 900000,
+    limit: config?.loginRateLimitMaxFailures || 10,
+    keyGenerator: requestAccountKey,
+    skipSuccessfulRequests: true,
+  });
+  const loginIpRateLimiter = addRateLimiter({
+    name: "login-failures-ip",
+    windowMs: config?.loginRateLimitWindowMs || 900000,
+    limit: config?.loginIpRateLimitMaxFailures || 300,
+    keyGenerator: clientIpKey,
+    skipSuccessfulRequests: true,
+  });
+  const registrationRateLimiter = addRateLimiter({
+    name: "registration-account",
+    windowMs: config?.registrationRateLimitWindowMs || 3600000,
+    limit: config?.registrationRateLimitMaxAttempts || 3,
+    keyGenerator: requestAccountKey,
+  });
+  const registrationIpRateLimiter = addRateLimiter({
+    name: "registration-ip",
+    windowMs: config?.registrationRateLimitWindowMs || 3600000,
+    limit: config?.registrationIpRateLimitMaxAttempts || 1200,
+    keyGenerator: clientIpKey,
+  });
+  const oauthStartRateLimiter = addRateLimiter({
+    name: "oauth-start-ip",
+    windowMs: 600000,
+    limit: 20,
+    keyGenerator: clientIpKey,
+  });
+  const oauthCallbackRateLimiter = addRateLimiter({
+    name: "oauth-callback-ip",
+    windowMs: 600000,
+    limit: 30,
+    keyGenerator: clientIpKey,
+  });
+  const csrfRateLimiter = addRateLimiter({
+    name: "csrf-ip",
+    windowMs: 60000,
+    limit: 120,
+    keyGenerator: clientIpKey,
+  });
+  const contactEmailRateLimiter = addRateLimiter({
+    name: "contact-email",
+    windowMs: 3600000,
+    limit: 3,
+    keyGenerator: (req) => normalizedAccountKey(req.body?.email, clientIpKey(req)),
+  });
+  const contactIpRateLimiter = addRateLimiter({
+    name: "contact-ip",
+    windowMs: 3600000,
+    limit: 300,
+    keyGenerator: clientIpKey,
+  });
+  const uploadIpRateLimiter = addRateLimiter({
+    name: "profile-upload-ip",
+    windowMs: 3600000,
+    limit: 30,
+    keyGenerator: clientIpKey,
+  });
+
+  app.use("/api", apiRateLimiter);
+  app.use(express.json({ limit: "2mb", strict: true }));
+  app.use(rejectUnsafeRequestInput);
 
   app.use((req, res, next) => {
     if (!isSafeHttpMethod(req.method)) {
@@ -236,6 +409,15 @@ export function createUnifiedServer({
       });
     });
 
+    app.get("/api/auth/csrf", csrfRateLimiter);
+    app.post("/api/auth/login", loginIpRateLimiter, loginRateLimiter);
+    app.post("/api/auth/signup", registrationIpRateLimiter, registrationRateLimiter);
+    app.post("/api/auth/google/callback", oauthCallbackRateLimiter);
+    app.post("/api/auth/github/callback", oauthCallbackRateLimiter);
+    app.post("/api/auth/google", oauthStartRateLimiter);
+    app.post("/api/auth/github", oauthStartRateLimiter);
+    app.post("/api/contact", contactIpRateLimiter, contactEmailRateLimiter);
+    app.post("/api/profile/upload-profile-pic", uploadIpRateLimiter);
     app.use("/api/challenges", challengesRouter);
     app.use("/api/submissions", submissionsRouter);
     app.use("/api/leaderboard", leaderboardRouter);
@@ -249,7 +431,7 @@ export function createUnifiedServer({
         productArenaRouterPromise
           .then(({ default: productArenaRouter }) => productArenaRouter(req, res, next))
           .catch((error) => {
-            console.error("Product Arena route initialization failed:", error.message);
+            logSafeError(req, error, "product_arena_route_initialization_failed");
             res.status(503).json({
               success: false,
               code: "FEATURE_UNAVAILABLE",
@@ -267,6 +449,14 @@ export function createUnifiedServer({
       });
     }
   }
+
+  app.use((req, res) => res.status(404).json({
+    success: false,
+    code: "NOT_FOUND",
+    message: "Route not found.",
+    requestId: res.locals?.requestId,
+  }));
+  app.use(requestErrorHandler);
 
   async function authenticateHandshake(socket) {
     if (_shuttingDown) {
@@ -337,6 +527,7 @@ export function createUnifiedServer({
         sessionIdHash: result.session.sessionIdHash,
         expiresAt: socket.data.sessionExpiresAt,
         revalidationIntervalMs: socketRevalidationIntervalMs,
+        revalidationTimeoutMs: socketRevalidationTimeoutMs,
         revalidate: async (registeredSocket) => {
           const user = await revalidateSocketActor(registeredSocket);
           if (!user) return false;
@@ -393,6 +584,7 @@ export function createUnifiedServer({
       sessionIdHash: `legacy:${socket.id}`,
       expiresAt: Number.isInteger(decoded.exp) ? new Date(decoded.exp * 1000) : null,
       revalidationIntervalMs: socketRevalidationIntervalMs,
+      revalidationTimeoutMs: socketRevalidationTimeoutMs,
       revalidate: async (registeredSocket) => {
         const currentUser = await revalidateSocketActor(registeredSocket);
         if (!currentUser) return false;
@@ -413,8 +605,32 @@ export function createUnifiedServer({
   }
 
   async function revalidateSocketActor(socket) {
+    try {
+      return await withAuthorizationTimeout(
+        () => revalidateSocketActorWithoutTimeout(socket),
+        socketRevalidationTimeoutMs,
+        "Socket actor revalidation timed out",
+      );
+    } catch (error) {
+      logSafeError(null, error, "socket_authorization_revalidation_failed");
+      if (socket.connected !== false) {
+        socket.emit("session-invalid", { message: "Unable to verify session authorization" });
+        socket.disconnect(true);
+      }
+      return null;
+    }
+  }
+
+  async function revalidateSocketActorWithoutTimeout(socket) {
     if (_shuttingDown) {
       socket.emit("error-message", { message: "Server is shutting down" });
+      socket.disconnect(true);
+      return null;
+    }
+
+    const tokenExpiresAt = socket.data.tokenDecoded?.exp;
+    if (Number.isInteger(tokenExpiresAt) && tokenExpiresAt * 1000 <= Date.now()) {
+      socket.emit("error-message", { message: "Authentication required" });
       socket.disconnect(true);
       return null;
     }
@@ -433,6 +649,11 @@ export function createUnifiedServer({
         socket.disconnect(true);
         return null;
       }
+      if (Number.isInteger(tokenExpiresAt) && tokenExpiresAt * 1000 <= Date.now()) {
+        socket.emit("error-message", { message: "Authentication required" });
+        socket.disconnect(true);
+        return null;
+      }
       let result;
       try {
         result = await sessionLookup(token);
@@ -441,7 +662,14 @@ export function createUnifiedServer({
         socket.disconnect(true);
         return null;
       }
-      if (!result?.session || !result?.user || !isAccountActive(result.user)) {
+      if (
+        !result?.session ||
+        !result?.user ||
+        !(result.session.expiresAt instanceof Date) ||
+        result.session.expiresAt.getTime() <= Date.now() ||
+        (result.jwtExpiresAt instanceof Date && result.jwtExpiresAt.getTime() <= Date.now()) ||
+        !isAccountActive(result.user)
+      ) {
         socket.emit("error-message", { message: "Authentication required" });
         socket.disconnect(true);
         return null;
@@ -470,6 +698,7 @@ export function createUnifiedServer({
       user = await UserModel.findById(socket.data.userId);
     } catch {
       socket.emit("error-message", { message: "Unable to verify account access" });
+      socket.disconnect(true);
       return null;
     }
 
@@ -485,50 +714,50 @@ export function createUnifiedServer({
   }
 
   async function authorizeChallengeAccess(challengeId, userId, role) {
-    // 1. Check legacy compiler Challenge first
-    const legacyChallenge = await ChallengeModel.findById(challengeId);
-    if (legacyChallenge) {
-      if (role === "host") {
-        if (String(legacyChallenge.createdBy) !== userId) {
-          return { error: "Not authorized for this challenge" };
+    return withAuthorizationTimeout(async () => {
+      const legacyChallenge = await ChallengeModel.findById(challengeId);
+      if (legacyChallenge) {
+        if (role === "host") {
+          if (String(legacyChallenge.createdBy) !== userId) {
+            return { error: "Not authorized for this challenge" };
+          }
+          return { kind: "legacy", challenge: legacyChallenge };
         }
-        return { kind: "legacy", challenge: legacyChallenge };
+        if (role === "participant") {
+          return { kind: "legacy", challenge: legacyChallenge };
+        }
+        return { error: "Insufficient permissions" };
       }
-      if (role === "participant") {
-        return { kind: "legacy", challenge: legacyChallenge };
-      }
-      return { error: "Insufficient permissions" };
-    }
 
-    // 2. Check Product Arena challenge only when the feature is enabled
-    if (config?.productArenaEnabled === true) {
-      const productChallenge = await ProductChallengeModel.findById(challengeId);
-      if (productChallenge) {
-      if (role === "host") {
-        if (String(productChallenge.createdBy) !== userId) {
-          return { error: "Not authorized for this challenge" };
+      if (config?.productArenaEnabled === true) {
+        const productChallenge = await ProductChallengeModel.findById(challengeId);
+        if (productChallenge) {
+          if (role === "host") {
+            if (String(productChallenge.createdBy) !== userId) {
+              return { error: "Not authorized for this challenge" };
+            }
+            return { kind: "product", challenge: productChallenge };
+          }
+          if (role === "participant") {
+            if (productChallenge.status !== "published") {
+              return { error: "Challenge is not available" };
+            }
+            const enrollment = await ProductEnrollmentModel.findOne({
+              challenge: challengeId,
+              participant: userId,
+              status: "enrolled",
+            });
+            if (!enrollment) {
+              return { error: "Not enrolled in this challenge" };
+            }
+            return { kind: "product", challenge: productChallenge, enrollment };
+          }
+          return { error: "Insufficient permissions" };
         }
-        return { kind: "product", challenge: productChallenge };
       }
-      if (role === "participant") {
-        if (productChallenge.status !== "published") {
-          return { error: "Challenge is not available" };
-        }
-        const enrollment = await ProductEnrollmentModel.findOne({
-          challenge: challengeId,
-          participant: userId,
-          status: "enrolled",
-        });
-        if (!enrollment) {
-          return { error: "Not enrolled in this challenge" };
-        }
-        return { kind: "product", challenge: productChallenge, enrollment };
-      }
-      return { error: "Insufficient permissions" };
-      }
-    }
 
-    return { error: "Challenge not found" };
+      return { error: "Challenge not found" };
+    }, socketRevalidationTimeoutMs, "Challenge authorization timed out");
   }
 
   function leaveChallengeRooms(socket) {
@@ -539,6 +768,69 @@ export function createUnifiedServer({
     }
     socket.data.challengeId = null;
     socket.data.challengeKind = null;
+  }
+
+  async function emitAuthorizedHostBroadcast(challengeId, challengeKind, event, payload) {
+    const room = `challenge-${challengeId}:hosts`;
+    const socketIds = io.sockets.adapter.rooms.get(room);
+    if (!socketIds?.size) return;
+    if (socketIds.size > maxProtectedBroadcastRecipients) {
+      console.error(JSON.stringify({
+        event: "socket_protected_broadcast_recipient_limit",
+        recipientCount: socketIds.size,
+        limit: maxProtectedBroadcastRecipients,
+      }));
+      return;
+    }
+
+    const authorizations = new Map();
+    await Promise.all([...socketIds].map(async (socketId) => {
+      const recipient = io.sockets.sockets.get(socketId);
+      if (
+        !recipient ||
+        !recipient.connected ||
+        recipient.data.challengeId !== challengeId ||
+        !recipient.rooms.has(room)
+      ) {
+        return;
+      }
+
+      try {
+        await withAuthorizationTimeout(async () => {
+          const user = await revalidateSocketActor(recipient);
+          if (!user || !recipient.connected) {
+            recipient.disconnect(true);
+            return;
+          }
+          if (user.role !== "host") {
+            leaveChallengeRooms(recipient);
+            return;
+          }
+
+          const userId = String(user._id);
+          let authorization = authorizations.get(userId);
+          if (!authorization) {
+            authorization = authorizeChallengeAccess(challengeId, userId, user.role);
+            authorizations.set(userId, authorization);
+          }
+          const access = await authorization;
+          if (
+            !recipient.connected ||
+            access.error ||
+            access.kind !== challengeKind ||
+            String(access.challenge?.createdBy) !== userId
+          ) {
+            leaveChallengeRooms(recipient);
+            return;
+          }
+
+          recipient.emit(event, payload);
+        }, socketRevalidationTimeoutMs, "Protected broadcast authorization timed out");
+      } catch (error) {
+        logSafeError(null, error, "socket_protected_broadcast_authorization_failed");
+        recipient.disconnect(true);
+      }
+    }));
   }
 
   function checkRateLimit(socket) {
@@ -685,8 +977,7 @@ export function createUnifiedServer({
           { upsert: true, returnDocument: "after" },
         );
 
-        // Broadcast ONLY to authorized hosts monitoring this challenge
-        io.to(`challenge-${challengeId}:hosts`).emit("participant-code-update", {
+        await emitAuthorizedHostBroadcast(challengeId, auth.kind, "participant-code-update", {
           userId,
           username,
           htmlCode,
@@ -759,8 +1050,7 @@ export function createUnifiedServer({
 
         const username = resolveDisplayName(user, userId);
 
-        // Broadcast ONLY to authorized hosts monitoring this challenge
-        io.to(`challenge-${challengeId}:hosts`).emit("participant-preview-update", {
+        await emitAuthorizedHostBroadcast(challengeId, auth.kind, "participant-preview-update", {
           userId,
           username,
           previewHtml,
@@ -819,7 +1109,7 @@ export function createUnifiedServer({
         });
       } catch (err) {
         hadError = true;
-        console.error("Waiting for in-flight requests error:", err?.message);
+        logSafeError(null, err, "shutdown_request_drain_failed");
       }
 
       // 2. Disconnect active sockets and close Socket.IO + HTTP server
@@ -833,7 +1123,7 @@ export function createUnifiedServer({
         });
       } catch (err) {
         hadError = true;
-        console.error("Server close error during shutdown:", err?.message);
+        logSafeError(null, err, "shutdown_server_close_failed");
       }
 
       // 3. Drain already-running worker jobs after HTTP intake has closed
@@ -847,7 +1137,7 @@ export function createUnifiedServer({
         }
       } catch (err) {
         hadError = true;
-        console.error("Worker drain error during shutdown:", err?.message);
+        logSafeError(null, err, "shutdown_worker_drain_failed");
       }
 
       // Mongoose 9 can retain a connection pool after Socket.IO and HTTP shutdown.
@@ -855,9 +1145,11 @@ export function createUnifiedServer({
         await disconnectDatabase();
       } catch (err) {
         hadError = true;
-        console.error("Database disconnect error during shutdown:", err?.message);
+        logSafeError(null, err, "database_disconnect_failed");
       }
 
+      for (const limiter of rateLimiters) limiter.shutdown();
+      shutdownRateLimitStores();
       clearTimeout(timeoutHandle);
       onExit(hadError ? 1 : 0);
     })();

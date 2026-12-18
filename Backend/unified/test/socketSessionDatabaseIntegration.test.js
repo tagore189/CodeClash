@@ -205,6 +205,8 @@ test("real MongoDB sessions authenticate real Socket.IO polling and WebSocket co
   otherHostSocket.emit("join-challenge", String(challenge._id));
   assert.match((await unauthorizedPromise).message, /Not authorized/);
 
+  await sessionService.revokeSession(sessionA.token);
+  assert.equal(await sessionService.lookupSession(sessionA.token), null);
   const invalidated = new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("socketA was not invalidated after revocation")), 1500);
     socketA.once("session-invalid", (payload) => {
@@ -212,8 +214,6 @@ test("real MongoDB sessions authenticate real Socket.IO polling and WebSocket co
       resolve(payload);
     });
   });
-  await sessionService.revokeSession(sessionA.token);
-  assert.equal(await sessionService.lookupSession(sessionA.token), null);
   const claims = jwt.decode(sessionA.token);
   socketSessionRegistry.disconnectSession(hashSessionId(claims.jti), "Session revoked");
   await invalidated;

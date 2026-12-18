@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import API_BASES from "../api/apiConfig"; // ✅ correct import
 import Header from "../Shared/Header";
-import { csrfHeaders, setCsrfToken } from "../api/csrf";
+import { csrfHeaders } from "../api/csrf";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -13,6 +13,7 @@ export default function Signup() {
   const [passwordStrength, setPasswordStrength] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
   const navigate = useNavigate();
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -38,14 +39,14 @@ export default function Signup() {
       } else {
         setErrorMsg("Google signup failed. Please try again.");
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Server error. Please try again later.");
-      console.error("Google signup error:", err);
     }
   };
 
   const handleSignup = async () => {
     setErrorMsg("");
+    setSuccessMsg("");
 
     if (!email || !password) {
       setErrorMsg("Please fill in all fields.");
@@ -75,27 +76,12 @@ export default function Signup() {
       const data = await res.json();
 
       if (res.ok) {
-        localStorage.setItem("loggedIn", "true");
-        setCsrfToken(data.csrfToken || null);
-        if (data.token) localStorage.setItem("token", data.token);
-        else localStorage.removeItem("token");
-        localStorage.setItem("userType", data.role || "participant");
-        localStorage.setItem("email", email);
-        const postAuth = localStorage.getItem("postAuthRedirect");
-        if (postAuth) {
-          try { localStorage.removeItem("postAuthRedirect"); } catch {
-            // Storage cleanup is best-effort.
-          }
-          navigate(postAuth);
-        } else {
-          navigate(data.redirect || "/");
-        }
+        setSuccessMsg(data.message || "If the account can be created, you can continue by logging in.");
       } else {
         setErrorMsg(data.message || "Signup failed. Please try again.");
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Server error. Please try again later.");
-      console.error("Signup error:", err);
     }
     setLoading(false);
   };
@@ -175,6 +161,11 @@ export default function Signup() {
         {errorMsg && (
           <div style={{ color: "red", fontSize: "14px", margin: "8px 0" }}>
             {errorMsg}
+          </div>
+        )}
+        {successMsg && (
+          <div role="status" style={{ color: "#4caf50", fontSize: "14px", margin: "8px 0" }}>
+            {successMsg}
           </div>
         )}
 

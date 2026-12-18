@@ -11,6 +11,9 @@ import { signToken } from "../security/jwt.js";
 import { createCsrfUtilities, validateRequestOrigin } from "../security/csrf.js";
 import { authenticateToken, getDefaultHttpAuthentication } from "../middleware/auth.js";
 import { socketSessionRegistry } from "../security/socketSessionRegistry.js";
+import { isAccountActive } from "../security/account.js";
+import { normalizeEmail, requireOnlyFields } from "../middleware/requestSecurity.js";
+import { logSafeError } from "../middleware/safeErrors.js";
 import {
 	consumeOAuthTransactionRecord,
 	createOAuthBindingCookie,
@@ -30,6 +33,25 @@ const authenticateSession = getDefaultHttpAuthentication();
 const CSRF_COOKIE_NAME = config.isProduction ? "__Host-codeclash_csrf" : "codeclash_csrf";
 const PRE_AUTH_COOKIE_NAME = config.isProduction ? "__Host-codeclash_pre_auth" : "codeclash_pre_auth";
 const PRE_AUTH_CONTEXT_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const DUMMY_BCRYPT_HASH = "$2b$10$UL.Fbz4TkYHGtLrNQKb/oecLliEDlQfBG/ue/2z0ZpLTEdj8HNdeq";
+const AUTH_FIELDS = new Set(["email", "password", "role", "userType"]);
+const REGISTRATION_ACCEPTED_MESSAGE = "If the account can be created, you can continue by logging in.";
+
+function respondWithRegistrationAccepted(res) {
+	return res.status(202).json({ message: REGISTRATION_ACCEPTED_MESSAGE });
+}
+
+function isAuthPayload(req, res, allowedFields = AUTH_FIELDS) {
+	if (!requireOnlyFields(req.body, allowedFields)) {
+		res.status(400).json({ message: "Invalid request data", requestId: res.locals?.requestId });
+		return false;
+	}
+	return true;
+}
+
+function findUserByEmail(email) {
+	return User.findOne({ email });
+}
 
 function csrfCookieValue(token, clear = false) {
 	const expires = clear ? "Thu, 01 Jan 1970 00:00:00 GMT" : new Date(Date.now() + 15 * 60 * 1000).toUTCString();
@@ -106,7 +128,7 @@ function requirePreAuthCsrf(req, res, next) {
 }
 
 function oauthError(res, status, message) {
-	return res.status(status).json({ message });
+	return res.status(status).json({ message, requestId: res.locals?.requestId });
 }
 
 function setBindingCookie(res, provider, secret) {
@@ -157,7 +179,8 @@ async function consumeOAuthTransaction(req, res, provider) {
 			state,
 			bindingSecret,
 		});
-	} catch {
+	} catch (error) {
+		logSafeError(req, error, "oauth_transaction_lookup_failed");
 		return { error: oauthError(res, 400, "OAuth transaction could not be validated") };
 	}
 
@@ -181,12 +204,17 @@ router.get("/csrf", async (req, res) => {
 	}
 	const existingSessionToken = sessionCookies.read(req);
 	if (existingSessionToken) {
-		const { lookupSession } = await import("../security/sessionService.js");
-		const result = await lookupSession(existingSessionToken);
-		if (result?.session) {
-			const csrfToken = csrfUtilities.sign(result.session.sessionIdHash);
-			res.append("Set-Cookie", csrfCookieValue(csrfToken));
-			return res.json({ csrfToken });
+		try {
+			const { lookupSession } = await import("../security/sessionService.js");
+			const result = await lookupSession(existingSessionToken);
+			if (result?.session) {
+				const csrfToken = csrfUtilities.sign(result.session.sessionIdHash);
+				res.append("Set-Cookie", csrfCookieValue(csrfToken));
+				return res.json({ csrfToken });
+			}
+		} catch (error) {
+			logSafeError(req, error, "csrf_session_lookup_failed");
+			return res.status(503).json({ message: "Unable to initialize request protection" });
 		}
 	}
 	let context = cookies.get(PRE_AUTH_COOKIE_NAME);
@@ -201,50 +229,48 @@ router.get("/csrf", async (req, res) => {
 });
 
 router.post("/signup", requirePreAuthCsrf, async (req, res) => {
-	const { email, password } = req.body;
-	if (!email || !password) {
-		return res.status(400).json({ message: "All fields required" });
+	if (!isAuthPayload(req, res)) return;
+	const email = normalizeEmail(req.body?.email);
+	const password = req.body?.password;
+	const passwordBytes = typeof password === "string" ? Buffer.byteLength(password, "utf8") : 0;
+	if (!email || typeof password !== "string" || passwordBytes < 8 || passwordBytes > 72) {
+		return res.status(400).json({
+			message: "Enter a valid email and a password between 8 and 72 UTF-8 bytes.",
+		});
 	}
 	try {
-		const existing = await User.findOne({ email });
+		const existing = await findUserByEmail(email);
 		if (existing) {
-			return res.status(400).json({
-				message: `Email already registered as ${existing.role}. Please login instead or use a different email.`,
-			});
+			return respondWithRegistrationAccepted(res);
 		}
 		const hashed = await bcrypt.hash(password, 10);
-		const user = await User.create({ email, password: hashed, role: "participant" });
-		if (!config.httpSessionAuthEnabled) {
-			const token = signToken(String(user._id), user.role);
-			return res.status(201).json({ token, redirect: "/prompt", role: user.role });
-		}
-		const sessionResult = await createSession(String(user._id));
-		const csrfToken = issueAuthenticatedSession(res, sessionResult);
-		return res.status(201).json({
-			redirect: "/prompt",
-			role: user.role,
-			csrfToken,
-			user: { id: String(user._id), email: user.email, role: user.role },
+		await User.create({ email, password: hashed, role: "participant" });
+		return respondWithRegistrationAccepted(res);
+	} catch (error) {
+		if (error?.code === 11000) return respondWithRegistrationAccepted(res);
+		logSafeError(req, error, "signup_failed");
+		return res.status(500).json({
+			message: "Server error during signup.",
+			requestId: res.locals?.requestId,
 		});
-	} catch {
-		return res.status(500).json({ message: "Server error during signup." });
 	}
 });
 
 router.post("/login", requirePreAuthCsrf, async (req, res) => {
-	const { email, password } = req.body;
-	if (!email || !password) {
-		return res.status(400).json({ message: "All fields required" });
+	if (!isAuthPayload(req, res)) return;
+	const email = normalizeEmail(req.body?.email);
+	const password = req.body?.password;
+	if (!email || typeof password !== "string") {
+		return res.status(400).json({ message: "Enter a valid email and password." });
 	}
 	try {
-		const user = await User.findOne({ email });
-		if (!user) {
-			return res.status(400).json({ message: "No account found with this email. Please signup first." });
+		const user = await findUserByEmail(email);
+		const ok = await bcrypt.compare(password, user?.password || DUMMY_BCRYPT_HASH);
+		if (!user || !ok || !isAccountActive(user)) {
+			return res.status(401).json({ message: "Invalid email or password." });
 		}
-		const ok = await bcrypt.compare(password, user.password);
-		if (!ok) return res.status(400).json({ message: "Invalid credentials." });
 		if (!config.httpSessionAuthEnabled) {
-			const token = signToken(String(user._id), user.role);
+			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			const redirect = user.role === "host" ? "/host" : "/prompt";
 			return res.status(200).json({ token, redirect, role: user.role });
 		}
@@ -257,12 +283,17 @@ router.post("/login", requirePreAuthCsrf, async (req, res) => {
 			csrfToken,
 			user: { id: String(user._id), email: user.email, role: user.role },
 		});
-	} catch {
-		return res.status(500).json({ message: "Server error during login." });
+	} catch (error) {
+		logSafeError(req, error, "login_failed");
+		return res.status(500).json({
+			message: "Server error during login.",
+			requestId: res.locals?.requestId,
+		});
 	}
 });
 
 router.post("/google", requirePreAuthCsrf, async (_req, res) => {
+	if (!isAuthPayload(_req, res, new Set())) return;
 	if (!config.googleOAuth.enabled) {
 		return oauthError(res, 503, "Google OAuth is not configured");
 	}
@@ -284,13 +315,15 @@ router.post("/google", requirePreAuthCsrf, async (_req, res) => {
 			redirect_uri: config.googleOAuth.redirectUri,
 		});
 		return res.json({ authUrl });
-	} catch {
+	} catch (error) {
+		logSafeError(_req, error, "google_oauth_start_failed");
 		return oauthError(res, 500, "Failed to start Google authentication");
 	}
 });
 
 router.post("/google/callback", async (req, res) => {
 	clearBindingCookie(res, "google");
+	if (!isAuthPayload(req, res, new Set(["state", "code", "providerError", "role", "userType"]))) return;
 	if (!config.googleOAuth.enabled) {
 		return oauthError(res, 503, "Google OAuth is not configured");
 	}
@@ -332,7 +365,7 @@ router.post("/google/callback", async (req, res) => {
 		});
 
 		if (!config.httpSessionAuthEnabled) {
-			const token = signToken(String(user._id), user.role);
+			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			return res.status(200).json({
 				token,
 				redirect: user.role === "host" ? "/host" : "/prompt",
@@ -346,12 +379,14 @@ router.post("/google/callback", async (req, res) => {
 			csrfToken,
 			user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 		});
-	} catch {
+	} catch (error) {
+		logSafeError(req, error, "google_oauth_callback_failed");
 		return oauthError(res, 400, "Google authentication failed");
 	}
 });
 
 router.post("/github", requirePreAuthCsrf, async (_req, res) => {
+	if (!isAuthPayload(_req, res, new Set())) return;
 	if (!config.githubOAuth.enabled) {
 		return oauthError(res, 503, "GitHub OAuth is not configured");
 	}
@@ -364,13 +399,15 @@ router.post("/github", requirePreAuthCsrf, async (_req, res) => {
 			state,
 		});
 		return res.json({ authUrl: `https://github.com/login/oauth/authorize?${params.toString()}` });
-	} catch {
+	} catch (error) {
+		logSafeError(_req, error, "github_oauth_start_failed");
 		return oauthError(res, 500, "Failed to start GitHub authentication");
 	}
 });
 
 router.post("/github/callback", async (req, res) => {
 	clearBindingCookie(res, "github");
+	if (!isAuthPayload(req, res, new Set(["state", "code", "providerError", "role", "userType"]))) return;
 	if (!config.githubOAuth.enabled) {
 		return oauthError(res, 503, "GitHub OAuth is not configured");
 	}
@@ -436,7 +473,7 @@ router.post("/github/callback", async (req, res) => {
 		});
 
 		if (!config.httpSessionAuthEnabled) {
-			const token = signToken(String(user._id), user.role);
+			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			return res.status(200).json({
 				token,
 				redirect: user.role === "host" ? "/host" : "/prompt",
@@ -450,7 +487,8 @@ router.post("/github/callback", async (req, res) => {
 			csrfToken,
 			user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 		});
-	} catch {
+	} catch (error) {
+		logSafeError(req, error, "github_oauth_callback_failed");
 		return oauthError(res, 400, "GitHub authentication failed");
 	}
 });
@@ -476,6 +514,7 @@ function requireLogoutAuthentication(req, res, next) {
 }
 
 router.post("/logout", requireLogoutAuthentication, async (req, res) => {
+	if (!isAuthPayload(req, res, new Set())) return;
 	if (!config.httpSessionAuthEnabled) {
 		return res.status(200).json({ success: true });
 	}
@@ -490,10 +529,14 @@ router.post("/logout", requireLogoutAuthentication, async (req, res) => {
 		res.append("Set-Cookie", csrfCookieValue("", true));
 		res.append("Set-Cookie", preAuthCookieValue("", true));
 		return res.status(200).json({ success: true });
-	} catch {
+	} catch (error) {
+		logSafeError(req, error, "logout_failed");
 		sessionCookies.clear(res);
 		res.append("Set-Cookie", csrfCookieValue("", true));
-		return res.status(500).json({ message: "Unable to complete logout" });
+		return res.status(500).json({
+			message: "Unable to complete logout",
+			requestId: res.locals?.requestId,
+		});
 	}
 });
 

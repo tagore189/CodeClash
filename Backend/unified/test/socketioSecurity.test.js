@@ -46,6 +46,8 @@ function createTestHarness(options = {}) {
   ];
 
   const submissions = new Map();
+  const userLookupFailures = new Set();
+  let legacyChallengeFindCalls = 0;
 
   const unified = createUnifiedServer({
     config: {
@@ -64,11 +66,21 @@ function createTestHarness(options = {}) {
       sessionCookies: options.sessionCookies,
       socketRateLimitMax: options.socketRateLimitMax ?? 30,
       socketRateLimitWindowMs: options.socketRateLimitWindowMs ?? 10000,
+      socketRevalidationTimeoutMs: options.socketRevalidationTimeoutMs ?? 5000,
       UserModel: {
-        findById: async (id) => users.get(String(id)) || null,
+        findById: async (id) => {
+          if (userLookupFailures.has(String(id))) throw new Error("synthetic database failure");
+          return users.get(String(id)) || null;
+        },
       },
       ChallengeModel: {
-        findById: async (id) => legacyChallenges.get(String(id)) || null,
+        findById: async (id) => {
+          legacyChallengeFindCalls += 1;
+          if (legacyChallengeFindCalls === options.delayLegacyChallengeLookupCall) {
+            return new Promise(() => {});
+          }
+          return legacyChallenges.get(String(id)) || null;
+        },
       },
       ProductChallengeModel: {
         findById: async (id) => productChallenges.get(String(id)) || null,
@@ -105,6 +117,8 @@ function createTestHarness(options = {}) {
     users,
     enrollments,
     submissions,
+    legacyChallenges,
+    userLookupFailures,
   };
 }
 
@@ -263,6 +277,144 @@ test("7, 8 & 9. Participant A cannot receive Participant B's code/preview, host 
   assert.equal(previewUpdate.userId, PART_B_ID);
   assert.equal(submissions.has(`${PART_A_ID}:${COMPILER_CHALLENGE_ID}`), false, "Must not overwrite Part A's draft");
   assert.equal(submissions.get(`${PART_B_ID}:${COMPILER_CHALLENGE_ID}`)?.htmlCode, "<h1>Bob's code</h1>");
+});
+
+test("protected outgoing broadcasts revalidate host ownership and fail closed on recipient database errors", async (t) => {
+  const { server, io, users, legacyChallenges, userLookupFailures } = createTestHarness();
+  const url = await startServer(server);
+  t.after(() => stopServer(io, server));
+
+  const host1 = await connectClient(url, jwtService.sign(HOST_1_ID, "host"));
+  const host2 = await connectClient(url, jwtService.sign(HOST_2_ID, "host"));
+  const participant = await connectClient(url, jwtService.sign(PART_A_ID, "participant"));
+  t.after(() => { host1.close(); host2.close(); participant.close(); });
+
+  host1.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  participant.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  let staleOwnerReceived = false;
+  host1.on("participant-code-update", () => { staleOwnerReceived = true; });
+  legacyChallenges.get(COMPILER_CHALLENGE_ID).createdBy = HOST_2_ID;
+  host2.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  const currentOwnerDelivery = waitForEvent(host2, "participant-code-update");
+  participant.emit("code-update", {
+    challengeId: COMPILER_CHALLENGE_ID,
+    htmlCode: "<h1>current owner only</h1>",
+  });
+  await currentOwnerDelivery;
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(staleOwnerReceived, false);
+
+  users.get(HOST_2_ID).disabled = true;
+  const hostDisconnected = waitForEvent(host2, "disconnect");
+  participant.emit("code-update", {
+    challengeId: COMPILER_CHALLENGE_ID,
+    htmlCode: "<h1>disabled owner</h1>",
+  });
+  await hostDisconnected;
+  assert.equal(staleOwnerReceived, false);
+
+  users.get(HOST_2_ID).disabled = false;
+  legacyChallenges.get(COMPILER_CHALLENGE_ID).createdBy = HOST_2_ID;
+  const recoveredHost = await connectClient(url, jwtService.sign(HOST_2_ID, "host"));
+  t.after(() => recoveredHost.close());
+  recoveredHost.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const databaseFailureDisconnect = waitForEvent(recoveredHost, "disconnect");
+  userLookupFailures.add(HOST_2_ID);
+  participant.emit("code-update", {
+    challengeId: COMPILER_CHALLENGE_ID,
+    htmlCode: "<h1>database failure</h1>",
+  });
+  await databaseFailureDisconnect;
+});
+
+test("protected outgoing broadcasts disconnect recipients when authorization times out", async (t) => {
+  const { server, io } = createTestHarness({
+    socketRevalidationTimeoutMs: 25,
+    delayLegacyChallengeLookupCall: 4,
+  });
+  const url = await startServer(server);
+  t.after(() => stopServer(io, server));
+
+  const host = await connectClient(url, jwtService.sign(HOST_1_ID, "host"));
+  const participant = await connectClient(url, jwtService.sign(PART_A_ID, "participant"));
+  t.after(() => { host.close(); participant.close(); });
+
+  host.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  participant.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  let receivedProtectedData = false;
+  host.on("participant-code-update", () => { receivedProtectedData = true; });
+  const hostDisconnected = waitForEvent(host, "disconnect");
+  participant.emit("code-update", {
+    challengeId: COMPILER_CHALLENGE_ID,
+    htmlCode: "<h1>authorization timeout</h1>",
+  });
+
+  await hostDisconnected;
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(receivedProtectedData, false);
+});
+
+test("expired host bearer tokens cannot receive protected outgoing broadcasts", async (t) => {
+  const { server, io } = createTestHarness();
+  const url = await startServer(server);
+  t.after(() => stopServer(io, server));
+
+  const host = await connectClient(url, jwtService.sign(HOST_1_ID, "host"));
+  const participant = await connectClient(url, jwtService.sign(PART_A_ID, "participant"));
+  t.after(() => { host.close(); participant.close(); });
+
+  host.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  participant.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const serverHost = io.sockets.sockets.get(host.id);
+  assert.ok(serverHost);
+  serverHost.data.tokenDecoded.exp = Math.floor(Date.now() / 1000) - 1;
+
+  let receivedProtectedData = false;
+  host.on("participant-code-update", () => { receivedProtectedData = true; });
+  const hostDisconnected = waitForEvent(host, "disconnect");
+  participant.emit("code-update", {
+    challengeId: COMPILER_CHALLENGE_ID,
+    htmlCode: "<h1>expired session</h1>",
+  });
+  await hostDisconnected;
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(receivedProtectedData, false);
+});
+
+test("removing participant enrollment prevents protected code and preview delivery", async (t) => {
+  const { server, io, enrollments } = createTestHarness();
+  const url = await startServer(server);
+  t.after(() => stopServer(io, server));
+
+  const host = await connectClient(url, jwtService.sign(HOST_1_ID, "host"));
+  const participant = await connectClient(url, jwtService.sign(PART_A_ID, "participant"));
+  t.after(() => { host.close(); participant.close(); });
+
+  host.emit("join-challenge", PRODUCT_CHALLENGE_A_ID);
+  participant.emit("join-challenge", PRODUCT_CHALLENGE_A_ID);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  let receivedProtectedData = false;
+  host.on("participant-code-update", () => { receivedProtectedData = true; });
+  host.on("participant-preview-update", () => { receivedProtectedData = true; });
+  enrollments[0].status = "withdrawn";
+
+  const rejected = waitForEvent(participant, "error-message");
+  participant.emit("code-update", {
+    challengeId: PRODUCT_CHALLENGE_A_ID,
+    htmlCode: "<h1>removed enrollment</h1>",
+  });
+  await rejected;
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(receivedProtectedData, false);
 });
 
 test("10 & 12. Switching from Challenge A to Challenge B leaves A and rejects cross-challenge updates", async (t) => {
@@ -434,11 +586,12 @@ test("17. Cookie mode accepts a valid session cookie and rejects bearer-only cre
     sessionIdHash: "64byte-hash",
     expiresAt: new Date(Date.now() + 60000),
   };
-  const lookupSession = async (token) => token === "valid-session"
+  let sessionRevoked = false;
+  const lookupSession = async (token) => token === "valid-session" && !sessionRevoked
     ? { session, user: participant }
     : null;
 
-  const { server, io } = createTestHarness({
+  const { server, io, submissions } = createTestHarness({
     httpSessionAuthEnabled: true,
     lookupSession,
     sessionCookies,
@@ -462,6 +615,57 @@ test("17. Cookie mode accepts a valid session cookie and rejects bearer-only cre
     withCredentials: true,
   });
   t.after(() => cookieClient.close());
+
+  const sameOriginPollingClient = await connectClient(url, undefined, {
+    transports: ["polling"],
+    extraHeaders: {
+      Referer: "http://localhost:5173/compiler/challenge",
+      Cookie: "codeclash_session=valid-session",
+    },
+    withCredentials: true,
+  });
+  t.after(() => sameOriginPollingClient.close());
+
+  sameOriginPollingClient.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  sameOriginPollingClient.emit("code-update", {
+    challengeId: COMPILER_CHALLENGE_ID,
+    htmlCode: "<h1>cookie session update</h1>",
+  });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(
+    submissions.get(`${PART_A_ID}:${COMPILER_CHALLENGE_ID}`)?.htmlCode,
+    "<h1>cookie session update</h1>",
+  );
+
+  const revokedDisconnect = waitForEvent(cookieClient, "disconnect");
+  sessionRevoked = true;
+  cookieClient.emit("join-challenge", COMPILER_CHALLENGE_ID);
+  await revokedDisconnect;
+
+  const expiredDisconnect = waitForEvent(sameOriginPollingClient, "disconnect");
+  sessionRevoked = false;
+  session.expiresAt = new Date(Date.now() - 1000);
+  sameOriginPollingClient.emit("code-update", {
+    challengeId: COMPILER_CHALLENGE_ID,
+    htmlCode: "<h1>expired cookie session</h1>",
+  });
+  await expiredDisconnect;
+  assert.equal(
+    submissions.get(`${PART_A_ID}:${COMPILER_CHALLENGE_ID}`)?.htmlCode,
+    "<h1>cookie session update</h1>",
+  );
+
+  await assert.rejects(
+    () => connectClient(url, undefined, {
+      transports: ["polling"],
+      extraHeaders: {
+        Referer: "https://attacker.example/compiler/challenge",
+        Cookie: "codeclash_session=valid-session",
+      },
+    }),
+    /xhr poll error|Origin validation failed|Authentication required/,
+  );
 
   await assert.rejects(
     () => connectClient(url, undefined, {

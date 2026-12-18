@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { isIP } from "node:net";
+import proxyaddr from "proxy-addr";
 
 const DEVELOPMENT_CORS_ORIGINS = [
   "http://localhost:5173",
@@ -93,6 +95,47 @@ function parseCorsOrigins(value, nodeEnv) {
   return [...new Set(origins)];
 }
 
+function parseTrustedProxyCidrs(value) {
+  const entries = (value || "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  if (entries.length > 20) {
+    configurationError("TRUSTED_PROXY_CIDRS", "may contain at most 20 trusted proxy networks");
+  }
+
+  for (const entry of entries) {
+    const [address, prefixText, extra] = entry.split("/");
+    const version = isIP(address);
+    const prefix = prefixText === undefined
+      ? version === 4 ? 32 : 128
+      : Number(prefixText);
+    const minimumPrefix = version === 4 ? 16 : 32;
+    const maximumPrefix = version === 4 ? 32 : 128;
+    if (
+      extra !== undefined ||
+      version === 0 ||
+      !Number.isInteger(prefix) ||
+      prefix < minimumPrefix ||
+      prefix > maximumPrefix
+    ) {
+      configurationError(
+        "TRUSTED_PROXY_CIDRS",
+        "must contain literal IPv4/IPv6 addresses or narrowly scoped CIDRs",
+      );
+    }
+  }
+
+  try {
+    proxyaddr.compile(entries);
+  } catch {
+    configurationError("TRUSTED_PROXY_CIDRS", "contains an invalid proxy network");
+  }
+
+  return entries;
+}
+
 function parseOAuthCredentials(env, provider) {
   const prefix = `${provider}_`;
   const clientId = (env[`${prefix}CLIENT_ID`] || "").trim();
@@ -181,6 +224,18 @@ function parseProductArenaEnabled(env) {
   if (value === "true") return true;
   if (value === "false") return false;
   configurationError("PRODUCT_ARENA_ENABLED", "must be exactly true or false");
+}
+
+function parseRateLimitStore(value, nodeEnv) {
+  const requested = (value || "").trim().toLowerCase();
+  if (requested && !["memory", "mongodb"].includes(requested)) {
+    configurationError("RATE_LIMIT_STORE", "must be memory or mongodb");
+  }
+  const store = requested || (nodeEnv === "production" ? "mongodb" : "memory");
+  if (nodeEnv === "production" && store !== "mongodb") {
+    configurationError("RATE_LIMIT_STORE", "production requires the shared MongoDB store");
+  }
+  return store;
 }
 
 function parseAllowInsecureDevelopmentCookies(env, nodeEnv) {
@@ -370,16 +425,74 @@ export function createConfig(env = process.env) {
   );
   const allowInsecureDevelopmentCookies = parseAllowInsecureDevelopmentCookies(env, nodeEnv);
   const httpSessionAuthEnabled = parseHttpSessionAuthEnabled(env, nodeEnv);
+  const apiRateLimitWindowMs = parseOptionalPositiveInteger(
+    env.API_RATE_LIMIT_WINDOW_MS,
+    "API_RATE_LIMIT_WINDOW_MS",
+    900000,
+    3600000,
+  );
+  const apiRateLimitMaxRequests = parseOptionalPositiveInteger(
+    env.API_RATE_LIMIT_MAX_REQUESTS,
+    "API_RATE_LIMIT_MAX_REQUESTS",
+    10000,
+    50000,
+  );
+  const loginRateLimitWindowMs = parseOptionalPositiveInteger(
+    env.LOGIN_RATE_LIMIT_WINDOW_MS,
+    "LOGIN_RATE_LIMIT_WINDOW_MS",
+    900000,
+    86400000,
+  );
+  const loginRateLimitMaxFailures = parseOptionalPositiveInteger(
+    env.LOGIN_RATE_LIMIT_MAX_FAILURES,
+    "LOGIN_RATE_LIMIT_MAX_FAILURES",
+    10,
+    1000,
+  );
+  const loginIpRateLimitMaxFailures = parseOptionalPositiveInteger(
+    env.LOGIN_IP_RATE_LIMIT_MAX_FAILURES,
+    "LOGIN_IP_RATE_LIMIT_MAX_FAILURES",
+    300,
+    50000,
+  );
+  const registrationRateLimitWindowMs = parseOptionalPositiveInteger(
+    env.REGISTRATION_RATE_LIMIT_WINDOW_MS,
+    "REGISTRATION_RATE_LIMIT_WINDOW_MS",
+    3600000,
+    86400000,
+  );
+  const registrationRateLimitMaxAttempts = parseOptionalPositiveInteger(
+    env.REGISTRATION_RATE_LIMIT_MAX_ATTEMPTS,
+    "REGISTRATION_RATE_LIMIT_MAX_ATTEMPTS",
+    3,
+    100,
+  );
+  const registrationIpRateLimitMaxAttempts = parseOptionalPositiveInteger(
+    env.REGISTRATION_IP_RATE_LIMIT_MAX_ATTEMPTS,
+    "REGISTRATION_IP_RATE_LIMIT_MAX_ATTEMPTS",
+    1200,
+    50000,
+  );
   return Object.freeze({
     nodeEnv,
     isProduction,
     mongoUri,
     jwtSecret,
     port,
+    rateLimitStore: parseRateLimitStore(env.RATE_LIMIT_STORE, nodeEnv),
     sessionTtlSeconds,
     allowInsecureDevelopmentCookies,
     httpSessionAuthEnabled,
     corsOrigins: parseCorsOrigins(env.CORS_ORIGINS, nodeEnv),
+    trustedProxyCidrs: parseTrustedProxyCidrs(env.TRUSTED_PROXY_CIDRS),
+    apiRateLimitWindowMs,
+    apiRateLimitMaxRequests,
+    loginRateLimitWindowMs,
+    loginRateLimitMaxFailures,
+    loginIpRateLimitMaxFailures,
+    registrationRateLimitWindowMs,
+    registrationRateLimitMaxAttempts,
+    registrationIpRateLimitMaxAttempts,
     googleOAuth: Object.freeze(parseOAuthCredentials(env, "GOOGLE")),
     githubOAuth: Object.freeze(parseOAuthCredentials(env, "GITHUB")),
     productArenaEnabled,

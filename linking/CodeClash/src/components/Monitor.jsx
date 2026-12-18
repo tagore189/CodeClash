@@ -67,8 +67,6 @@ export default function Monitor() {
   const fetchSubmissions = useCallback(async () => {
     try {
       const data = await getSubmissions();
-      console.log("📥 Fetched submissions:", data);
-      console.log("📋 First submission sample:", data[0]);
       setSubmissions(data);
       setLoading(false);
     } catch (err) {
@@ -125,7 +123,7 @@ export default function Monitor() {
   };
 
   const getLiveParticipantData = (submission) => {
-    const userId = submission._id || submission.id;
+    const userId = submission.userId || submission._id || submission.id;
     return liveParticipants[userId] || null;
   };
 
@@ -145,7 +143,7 @@ export default function Monitor() {
       }
       return true; // Show all if no challenge ID in URL
     })
-    .map((s, idx) => {
+    .map((s) => {
       // Extract code from files array if available
       const htmlFile = s.files?.find(f => f.filename?.endsWith('.html'));
       const cssFile = s.files?.find(f => f.filename?.endsWith('.css'));
@@ -155,21 +153,9 @@ export default function Monitor() {
       const cssCode = cssFile?.content || s.cssCode || "";
       const jsCode = jsFile?.content || s.jsCode || "";
       
-      console.log(`📊 Normalizing submission #${idx + 1}:`, {
-        id: s._id,
-        username: s.username,
-        challengeId: s.challengeId || s.contest?._id,
-        originalHtmlCode: s.htmlCode?.substring(0, 50),
-        originalCssCode: s.cssCode?.substring(0, 50),
-        originalJsCode: s.jsCode?.substring(0, 50),
-        filesArray: s.files,
-        normalizedHtmlCode: htmlCode?.substring(0, 50),
-        normalizedCssCode: cssCode?.substring(0, 50),
-        normalizedJsCode: jsCode?.substring(0, 50)
-      });
-      
       return {
         _id: s._id || s.id,
+        userId: s.userId,
         username: s.username || s.user?.name || s.user || "Unknown",
         status: s.status || "Submitted",
         submittedAt: s.status === 'Draft' ? "— Drafting —" : (s.submittedAt ? new Date(s.submittedAt).toLocaleString() : "— Pending —"),
@@ -467,11 +453,7 @@ export default function Monitor() {
   <body>
     ${getLiveParticipantData(viewingSubmission)?.htmlCode || viewingSubmission.htmlCode || "<p style='color: #666; text-align: center; margin-top: 50px;'>No preview available</p>"}
     <script>
-      try {
-        ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
-      } catch(e) {
-        console.error('JavaScript Error:', e);
-      }
+      ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
     </script>
   </body>
 </html>`
@@ -521,11 +503,7 @@ export default function Monitor() {
   <body>
     ${getLiveParticipantData(viewingSubmission)?.htmlCode || viewingSubmission.htmlCode || "<p style='color: #666; text-align: center; margin-top: 50px;'>No preview available</p>"}
     <script>
-      try {
-        ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
-      } catch(e) {
-        console.error('JavaScript Error:', e);
-      }
+      ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
     </script>
   </body>
 </html>`

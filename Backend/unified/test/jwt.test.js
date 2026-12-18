@@ -15,9 +15,16 @@ test("JWT service preserves payload and one-day expiry", () => {
 
   assert.equal(payload.id, "test-user-id");
   assert.equal(payload.role, "participant");
+  assert.equal(payload.tokenVersion, undefined);
   assert.equal(payload.exp - payload.iat, 24 * 60 * 60);
   assert.equal(Object.hasOwn(payload, "iss"), false);
   assert.equal(Object.hasOwn(payload, "aud"), false);
+});
+
+test("JWT service includes a non-negative token version when provided", () => {
+  const service = createJwtService("test-secret");
+  const token = service.sign("test-user-id", "participant", 3);
+  assert.equal(service.verify(token).tokenVersion, 3);
 });
 
 test("JWT verification rejects expired, malformed, and incorrectly signed tokens", () => {

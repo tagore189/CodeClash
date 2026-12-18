@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { getConfig } from "./config.js";
 import { createUnifiedServer } from "./appServer.js";
+import { logSafeError } from "./middleware/safeErrors.js";
 
 import User from "./models/User.js";
 import OAuthTransaction from "./models/OAuthTransaction.js";
@@ -27,7 +28,7 @@ mongoose
       await OAuthTransaction.createIndexes();
       console.log("🔧 OAuth transaction indexes created");
     } catch (e) {
-      console.error("Index sync error:", e.message);
+      logSafeError(null, e, "database_index_sync_failed");
     }
     if (config.productArenaEnabled) {
       try {
@@ -69,7 +70,7 @@ mongoose
           },
         });
       } catch (error) {
-        console.error("Product Arena index creation failed; server will not start:", error.message);
+        logSafeError(null, error, "product_arena_startup_failed");
         process.exit(1);
       }
     } else {
@@ -79,8 +80,8 @@ mongoose
       );
     }
   })
-  .catch((err) => {
-    console.error("❌ MongoDB error:", err.message);
+  .catch((error) => {
+    logSafeError(null, error, "mongodb_connection_failed");
     process.exit(1);
   });
 

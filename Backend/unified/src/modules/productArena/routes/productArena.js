@@ -41,33 +41,72 @@ import {
 import { AiProviderError, AiProviderTimeoutError, AiServiceUnavailableError } from "../ai/provider.js";
 import { getEvaluationForActor, listChallengeEvaluationsForHost, publicEvaluationView, requestEvaluation } from "../services/productEvaluationService.js";
 import { getRepositoryEvidenceForActor } from "../services/repositoryInspectionService.js";
+import { createRateLimiter, authenticatedUserKey } from "../../../middleware/rateLimit.js";
 import {
 	finalizeEvaluation,
 	getAiAssessmentForActor,
 	submitHostReview,
 } from "../services/productEvaluationAiService.js";
+import { logSafeError } from "../../../middleware/safeErrors.js";
 
 const router = express.Router();
 const requireHost = [authenticateToken, requireRole("host")];
 const requireParticipant = [authenticateToken, requireRole("participant")];
+const productMutationLimiter = createRateLimiter({
+	name: "product-arena-mutation-user",
+	windowMs: 60000,
+	limit: 60,
+	keyGenerator: authenticatedUserKey,
+});
+const participantSubmissionLimiter = createRateLimiter({
+	name: "product-arena-submission-user",
+	windowMs: 60000,
+	limit: 30,
+	keyGenerator: authenticatedUserKey,
+});
+const aiGenerationLimiter = createRateLimiter({
+	name: "product-arena-ai-generation-user",
+	windowMs: 3600000,
+	limit: 10,
+	keyGenerator: authenticatedUserKey,
+});
+const aiImprovementLimiter = createRateLimiter({
+	name: "product-arena-ai-improvement-user",
+	windowMs: 3600000,
+	limit: 20,
+	keyGenerator: authenticatedUserKey,
+});
+const evaluationRequestLimiter = createRateLimiter({
+	name: "product-arena-evaluation-user",
+	windowMs: 3600000,
+	limit: 20,
+	keyGenerator: authenticatedUserKey,
+});
+const repositoryInspectionLimiter = createRateLimiter({
+	name: "product-arena-repository-inspection-user",
+	windowMs: 3600000,
+	limit: 5,
+	keyGenerator: authenticatedUserKey,
+});
 
 function respondWithError(res, error) {
-	if (error instanceof AiServiceUnavailableError) return res.status(503).json({ success: false, message: error.message });
-	if (error instanceof AiProviderTimeoutError) return res.status(504).json({ success: false, message: "AI provider request timed out" });
-	if (error instanceof AiProviderError) return res.status(502).json({ success: false, message: "AI provider request failed" });
-	if (error?.code === "AI_RATE_LIMIT") return res.status(429).json({ success: false, message: error.message });
-	if (error?.code === "AI_QUOTA_UNAVAILABLE") return res.status(503).json({ success: false, message: error.message });
+	logSafeError(res.req, error, "product_arena_request_failed");
+	const requestId = res.locals?.requestId;
+	if (error instanceof AiServiceUnavailableError) return res.status(503).json({ success: false, message: "AI service is temporarily unavailable", requestId });
+	if (error instanceof AiProviderTimeoutError) return res.status(504).json({ success: false, message: "AI provider request timed out", requestId });
+	if (error instanceof AiProviderError) return res.status(502).json({ success: false, message: "AI provider request failed", requestId });
+	if (error?.code === "AI_RATE_LIMIT") return res.status(429).json({ success: false, message: "AI request limit reached", requestId });
+	if (error?.code === "AI_QUOTA_UNAVAILABLE") return res.status(503).json({ success: false, message: "AI service is temporarily unavailable", requestId });
 	if (error?.code === 11000) {
-		return res.status(409).json({ success: false, message: "Already enrolled in this challenge" });
+		return res.status(409).json({ success: false, message: "Already enrolled in this challenge", requestId });
 	}
 	if (error instanceof ProductArenaTransactionsUnavailableError) {
-		return res.status(503).json({ success: false, message: error.message });
+		return res.status(503).json({ success: false, message: "This operation is temporarily unavailable", requestId });
 	}
 	if (error?.name === "ValidationError" || error?.name === "CastError") {
-		return res.status(400).json({ success: false, message: "Invalid Product Arena data" });
+		return res.status(400).json({ success: false, message: "Invalid Product Arena data", requestId });
 	}
-	console.error("Product Arena request failed:", error);
-	return res.status(500).json({ success: false, message: "Product Arena request failed" });
+	return res.status(500).json({ success: false, message: "Product Arena request failed", requestId });
 }
 
 function validateAiBody(validator) {
@@ -145,7 +184,7 @@ router.get("/enrollments/mine", ...requireParticipant, async (req, res) => {
 	}
 });
 
-router.post("/challenges", ...requireHost, validateBody(), async (req, res) => {
+router.post("/challenges", ...requireHost, productMutationLimiter, validateBody(), async (req, res) => {
 	try {
 		const challenge = await createDraft(req.user._id, req.body);
 		return res.status(201).json({ success: true, data: challenge });
@@ -154,14 +193,14 @@ router.post("/challenges", ...requireHost, validateBody(), async (req, res) => {
 	}
 });
 
-router.post("/ai/challenges/generate", ...requireHost, validateAiBody(validateGenerationRequest), async (req, res) => {
+router.post("/ai/challenges/generate", ...requireHost, aiGenerationLimiter, validateAiBody(validateGenerationRequest), async (req, res) => {
 	try {
 		const challenge = await generateAiDraft(req.user._id, req.body);
 		return res.status(201).json({ success: true, data: challenge });
 	} catch (error) { return respondWithError(res, error); }
 });
 
-router.post("/ai/challenges/:id/improve", ...requireHost, validateChallengeId, validateAiBody(validateImprovementRequest), async (req, res) => {
+router.post("/ai/challenges/:id/improve", ...requireHost, aiImprovementLimiter, validateChallengeId, validateAiBody(validateImprovementRequest), async (req, res) => {
 	try {
 		const proposal = await proposeAiImprovement(req.params.id, req.user._id, req.body);
 		if (!proposal) return res.status(404).json({ success: false, message: "Draft not found" });
@@ -169,7 +208,7 @@ router.post("/ai/challenges/:id/improve", ...requireHost, validateChallengeId, v
 	} catch (error) { return respondWithError(res, error); }
 });
 
-router.post("/ai/challenges/:id/improvements/:proposalId/accept", ...requireHost, validateChallengeId, async (req, res) => {
+router.post("/ai/challenges/:id/improvements/:proposalId/accept", ...requireHost, productMutationLimiter, validateChallengeId, async (req, res) => {
 	if (!req.body || Object.keys(req.body).length !== 1 || !Number.isSafeInteger(req.body.revision) || req.body.revision < 0) return res.status(400).json({ success: false, message: "revision must be a non-negative safe integer" });
 	try {
 		const result = await acceptAiImprovement(req.params.id, req.user._id, req.params.proposalId, req.body.revision);
@@ -183,6 +222,7 @@ router.post("/ai/challenges/:id/improvements/:proposalId/accept", ...requireHost
 router.put(
 	"/challenges/:id",
 	...requireHost,
+	productMutationLimiter,
 	validateChallengeId,
 	validateBody({ allowRevision: true }),
 	async (req, res) => {
@@ -208,6 +248,7 @@ router.put(
 router.post(
 	"/challenges/:id/publish",
 	...requireHost,
+	productMutationLimiter,
 	validateChallengeId,
 	async (req, res) => {
 		if (Object.keys(req.body || {}).length > 0) {
@@ -241,6 +282,7 @@ router.post(
 router.post(
 	"/challenges/:id/archive",
 	...requireHost,
+	productMutationLimiter,
 	validateChallengeId,
 	async (req, res) => {
 		if (Object.keys(req.body || {}).length > 0) {
@@ -261,6 +303,7 @@ router.post(
 router.post(
 	"/challenges/:id/enroll",
 	...requireParticipant,
+	productMutationLimiter,
 	validateChallengeId,
 	async (req, res) => {
 		if (Object.keys(req.body || {}).length > 0) {
@@ -281,6 +324,7 @@ router.post(
 router.post(
 	"/challenges/:id/submissions",
 	...requireParticipant,
+	participantSubmissionLimiter,
 	validateChallengeId,
 	async (req, res) => {
 		const error = validateSubmissionPayload(req.body);
@@ -311,6 +355,7 @@ router.post(
 router.post(
 	"/challenges/:challengeId/submissions/:submissionId/evaluations",
 	...requireHost,
+	evaluationRequestLimiter,
 	validateObjectIdParam("challengeId", "challenge"),
 	validateObjectIdParam("submissionId", "submission"),
 	async (req, res) => {
@@ -339,6 +384,7 @@ router.get(
 router.post(
 	"/evaluations/:evaluationId/repository-inspection",
 	...requireHost,
+	repositoryInspectionLimiter,
 	validateObjectIdParam("evaluationId", "evaluation"),
 	async (req, res) => {
 		if (Object.keys(req.body || {}).length > 0) {
@@ -376,6 +422,7 @@ router.get(
 router.post(
 	"/evaluations/:evaluationId/evaluate",
 	...requireHost,
+	evaluationRequestLimiter,
 	validateObjectIdParam("evaluationId", "evaluation"),
 	async (req, res) => {
 		if (Object.keys(req.body || {}).length > 0) return res.status(400).json({ success: false, message: "AI evaluation requests do not accept a request body" });
@@ -394,6 +441,7 @@ router.post(
 router.post(
 	"/evaluations/:evaluationId/ai-assessment",
 	...requireHost,
+	evaluationRequestLimiter,
 	validateObjectIdParam("evaluationId", "evaluation"),
 	async (req, res) => {
 		if (Object.keys(req.body || {}).length > 0) return res.status(400).json({ success: false, message: "AI evaluation requests do not accept a request body" });
@@ -425,6 +473,7 @@ router.get(
 router.put(
 	"/evaluations/:evaluationId/review",
 	...requireHost,
+	productMutationLimiter,
 	validateObjectIdParam("evaluationId", "evaluation"),
 	async (req, res) => {
 		const body = req.body || {};
@@ -448,6 +497,7 @@ router.put(
 router.post(
 	"/evaluations/:evaluationId/finalize",
 	...requireHost,
+	productMutationLimiter,
 	validateObjectIdParam("evaluationId", "evaluation"),
 	async (req, res) => {
 		const body = req.body || {};
@@ -488,6 +538,7 @@ router.get(
 router.put(
 	"/challenges/:id/submissions/mine",
 	...requireParticipant,
+	participantSubmissionLimiter,
 	validateChallengeId,
 	async (req, res) => {
 		const error = validateSubmissionPayload(req.body, { allowRevision: true });

@@ -32,8 +32,7 @@ const ContactPage = () => {
 
       alert(`Thanks, ${formData.fullname}! We'll get back to you soon.`);
       setFormData({ fullname: "", email: "", subject: "", phone: "", message: "" });
-    } catch (err) {
-      console.error("❌ Error:", err);
+    } catch {
       alert("Something went wrong. Please try again.");
     }
   };

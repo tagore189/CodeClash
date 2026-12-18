@@ -25,20 +25,15 @@ export default function LeaderboardHost() {
   // Fetch all submissions
   const fetchSubmissions = useCallback(async () => {
     try {
-      console.log("📥 Fetching submissions...", { passedUsersLength: passedUsers.length, challengeId });
-      
       // If we have passed users from Monitor (filtered), use them
       if (passedUsers.length > 0) {
-        console.log("✅ Using passed users:", passedUsers.length);
         setSubmissions(passedUsers);
         setLoading(false);
         return;
       }
       
       // Otherwise fetch all submissions
-      console.log("🌐 Fetching from API...");
       const data = await getSubmissions(); // GET /submissions
-      console.log("📊 Received data:", data.length);
       
       // If challengeId is provided, filter by it
       if (challengeId) {
@@ -46,10 +41,8 @@ export default function LeaderboardHost() {
           const submissionChallengeId = s.challengeId || s.contest?._id || s.contestId;
           return submissionChallengeId === challengeId;
         });
-        console.log("🔍 Filtered by challengeId:", filtered.length);
         setSubmissions(filtered);
       } else {
-        console.log("📋 Using all submissions:", data.length);
         setSubmissions(data);
       }
     } catch (err) {
@@ -62,7 +55,6 @@ export default function LeaderboardHost() {
         : "Unable to load submissions.");
       setSubmissions([]); // Set empty array on error
     } finally {
-      console.log("✅ Setting loading to false");
       setLoading(false);
     }
   }, [challengeId, navigate, passedUsers]);
@@ -138,13 +130,6 @@ export default function LeaderboardHost() {
       </>
     );
   }
-
-  console.log("📊 Leaderboard Data:", {
-    submissions: submissions.length,
-    passedUsers: passedUsers.length,
-    challengeId,
-    isFiltered
-  });
 
   return (
     <>

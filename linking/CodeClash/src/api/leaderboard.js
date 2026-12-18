@@ -1,6 +1,6 @@
-import API_BASES from "./apiConfig";
-import { legacyAuthHeaders } from "./apiConfig";
-import { csrfHeaders } from "./csrf";
+import API_BASES from "./apiConfig.js";
+import { legacyAuthHeaders } from "./apiConfig.js";
+import { csrfHeaders } from "./csrf.js";
 
 // Fetch leaderboard (if needed elsewhere)
 export async function getLeaderboard() {
@@ -55,6 +55,7 @@ export async function getSubmissions() {
   return arr.map((e) => {
     return {
       _id: e._id || e.id,
+      userId: e.user?._id || (typeof e.user === "string" ? e.user : null),
       username: e.user?.username || e.username || "Unknown",
       level: e.contest?.level || e.level || "Beginner",
       score: e.score ?? null,

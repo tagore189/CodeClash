@@ -18,6 +18,7 @@ export default function Compiler() {
   const [fullPreview, setFullPreview] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [challenge, setChallenge] = useState(null);
+  const [challengeLoadError, setChallengeLoadError] = useState("");
   const [socket, setSocket] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [pasteWarning, setPasteWarning] = useState(false);
@@ -67,19 +68,6 @@ export default function Compiler() {
       }
     }
   }, [files, activeTab]);
-
-  // Real-time preview updates with debouncing
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      // Force re-render of preview when files change
-      if (Object.keys(files).length > 0) {
-        // This will trigger the srcDoc to regenerate
-        console.log("🔄 Preview updated with files:", Object.keys(files));
-      }
-    }, 300); // 300ms debounce
-
-    return () => clearTimeout(timeoutId);
-  }, [files]);
 
   let storedUsername = localStorage.getItem("username");
   if (!storedUsername) {
@@ -135,9 +123,10 @@ export default function Compiler() {
       try {
         const challengeData = await getChallengeById(challengeId);
         if (!challengeData || typeof challengeData !== "object") {
-          console.error("Challenge not found for id:", challengeId);
+          setChallengeLoadError("This challenge could not be found.");
           return;
         }
+        setChallengeLoadError("");
         setChallenge(challengeData);
 
         if (
@@ -166,8 +155,8 @@ export default function Compiler() {
           setFiles(defaultFiles);
           setActiveTab("index.html");
         }
-      } catch (err) {
-        console.error("❌ Failed to fetch challenge:", err);
+      } catch {
+        setChallengeLoadError("Unable to load this challenge. Please refresh and try again.");
       }
     };
     fetchChallenge();
@@ -365,22 +354,12 @@ export default function Compiler() {
     const startedAt = sessionStorage.getItem("compilerStartedAt");
 
     // Validate required fields
-    console.log("🔍 Validation check:", {
-      contestId,
-      username,
-      userId,
-      email,
-      challenge: challenge
-    });
-
     if (!contestId || contestId === 'null' || contestId === null) {
-      console.error("❌ Invalid contestId:", contestId);
       alert("❌ Invalid challenge ID. Please refresh the page and try again.");
       return;
     }
 
     if (!username || username === 'null' || username === null) {
-      console.error("❌ Invalid username:", username);
       alert("❌ Username is required. Please log in again.");
       return;
     }
@@ -397,25 +376,8 @@ export default function Compiler() {
       startedAt: startedAt || new Date().toISOString(),
     };
 
-    // Debug logging
-    console.log("📤 Submitting payload:", {
-      ...submissionPayload,
-      htmlCode: htmlCode?.substring(0, 100) + "...",
-      cssCode: cssCode?.substring(0, 100) + "...",
-      jsCode: jsCode?.substring(0, 100) + "...",
-    });
-    console.log("🌐 API Endpoint:", LEADER_API);
-    console.log("📋 Full payload details:", {
-      userId: submissionPayload.userId,
-      username: submissionPayload.username,
-      email: submissionPayload.email,
-      contestId: submissionPayload.contestId,
-      level: submissionPayload.level,
-      startedAt: submissionPayload.startedAt
-    });
-
     try {
-      const response = await axios.post(LEADER_API, submissionPayload, {
+      await axios.post(LEADER_API, submissionPayload, {
         headers: {
           'Content-Type': 'application/json',
           ...(await csrfHeaders()),
@@ -424,45 +386,29 @@ export default function Compiler() {
         timeout: 10000, // 10 second timeout
       });
       
-      console.log("✅ Submission successful:", response.data);
       setSubmitted(true);
       alert("✅ Code submitted successfully!");
       setTimeout(() => navigate("/leaderboard"), 1000);
     } catch (err) {
       const status = err.response?.status;
-      const message = err.response?.data?.message || err.message;
-      const errorData = err.response?.data;
-      
-      console.error("❌ Submission failed:", {
-        status,
-        message,
-        errorData,
-        config: err.config,
-        fullError: err
-      });
-      
-      // Log the full error response for debugging
-      console.error("🔍 Full error response:", err.response?.data);
-      console.error("🔍 Error status:", err.response?.status);
-      console.error("🔍 Error headers:", err.response?.headers);
-      
-      // More detailed error message
       let errorMessage = "Failed to submit code";
       if (status === 500) {
-        errorMessage = "Server error (500). Please check if the backend server is running and try again.";
+        errorMessage = "The server could not process your submission. Please try again.";
       } else if (status === 400) {
         errorMessage = "Bad request. Please check your submission data.";
       } else if (status === 401) {
         errorMessage = "Unauthorized. Please log in again.";
       } else if (status === 404) {
-        errorMessage = "API endpoint not found. Please check the server configuration.";
+        errorMessage = "This challenge is no longer available.";
+      } else if (status === 429) {
+        errorMessage = "Too many requests. Please wait before submitting again.";
       } else if (err.code === 'ECONNREFUSED') {
-        errorMessage = "Cannot connect to server. Please ensure the backend is running on localhost:5000";
-      } else if (err.code === 'TIMEOUT') {
+        errorMessage = "Cannot connect to the server. Please try again later.";
+      } else if (err.code === 'TIMEOUT' || err.code === 'ECONNABORTED') {
         errorMessage = "Request timed out. Please try again.";
       }
       
-      alert(`${errorMessage}${status ? ` (HTTP ${status})` : ""}. ${message || ""}`);
+      alert(errorMessage);
     }
   };
 
@@ -576,7 +522,6 @@ export default function Compiler() {
       }
       pasteWarningTimeoutRef.current = setTimeout(() => setPasteWarning(false), 3000);
 
-      console.warn("⚠️ External paste blocked");
       return;
     }
     // If it matches internal clipboard, allow the paste (default behaviour)
@@ -611,6 +556,7 @@ export default function Compiler() {
               <h1 className="challenge-title">
                 {challenge?.title || "Challenge"}
               </h1>
+              {challengeLoadError && <p role="alert">{challengeLoadError}</p>}
               <div className="challenge-level">
                 Level: {selectedLevel}
                 <span className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>

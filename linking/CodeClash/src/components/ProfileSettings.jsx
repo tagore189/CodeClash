@@ -55,8 +55,7 @@ export default function ProfilePage() {
       } else {
         setErrorMsg("Failed to load profile data");
       }
-    } catch (error) {
-      console.error("Error loading profile:", error);
+    } catch {
       setErrorMsg("Error loading profile data");
     }
   }, []);
@@ -102,8 +101,7 @@ export default function ProfilePage() {
         const errorData = await response.json();
         setUploadError(errorData.error || "Failed to upload image");
       }
-    } catch (error) {
-      console.error("Error uploading image:", error);
+    } catch {
       setUploadError("Error uploading image. Please try again.");
     }
 
@@ -139,8 +137,6 @@ export default function ProfilePage() {
       });
 
       if (response.ok) {
-        const savedProfile = await response.json();
-        console.log("✅ Profile saved successfully:", savedProfile);
         // Persist username locally scoped to email and also generic fallback
         const currentEmail = getLoggedInEmail();
         if (formData.username) {
@@ -152,8 +148,7 @@ export default function ProfilePage() {
         const errorData = await response.json();
         setErrorMsg(errorData.error || "Failed to save profile");
       }
-    } catch (error) {
-      console.error("Error saving profile:", error);
+    } catch {
       setErrorMsg("Error saving profile. Please try again.");
     }
 
@@ -210,7 +205,7 @@ export default function ProfilePage() {
 
             <label>Profile Image</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <input type="file" accept="image/*" onChange={handleImageUpload} disabled={uploadLoading} />
+              <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={handleImageUpload} disabled={uploadLoading} />
               {uploadLoading && <span>Uploading...</span>}
               {uploadError && <span style={{ color: 'red' }}>{uploadError}</span>}
               {formData.imageDataUrl && (

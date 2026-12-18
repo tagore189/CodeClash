@@ -63,10 +63,13 @@ export default function Leaderboard() {
   const [loading, setLoading] = useState(true);
   const [contests, setContests] = useState([]);
   const [selectedContest, setSelectedContest] = useState("");
+  const [leaderboardError, setLeaderboardError] = useState("");
+  const [contestError, setContestError] = useState("");
 
   const fetchLeaderboard = useCallback(async () => {
     try {
       const data = await getLeaderboard();
+      setLeaderboardError("");
       let graded = data.filter((entry) => entry.status === "graded");
       
       // Filter by selected contest if one is selected
@@ -81,8 +84,8 @@ export default function Leaderboard() {
       );
       setLeaderboard(graded);
       setLoading(false);
-    } catch (err) {
-      console.error("Error fetching leaderboard:", err);
+    } catch {
+      setLeaderboardError("Unable to load the leaderboard. Please try again later.");
       setLoading(false);
     }
   }, [selectedContest]);
@@ -91,12 +94,13 @@ export default function Leaderboard() {
     try {
       const data = await getChallenges();
       setContests(data || []);
+      setContestError("");
       // Auto-select first contest if available
       if (data && data.length > 0) {
         setSelectedContest((current) => current || data[0]._id || data[0].id);
       }
-    } catch (err) {
-      console.error("Error fetching contests:", err);
+    } catch {
+      setContestError("Unable to load contests. Please try again later.");
     }
   }, []);
 
@@ -112,21 +116,8 @@ export default function Leaderboard() {
     }
   }, [selectedContest, fetchLeaderboard]);
 
-  // Fallback fake leaderboard only if no contest is selected
-  const fakeLeaderboard = [
-    { username: "Alice", score: 120 },
-    { username: "Bob", score: 100 },
-    { username: "Charlie", score: 80 },
-    { username: "David", score: 70 },
-    { username: "Eve", score: 60 },
-  ];
-
-  // Only show fake leaderboard if no contest is selected and no real data
-  const displayLeaderboard = leaderboard.length > 0 
-    ? leaderboard 
-    : (!selectedContest ? fakeLeaderboard : []);
-  const topThree = displayLeaderboard.slice(0, 3);
-  const others = displayLeaderboard.slice(3);
+  const topThree = leaderboard.slice(0, 3);
+  const others = leaderboard.slice(3);
 
   // Get selected contest name
   const selectedContestName = selectedContest 
@@ -140,6 +131,9 @@ export default function Leaderboard() {
         <h2 className="prompt-title">
           LEADERBOARD {selectedContest && `- ${selectedContestName}`}
         </h2>
+        {(contestError || leaderboardError) && (
+          <p role="alert">{contestError || leaderboardError}</p>
+        )}
         
         {/* Contest Selector */}
         <div className="contest-selector" style={{

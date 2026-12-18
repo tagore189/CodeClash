@@ -9,6 +9,7 @@ import { getChallenges } from "../api/challenges";
 export default function PromptPage() {
   const navigate = useNavigate();
   const [challenges, setChallenges] = useState([]);
+  const [loadError, setLoadError] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("");
   const [showImageModal, setShowImageModal] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
@@ -19,8 +20,9 @@ export default function PromptPage() {
     try {
       const data = await getChallenges(); // returns array of challenges
       setChallenges(data);
-    } catch (err) {
-      console.error("❌ Error fetching challenges:", err);
+      setLoadError("");
+    } catch {
+      setLoadError("Unable to load challenges. Please try again later.");
     }
   };
 
@@ -93,7 +95,9 @@ export default function PromptPage() {
         <div className="container">
           <h2 className="live-heading">Live Challenges</h2>
 
-          {challenges.length === 0 ? (
+          {loadError ? (
+            <p role="alert">{loadError}</p>
+          ) : challenges.length === 0 ? (
             <p>No challenges available right now.</p>
           ) : (
             challenges.map((challenge) => (

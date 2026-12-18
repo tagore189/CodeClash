@@ -43,9 +43,8 @@ export default function Login() {
       } else {
         setErrorMsg("Google login failed. Please try again.");
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Server error. Please try again later.");
-      console.error("Google login error:", err);
     }
   };
 
@@ -62,9 +61,8 @@ export default function Login() {
       } else {
         setErrorMsg(data.message || "GitHub login failed. Please try again.");
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Server error. Please try again later.");
-      console.error("GitHub login error:", err);
     }
   };
 
@@ -117,9 +115,8 @@ export default function Login() {
       } else {
         setErrorMsg(data.message || "Login failed. Please try again.");
       }
-    } catch (err) {
+    } catch {
       setErrorMsg("Server error. Please try again later.");
-      console.error("Login error:", err);
     }
     setLoading(false);
   };

@@ -54,6 +54,11 @@ function responseStub() {
 			this.body = body;
 			return this;
 		},
+		append(name, value) {
+			this.headers ||= {};
+			this.headers[name] = [...(this.headers[name] || []), value];
+			return this;
+		},
 	};
 }
 
@@ -108,6 +113,25 @@ test("authentication rejects missing and invalid bearer tokens", async () => {
 	assert.equal(invalidResponse.statusCode, 401);
 });
 
+test("bearer authentication rejects disabled accounts and stale token versions", async () => {
+  for (const user of [
+    { _id: participantId, role: "participant", disabled: true, tokenVersion: 1 },
+    { _id: participantId, role: "participant", isActive: false, tokenVersion: 1 },
+    { _id: participantId, role: "participant", status: "suspended", tokenVersion: 1 },
+    { _id: participantId, role: "participant", tokenVersion: 2 },
+  ]) {
+    const middleware = createAuthenticateToken({
+      verifyJwt: () => ({ id: participantId, tokenVersion: 1 }),
+      findUserById: async () => user,
+    });
+    const res = responseStub();
+    await middleware(request({ token: "valid-token" }), res, () => {
+      assert.fail("inactive accounts and stale tokens must be rejected");
+    });
+    assert.equal(res.statusCode, 401);
+  }
+});
+
 test("authorization uses the current database role instead of a stale JWT role", async () => {
 	const middleware = createAuthenticateToken({
 		verifyJwt: () => ({ id: participantId, role: "host" }),
@@ -145,7 +169,7 @@ test("authorization uses the current database role instead of a stale JWT role",
 	assert.equal(currentHostAuthorized, true);
 });
 
-test("public signup ignores a requested host role and creates a participant", async (t) => {
+test("public signup ignores a requested host role and returns an enumeration-safe response", async (t) => {
 	let createdUser;
 	override(t, User, "findOne", async () => null);
 	override(t, User, "create", async (document) => {
@@ -158,10 +182,32 @@ test("public signup ignores a requested host role and creates a participant", as
 		body: { email: "new@example.test", password: "passphrase", userType: "host" },
 	}), res);
 
-	assert.equal(res.statusCode, 201);
+	assert.equal(res.statusCode, 202);
 	assert.equal(createdUser.role, "participant");
-	assert.equal(res.body.role, "participant");
-	assert.equal(res.body.redirect, "/prompt");
+	assert.equal(res.body.token, undefined);
+	assert.equal(res.body.role, undefined);
+	assert.match(res.body.message, /continue by logging in/);
+});
+
+test("existing and newly created signup addresses receive the same response", async (t) => {
+	let lookupCount = 0;
+	override(t, User, "findOne", async () => {
+		lookupCount += 1;
+		return lookupCount === 1 ? null : { _id: participantId, email: "known@example.test" };
+	});
+	override(t, User, "create", async (document) => ({ ...document, _id: participantId }));
+
+	const created = responseStub();
+	await invokeRoute(authRouter, "post", "/signup", request({
+		body: { email: "new@example.test", password: "passphrase" },
+	}), created);
+	const existing = responseStub();
+	await invokeRoute(authRouter, "post", "/signup", request({
+		body: { email: "known@example.test", password: "passphrase" },
+	}), existing);
+
+	assert.equal(existing.statusCode, created.statusCode);
+	assert.deepEqual(existing.body, created.body);
 });
 
 test("login preserves the database role despite a conflicting client role", async (t) => {
@@ -185,6 +231,49 @@ test("login preserves the database role despite a conflicting client role", asyn
 	assert.equal(res.statusCode, 200);
 	assert.equal(res.body.role, "host");
 	assert.equal(res.body.redirect, "/host");
+});
+
+test("signup accepts the 72-byte bcrypt boundary and rejects longer new passwords", async (t) => {
+	let createdUser;
+	override(t, User, "findOne", async () => null);
+	override(t, User, "create", async (document) => {
+		createdUser = document;
+		return { ...document, _id: participantId };
+	});
+
+	const accepted = responseStub();
+	await invokeRoute(authRouter, "post", "/signup", request({
+		body: { email: "boundary@example.test", password: "é".repeat(36) },
+	}), accepted);
+	assert.equal(accepted.statusCode, 202);
+	assert.equal(accepted.body.token, undefined);
+	assert.equal(await bcrypt.compare("é".repeat(36), createdUser.password), true);
+
+	const rejected = responseStub();
+	await invokeRoute(authRouter, "post", "/signup", request({
+		body: { email: "too-long@example.test", password: "é".repeat(37) },
+	}), rejected);
+	assert.equal(rejected.statusCode, 400);
+});
+
+test("login preserves comparison compatibility for existing bcrypt passwords longer than 4096 bytes", async (t) => {
+	const legacyPrefix = "x".repeat(72);
+	const passwordHash = await bcrypt.hash(legacyPrefix, 4);
+	override(t, User, "findOne", async () => ({
+		_id: participantId,
+		email: "legacy-password@example.test",
+		password: passwordHash,
+		role: "participant",
+	}));
+
+	const res = responseStub();
+	await invokeRoute(authRouter, "post", "/login", request({
+		body: {
+			email: "legacy-password@example.test",
+			password: `${legacyPrefix}${"legacy-suffix".repeat(400)}`,
+		},
+	}), res);
+	assert.equal(res.statusCode, 200);
 });
 
 test("resource-owner middleware rejects another user's resource", async () => {
@@ -225,7 +314,7 @@ test("a host cannot modify a challenge owned by another host", async (t) => {
 	await invokeRoute(challengesRouter, "put", "/:id", request({
 		token: signToken(participantId, "participant"),
 		params: { id: challengeId },
-		body: { title: "Not owned", createdBy: participantId },
+		body: { title: "Not owned" },
 	}), res);
 
 	assert.equal(res.statusCode, 404);
@@ -249,7 +338,7 @@ test("a host cannot claim or delete an unowned legacy challenge", async (t) => {
 	await invokeRoute(challengesRouter, "put", "/:id", request({
 		token: signToken(participantId, "host"),
 		params: { id: challengeId },
-		body: { title: "Claim legacy challenge", createdBy: participantId },
+		body: { title: "Claim legacy challenge" },
 	}), updateRes);
 	assert.equal(updateRes.statusCode, 404);
 	assert.deepEqual(updateFilter, { _id: challengeId, createdBy: participantId });
@@ -313,6 +402,7 @@ test("submission listing is scoped to the authenticated participant", async (t) 
 	const query = {
 		populate() { return this; },
 		sort() { return this; },
+		limit() { return this; },
 		lean: async () => [],
 	};
 	override(t, User, "findById", async (id) => ({ _id: id, role: "participant" }));
@@ -347,13 +437,13 @@ test("hosts can grade submissions only for their own challenges", async (t) => {
 	const res = responseStub();
 	await invokeRoute(submissionsRouter, "post", "/:id/grade", request({
 		token: signToken(participantId, "host"),
-		params: { id: "submission-id" },
+		params: { id: "64b000000000000000000004" },
 		body: { score: 90 },
 	}), res);
 
 	assert.deepEqual(challengeFilter, { createdBy: participantId });
 	assert.deepEqual(submissionFilter, {
-		_id: "submission-id",
+		_id: "64b000000000000000000004",
 		contest: { $in: [challengeId] },
 	});
 	assert.equal(res.statusCode, 404);
@@ -365,6 +455,7 @@ test("host submission listing is scoped to challenges owned by that host", async
 	const query = {
 		populate() { return this; },
 		sort() { return this; },
+		limit() { return this; },
 		lean: async () => [],
 	};
 	override(t, User, "findById", async (id) => ({ _id: id, role: "host" }));
