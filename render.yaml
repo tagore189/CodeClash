@@ -19,6 +19,16 @@ services:
         sync: false
       - key: CORS_ORIGINS
         value: https://codeclash-core-pilot.onrender.com
+      - key: EXECUTABLE_PREVIEW_ORIGIN
+        sync: false
+      - key: IMAGE_STORAGE_PROVIDER
+        value: cloudinary
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
       - key: HTTP_SESSION_AUTH_ENABLED
         value: "false"
       - key: PRODUCT_ARENA_ENABLED

@@ -24,14 +24,17 @@ async function runImageValidation(bytes, mimeType) {
   let nextCalled = false;
   const middleware = uploadImage("image")[1];
   await middleware({
-    file: { path: filePath, mimetype: mimeType },
+    file: { path: filePath, mimetype: mimeType, size: bytes.length },
   }, response, () => { nextCalled = true; });
   return { filePath, response, nextCalled };
 }
 
-test("image upload validation accepts matching raster signatures", async () => {
-  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  const result = await runImageValidation(Buffer.concat([signature, Buffer.from("data")]), "image/png");
+test("image upload validation accepts matching bounded raster headers", async () => {
+  const png = Buffer.alloc(24);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png);
+  png.writeUInt32BE(1, 16);
+  png.writeUInt32BE(1, 20);
+  const result = await runImageValidation(png, "image/png");
   assert.equal(result.nextCalled, true);
   assert.equal(result.response.statusCode, 200);
   await unlink(result.filePath);

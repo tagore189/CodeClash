@@ -350,3 +350,94 @@ This interim section predates Playwright setup. Actual bearer and test-only cook
 - No account, Atlas resource, Render service, deployment, Cloudflare preview origin, commit, or push was created. Phase 3B.5 and Product Arena were not started/enabled.
 
 **Current verdict: BLOCKED** pending separate-origin preview/CSP, verified Render proxy handling, upload persistence decision, and representative Atlas/load/backup readiness.
+
+## Phase 3B.4 Architectural Blocker Resolution — implementation update — 2026-12-18
+
+This section supersedes earlier statements above that the preview isolation, enforced CSP, and durable image-storage implementation had not started. It records local implementation and synthetic verification only. The checkpoint remains `4603f10ef54bffe3ea9e3a5e614d87f32997ab6b`; all changes in this section are uncommitted and local.
+
+### Stage progress
+
+| Stage | Local implementation | Verification / external status |
+| --- | --- | --- |
+| Separate-origin executable preview | `preview-runner/` static build, independent runner origin, exact parent-origin message checks, random channel ID, size bound, opaque sandbox, and nested participant sandbox; Compiler and Monitor now use `ExecutablePreview`. | Real React component tested in Chromium with Vite and runner on separate loopback origins. DOM/storage, network, top-navigation, and popup attack checks passed. Production origin is not hosted. |
+| Enforced production CSP | Express enforces `Content-Security-Policy` in production. Scripts are self-only; `frame-src` is the configured exact runner origin; no inline script allowance. `X-Frame-Options` is disabled so the explicitly allowed runner can be framed; CSP `frame-ancestors 'none'` protects the main app. | Production middleware checks pass in backend tests. Hosted headers and OAuth/application flows on the final Render origin remain unverified. |
+| Persistent image storage | Production requires Cloudinary. Signed server-side upload/delete adapter, provider IDs on profile/challenge records, profile and challenge replacement/deletion cleanup, 5 MiB upload bound, raster signature and dimension checks. Local disk storage remains development/test only. | Cloudinary calls tested with mocks; no Cloudinary account or credentials used, and no live upload performed. |
+| Image migration | `npm run migrate:images` is dry-run by default and only accepts credential-free loopback MongoDB on 27018 with a `codeclash_synthetic*` or `codeclash_test*` database. Execute requires test/development mode and `IMAGE_MIGRATION_APPROVED=true`; old files are retained. | Pure migration planning and failure cleanup tests pass. No migration was executed. |
+| Proxy and rate-limit readiness | Production still requires the shared MongoDB rate-limit store and supports literal narrow `TRUSTED_PROXY_CIDRS`. Existing forwarded-IP/HSTS tests remain. | No Render proxy CIDRs were guessed; actual forwarding/HSTS behavior and limit tuning need hosted staging evidence. |
+| Backup/restore rehearsal | `load-test/backup_restore.ps1` provides plan/backup/restore flows using `mongodump`, `mongorestore`, and `age`; it refuses non-loopback, non-27018, or non-synthetic/test databases and requires archive paths outside the repository. Restore targets a separate synthetic database. | **Rehearsed and verified** against an isolated disposable MongoDB 8.2 replica set on `127.0.0.1:27018` (`rs0`) with synthetic data (3 users, 2 challenges, 5 submissions, 3 grades, 2 images + indexes). All 15 documents restored into a separate `codeclash_restore_*` DB with 0 failures; collection counts, document IDs, full content, grade→submission relationships, and indexes (`users.email_1` unique; `submissions.challengeId_1_participantId_1`, `participantId_1_submittedAt_-1`) matched. Durations ~0.18s/0.32s (direct tools) and ~0.37s/4.23s (script). All 6 input/destructive safeguards rejected as expected. Defect fixed: native stderr under `$ErrorActionPreference='Stop'` aborted `mongodump` via `NativeCommandError`; script now isolates native commands and checks exit codes. **Remaining blocker:** `age` is not installed, so real `age`-encrypted backup/restore is unverified (a non-functional stand-in exercised control flow only). |
+| Load scripts | `load-test/http.js` covers seeded host/participant login, challenge creation/access, Socket.IO join/code draft/reconnect, submission, grading, and leaderboard. `load-test/socketio.js` covers authenticated Socket.IO reconnect and code updates. Runs are bounded to 1–300 seconds and 1–200 VUs; non-loopback targets require `LOAD_TEST_APPROVED=true`. | k6 is not installed; scripts were syntax-checked but no load run was performed. |
+| Regression and security verification | Production frontend build, preview-runner static build, backend test suite, production CSP Chromium enforcement, preview isolation Chromium test, plus bearer and test-only cookie Playwright flows. | Backend: **275 passed, 0 failed, 0 skipped** with isolated MongoDB 8.2 replica set on `127.0.0.1:27018`. Frontend production build and ESLint passed. Real React preview component and production CSP enforcement passed in Chromium on separate loopback origins. Full bearer/cookie result is recorded below after completion. |
+
+### Required configuration
+
+Production requires `EXECUTABLE_PREVIEW_ORIGIN=https://<separate-preview-host>`, `IMAGE_STORAGE_PROVIDER=cloudinary`, and server-only `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`. Build the runner with `PREVIEW_PARENT_ORIGIN` set to the exact application origin and publish its `dist/` directory only after the hosting origin is approved. Uploads are transformed to a 1,600-pixel maximum and strip image profiles. Current challenge routes are public, so challenge image delivery URLs are public; do not use this path for private challenge content. Do not expose Cloudinary secrets to the frontend. `PRODUCT_ARENA_ENABLED` remains `false`.
+
+Atlas Free M0 does not support `mongodump --oplog` or `mongorestore --oplogReplay`; quiesce application writes for a consistent database-scoped dump and rehearse restore into a separate database. Optional M0 snapshot backups currently require a billed subscription and are outside the zero-cost target. MongoDB archives do not include Cloudinary image bytes.
+
+### Backup/restore rehearsal — 2026-12-18
+
+`load-test/backup_restore.ps1` was resumed from Step 1 (mongodump/mongorestore 100.20.1 verified; absolute paths `C:\Program Files\MongoDB\Tools\100\bin`). A disposable MongoDB 8.2.5 replica set (`rs0`) was started on `127.0.0.1:27018` (PID 22028, data dir `%TEMP%\cc-mongo-27018`) with synthetic data created directly via `mongosh`: 3 users, 2 challenges, 5 submissions, 3 grades, 2 image-metadata docs, plus indexes (`users.email_1` unique, `submissions.challengeId_1_participantId_1`, `submissions.participantId_1_submittedAt_-1`). Port 27018 was verified free first; the production instance on 27017 was never accessed, stopped, dumped, or restored.
+
+Results:
+- Backup (direct `mongodump --gzip`): exit 0, ~0.18s, archive 1,313 bytes, SHA256 `17458B49…89210`, all 5 collections dumped.
+- Restore (direct `mongorestore` into `codeclash_restore_check`): exit 0, ~0.32s, 15/15 documents, 0 failures, indexes restored.
+- Integrity: collection counts and document IDs MATCH for all 5 collections; full submission documents (incl. `challengeId`/`participantId` relationships), grade→submission linkage, users/challenges/image metadata, and all three index sets MATCH.
+- Via the script (backup→restore): ~0.37s / ~4.23s; restored 5 collections and full content/IDs MATCH.
+- Safeguards (all rejected as intended): restore-to-source DB, restore-to-existing target, port-27017 URI, non-synthetic source name, in-repo archive path, and backup without `AgeRecipient`.
+- Defect fixed: `backup_restore.ps1` aborted `mongodump` with `NativeCommandError` because mongodump writes progress to stderr while `$ErrorActionPreference='Stop'`; native commands are now wrapped with `Continue` and exit codes checked (backup and restore both completed).
+- Timing measured; archive scope confirmed (all 5 collections).
+
+Remaining blocker: `age` is not installed in this environment and the task prohibits installing software. A non-functional stand-in was used only to exercise the script's control flow; **real `age`-encrypted backup/restore is unverified**. This is a separate production blocker from Phase 3B.4's preview/CSP/proxy/upload items.
+
+### Verification process and cleanup
+
+- Test MongoDB process PID **25708** used port 27018 and fresh data directory `%TEMP%\codeclash-stage1-mongo-e779980ddc6745fc9ed55d2923c7add9`; it was created solely for the full test suite. Final stop and removal status is recorded after the test process shutdown below.
+- The previous user-verified temporary MongoDB directory was not accessed or deleted again. The existing MongoDB on port 27017 was not used or stopped.
+- The React preview browser test started Vite PID **10628** and closed it during test cleanup. The full bearer/cookie Playwright result is recorded below after completion. Chromium and ephemeral HTTP origins are closed after each test.
+- No cloud account, hosted service, real user data, production database, commit, push, deployment, Phase 3B.5 work, or Product Arena enablement occurred.
+
+### Closure status
+
+The architectural implementations are present locally, but **Phase 3B.4 remains BLOCKED** pending an approved and hosted preview origin, real production Cloudinary configuration and staging upload verification, observed Render proxy forwarding/HSTS behavior, and approved synthetic hosted backup/load verification. The master prompt authorized implementation; it did not authorize provider account creation or deployment. Preserve AI Product Arena as disabled.
+
+## Cloudinary route-level verification update — 2026-12-18
+
+- Added mocked route-handler tests for profile avatar and challenge image upload, replacement, and deletion; authentication and ownership boundaries; upload/persistence/provider failures; cleanup after failed persistence; validation; production Cloudinary credential requirements; and concurrent replacement behavior. No live Cloudinary credentials or service were used.
+- Added authenticated `DELETE /profile/avatar` and host-owned `DELETE /challenges/:id/image` operations, since neither image-only deletion route existed. Profile replacement now uses an asset-ID compare-and-set update; concurrent profile replacement returns 409 and cleans its losing asset. Challenge replacement compare-and-set conflicts return 409 and clean the losing upload.
+- Scoped verification: **66 tests passed, 0 failed, 0 skipped** across `imageRoutes.test.js`, `imageStorage.test.js`, `upload.test.js`, `imageMigration.test.js`, `config.test.js`, and `authorization.test.js`. Tests used mocked Cloudinary fetch responses and temporary synthetic image files only. No MongoDB process or background service was started.
+- No frontend unit-test files or unit-test script are present in `linking/CodeClash`; frontend unit tests were therefore not available to run. No frontend files changed.
+- Private challenge images are **unsupported**: the legacy challenge schema and public challenge endpoints have no private-image access model, and Cloudinary delivery URLs are public. Do not store private challenge assets through these routes.
+- Latest user cleanup confirmation: the previous disposable MongoDB directory returns `Test-Path False`; port 27018 had no listener before removal; the original MongoDB on `127.0.0.1:27017` remains running. This prior cleanup requirement is resolved. It was not repeated. No disposable MongoDB was created during this scoped verification.
+- Phase 3B.4 remains **BLOCKED** on hosted Cloudinary configuration/staging verification and the previously listed production infrastructure blockers. No commit, push, deployment, Phase 3B.5 work, or Product Arena enablement occurred.
+
+### Encrypted backup verification — 2026-12-18 (latest)
+
+This entry supersedes the earlier statement above that `age` was unavailable. `age`/`age-keygen` 1.4.0 and MongoDB Database Tools 100.20.1 were verified by absolute executable path. `load-test/backup_restore.ps1` completed a real encrypted backup (579 ms; 2,406-byte archive) and correct-key restore (2,402 ms) against a fresh standalone disposable MongoDB bound only to `127.0.0.1:27018`. The archive had the age encryption header and contained no readable synthetic marker. The restore reproduced all 6 documents across `users` (2), `challenges` (1), `submissions` (2), and `grades` (1); every document and index definition matched, including the unique email index and submission relationship indexes.
+
+Wrong-key decryption and a last-byte-corrupted archive both failed with `age decryption failed`; neither created collections in its target database. Plaintext temp directories were absent after backup success, wrong-key failure, corrupt-archive failure, and successful restore. Disposable keys and both archive files were created under an ACL-restricted task temp directory outside the repository; Git status confirmed none were tracked or staged. The disposable MongoDB process and task directory were stopped/removed.
+
+Defects fixed in `backup_restore.ps1`: restore now requires an explicit `AgeIdentity` outside the repository and passes it to age; `mongorestore` runs only after successful decryption, preventing failed decryptions from reaching the target. Remaining production backup blockers are policy and operations: approve the encrypted storage destination, access controls, cadence, retention, accountable owner, and a live-like staging restore rehearsal before real user data. Atlas M0 dumps also require quiesced writes and do not include Cloudinary image bytes. Separate Phase 3B.4 hosting/provider blockers remain as recorded above.
+
+### Local HTTP and Socket.IO load-testing smoke — 2026-12-18 (latest)
+
+Inspected and ran `load-test/http.js` and `load-test/socketio.js` with k6 2.4.0 against synthetic-only services: disposable MongoDB replica set `rs0` on `127.0.0.1:27018` and local backend on `127.0.0.1:5101`. The backend confirmed `HTTP_SESSION_AUTH_ENABLED=false` and `PRODUCT_ARENA_ENABLED=false`; no Cloudinary credentials, hosted services, production data, or port 27017 were used. Each workload ran 20 seconds at 1, 5, and 10 VUs. All configured k6 thresholds passed; HTTP unexpected failure and application error rates were 0, and HTTP checks were 100% at all levels.
+
+| HTTP VUs | Iterations | Requests | Requests/s | Avg ms | p50 ms | p95 ms | p99 ms | Expected 401/403 rejections |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 14 | 52 | 2.56 | 11.28 | 6.95 | 16.88 | 96.17 | 3 |
+| 5 | 70 | 260 | 12.24 | 28.46 | 11.83 | 169.92 | 445.13 | 15 |
+| 10 | 130 | 490 | 23.72 | 45.52 | 11.06 | 308.25 | 729.42 | 30 |
+
+| Socket.IO participant VUs | Iterations | Connect attempts/s* | Avg handshake ms | p50 ms | p95 ms | p99 ms | Connect success | Reconnect success | Unauthorized room rejections | Draft updates sent |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 12 | 0.63 | 2.32 | 2.45 | 3.18 | 3.27 | 100% | 100% | 1 | 12 |
+| 5 | 60 | 3.15 | 3.37 | 3.08 | 6.91 | 7.91 | 100% | 100% | 5 | 60 |
+| 10 | 120 | 6.29 | 4.08 | 2.85 | 12.27 | 16.58 | 100% | 100% | 10 | 120 |
+
+`*` Socket connection-attempt rate includes the one non-owner authorization probe per VU and repeated participant connections. The event handlers do not implement Socket.IO acknowledgement callbacks, so code-update acknowledgement and server-side event latency are unmeasured. The measured handshake latency is k6 `ws_connecting`.
+
+Integrity audit: **16/16** HTTP-created challenges had one accepted submission each, all 16 were graded at score 90, and the leaderboard contained 16 graded records. Participant challenge creation and participant grading attempts received their expected authorization rejections (3 expected rejections per HTTP VU); no unauthorized challenge records or duplicate user/challenge pairs existed. Socket testing persisted **10/10** distinct participants' drafts with content associated to the matching participant. No test check failed. MongoDB operation counters and database error logs were not collected. Windows backend-process CPU deltas resolved to 0.0000 seconds at the sampler resolution, so CPU is unmeasured; sampled backend working set ranged from about 75 to 111 MiB.
+
+Confirmed script defect fixed: k6's JavaScript runtime did not provide the standard `URL` global, causing both scripts to reject valid targets before running. They now validate exact HTTP(S) origins without `URL`, reject paths/credentials/invalid ports, and retain the loopback or explicit-approval requirement. `http.js` now checks missing-token and participant mutation boundaries and counts expected 401/403s separately. `socketio.js` now records connect/reconnect/update metrics and verifies the non-owner room rejection while speaking Engine.IO v4 / Socket.IO v5 over k6 WebSocket frames. The runbook was corrected to document the actual protocol and smoke results.
+
+The successful pass used disposable backend PID **10992** on port **5101**, MongoDB PID **26928** on port **27018**, and k6 PIDs **13628/11764/3612** (HTTP 1/5/10 VUs) and **26072/23284/11992** (Socket.IO 1/5/10 VUs). Temp directory `%TEMP%\codeclash-load-smoke-3f559e4ea70f4907bc57c448ee886cc6` was removed. Ports 5101 and 27018 had no listener afterward; all disposable test data, logs, and temp files were removed. The existing MongoDB on port 27017 was not accessed. Recommend a reviewed **15-VU** local/staging smoke next; stay below 25 VUs until the result and rate-limit behavior are reviewed. Hosted capacity and MongoDB/Render/Cloudinary production blockers remain as recorded above.

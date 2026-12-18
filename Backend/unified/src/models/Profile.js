@@ -12,6 +12,7 @@ const profileSchema = new mongoose.Schema(
     bio: { type: String, maxlength: 2000 },
     privateAccount: { type: Boolean, default: false },
     avatar: { type: String },
+    avatarAssetId: { type: String, default: null },
     socialLinks: {
       github: { type: String },
       linkedin: { type: String },

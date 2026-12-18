@@ -18,7 +18,7 @@ const securityHeaders = {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "connect-src 'self' ws: wss:",
-    "frame-src 'self'",
+    "frame-src 'self' http://127.0.0.1:4174",
   ].join('; '),
 }
 

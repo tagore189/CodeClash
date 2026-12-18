@@ -42,7 +42,7 @@ test("HTTP security headers, exact-origin preflights, and API 429 responses are 
   });
   assert.equal(first.status, 200);
   assert.equal(first.headers.get("x-content-type-options"), "nosniff");
-  assert.equal(first.headers.get("x-frame-options"), "DENY");
+  assert.equal(first.headers.get("x-frame-options"), null);
   assert.match(first.headers.get("x-request-id"), /^[0-9a-f-]{36}$/i);
   assert.equal(first.headers.get("access-control-allow-origin"), allowedOrigin);
 

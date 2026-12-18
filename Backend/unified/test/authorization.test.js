@@ -365,6 +365,7 @@ test("all protected HTTP operations reject unauthenticated requests", async () =
 		[submissionsRouter, "post", "/:id/grade"],
 		[contactRouter, "get", "/"],
 		[profileRouter, "post", "/"],
+		[profileRouter, "post", "/upload-profile-pic"],
 		[profileRouter, "get", "/me"],
 	];
 	for (const [router, method, path] of protectedOperations) {

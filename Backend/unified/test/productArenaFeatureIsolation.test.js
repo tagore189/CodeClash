@@ -40,6 +40,7 @@ test("disabled Product Arena blocks direct API access and exposes only an allowl
       productArenaEnabled: false,
       httpSessionAuthEnabled: false,
       authenticationMode: "legacy-bearer",
+      executablePreviewOrigin: null,
     },
   });
   assert.equal(Object.hasOwn(featureBody.data, "jwtSecret"), false);
@@ -75,6 +76,7 @@ test("production-mode same-origin serving preserves SPA, health, API, CORS, and 
   const unified = await startTestServer(false, frontendDistPath, {
     nodeEnv: "production",
     isProduction: true,
+    executablePreviewOrigin: "https://preview.example.test",
     corsOrigins: [origin],
     trustedProxyCidrs: ["127.0.0.1/32"],
     rateLimitStore: "memory",
@@ -90,6 +92,11 @@ test("production-mode same-origin serving preserves SPA, health, API, CORS, and 
   assert.match(rootResponse.headers.get("content-type"), /text\/html/);
   assert.equal(rootResponse.headers.get("strict-transport-security"), "max-age=31536000");
   assert.equal(rootResponse.headers.get("x-content-type-options"), "nosniff");
+  const csp = rootResponse.headers.get("content-security-policy");
+  assert.match(csp, /script-src 'self'/);
+  assert.match(csp, /frame-src https:\/\/preview\.example\.test/);
+  assert.doesNotMatch(csp, /script-src[^;]*unsafe-inline/);
+  assert.equal(rootResponse.headers.get("x-frame-options"), null);
   assert.match(await rootResponse.text(), /SPA fixture/);
 
   const routeResponse = await fetch(`${unified.url}/host`, { headers: forwardedHttps });

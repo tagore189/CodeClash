@@ -95,6 +95,52 @@ function parseCorsOrigins(value, nodeEnv) {
   return [...new Set(origins)];
 }
 
+function parseExecutablePreviewOrigin(value, nodeEnv) {
+  const isProduction = nodeEnv === "production";
+  const origin = (value || (isProduction ? "" : "http://127.0.0.1:4174")).trim();
+  if (!origin) {
+    configurationError("EXECUTABLE_PREVIEW_ORIGIN", "is required in production");
+  }
+  let parsed;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    configurationError("EXECUTABLE_PREVIEW_ORIGIN", "must be an exact HTTP(S) origin");
+  }
+  if (
+    !["http:", "https:"].includes(parsed.protocol) ||
+    parsed.origin !== origin ||
+    (isProduction && (parsed.protocol !== "https:" || isLoopbackHost(parsed.hostname)))
+  ) {
+    configurationError(
+      "EXECUTABLE_PREVIEW_ORIGIN",
+      "must be an exact HTTPS origin outside loopback in production",
+    );
+  }
+  return parsed.origin;
+}
+
+function parseImageStorageConfiguration(env, nodeEnv) {
+  const provider = (env.IMAGE_STORAGE_PROVIDER || (nodeEnv === "production" ? "cloudinary" : "local")).trim();
+  if (!["local", "cloudinary"].includes(provider)) {
+    configurationError("IMAGE_STORAGE_PROVIDER", "must be local or cloudinary");
+  }
+  if (nodeEnv === "production" && provider !== "cloudinary") {
+    configurationError("IMAGE_STORAGE_PROVIDER", "production requires cloudinary; local storage is ephemeral");
+  }
+
+  const cloudinary = Object.freeze({
+    cloudName: (env.CLOUDINARY_CLOUD_NAME || "").trim(),
+    apiKey: (env.CLOUDINARY_API_KEY || "").trim(),
+    apiSecret: (env.CLOUDINARY_API_SECRET || "").trim(),
+  });
+  const supplied = Object.values(cloudinary).filter(Boolean).length;
+  if (provider === "cloudinary" && (supplied !== 3 || Object.values(cloudinary).some((part) => !part))) {
+    configurationError("CLOUDINARY_CLOUD_NAME/CLOUDINARY_API_KEY/CLOUDINARY_API_SECRET", "are required when Cloudinary storage is selected");
+  }
+  return Object.freeze({ provider, cloudinary });
+}
+
 function parseTrustedProxyCidrs(value) {
   const entries = (value || "")
     .split(",")
@@ -473,6 +519,11 @@ export function createConfig(env = process.env) {
     1200,
     50000,
   );
+  const corsOrigins = parseCorsOrigins(env.CORS_ORIGINS, nodeEnv);
+  const executablePreviewOrigin = parseExecutablePreviewOrigin(env.EXECUTABLE_PREVIEW_ORIGIN, nodeEnv);
+  if (corsOrigins.includes(executablePreviewOrigin)) {
+    configurationError("EXECUTABLE_PREVIEW_ORIGIN", "must use an origin separate from the application origins");
+  }
   return Object.freeze({
     nodeEnv,
     isProduction,
@@ -483,7 +534,9 @@ export function createConfig(env = process.env) {
     sessionTtlSeconds,
     allowInsecureDevelopmentCookies,
     httpSessionAuthEnabled,
-    corsOrigins: parseCorsOrigins(env.CORS_ORIGINS, nodeEnv),
+    corsOrigins,
+    executablePreviewOrigin,
+    imageStorage: parseImageStorageConfiguration(env, nodeEnv),
     trustedProxyCidrs: parseTrustedProxyCidrs(env.TRUSTED_PROXY_CIDRS),
     apiRateLimitWindowMs,
     apiRateLimitMaxRequests,

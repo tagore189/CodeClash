@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node src/bootstrap.js",
     "dev": "nodemon src/dev.js",
-    "test": "node --test"
+    "test": "node --test",
+    "migrate:images": "node scripts/migrate-local-images.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

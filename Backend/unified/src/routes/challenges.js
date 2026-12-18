@@ -1,10 +1,12 @@
 import express from "express";
 import Challenge from "../models/Challenge.js";
-import { removeUploadedFile, uploadImage } from "../middleware/upload.js";
+import { removeStoredUpload, uploadImage } from "../middleware/upload.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 import { validateLegacyChallengeBody, isValidObjectId } from "../middleware/inputValidation.js";
 import { createRateLimiter, authenticatedUserKey } from "../middleware/rateLimit.js";
-import { respondWithInternalError } from "../middleware/safeErrors.js";
+import { logSafeError, respondWithInternalError } from "../middleware/safeErrors.js";
+import { getConfig } from "../config.js";
+import { createImageStorage } from "../services/imageStorage.js";
 
 const router = express.Router();
 const requireHost = [authenticateToken, requireRole("host")];
@@ -34,7 +36,7 @@ router.post("/", ...requireHost, challengeMutationLimiter, ...uploadImage("image
   try {
     const validationError = validateLegacyChallengeBody(req.body);
     if (validationError) {
-      await removeUploadedFile(req.file, req);
+      await removeStoredUpload(req.file, req);
       return res.status(400).json({ success: false, message: validationError });
     }
     const { title, description, difficulty, end, files } = req.body;
@@ -42,7 +44,7 @@ router.post("/", ...requireHost, challengeMutationLimiter, ...uploadImage("image
     // Handle image upload
     let imagePath = null;
     if (req.file) {
-      imagePath = `/uploads/images/${req.file.filename}`;
+      imagePath = req.file.asset?.url || `/uploads/images/${req.file.filename}`;
     }
     
     const created = await Challenge.create({ 
@@ -52,11 +54,12 @@ router.post("/", ...requireHost, challengeMutationLimiter, ...uploadImage("image
       difficulty, 
       end, 
       files,
-      image: imagePath
+      image: imagePath,
+      imageAssetId: req.file?.asset?.publicId || null,
     });
     res.status(201).json({ success: true, data: created });
   } catch (error) {
-    await removeUploadedFile(req.file, req);
+    await removeStoredUpload(req.file, req);
     return respondWithInternalError(req, res, error, {
       message: "Unable to create challenge.",
       clientErrorMessage: "Invalid challenge data.",
@@ -79,6 +82,9 @@ router.delete("/:id", ...requireHost, challengeMutationLimiter, async (req, res)
     if (!deleted) {
       return res.status(404).json({ success: false, error: "Challenge not found" });
     }
+    if (deleted.imageAssetId) {
+      await createImageStorage(getConfig()).deleteAsset(deleted.imageAssetId).catch((error) => logSafeError(req, error, "deleted_challenge_image_cleanup_failed"));
+    }
     return res.json({ success: true, data: deleted, message: "Challenge deleted" });
   } catch (error) {
     return respondWithInternalError(req, res, error, {
@@ -89,31 +95,75 @@ router.delete("/:id", ...requireHost, challengeMutationLimiter, async (req, res)
 });
 
 // UPDATE a challenge by ID
-router.put("/:id", ...requireHost, challengeMutationLimiter, async (req, res) => {
+router.delete("/:id/image", ...requireHost, challengeMutationLimiter, async (req, res) => {
+  if (!isValidObjectId(req.params.id)) {
+    return res.status(400).json({ success: false, error: "Invalid challenge identifier" });
+  }
+  try {
+    const current = await Challenge.findOne({ _id: req.params.id, createdBy: req.user._id });
+    if (!current) return res.status(404).json({ success: false, error: "Challenge not found or not owned by this host" });
+    const deletedAssetId = current.imageAssetId;
+    const updated = await Challenge.findOneAndUpdate(
+      { _id: req.params.id, createdBy: req.user._id, imageAssetId: deletedAssetId ?? null },
+      { $set: { image: null, imageAssetId: null } },
+      { returnDocument: "after", runValidators: true },
+    );
+    if (!updated) return res.status(409).json({ success: false, error: "Challenge image changed concurrently; retry the deletion." });
+    if (deletedAssetId) {
+      await createImageStorage(getConfig()).deleteAsset(deletedAssetId)
+        .catch((error) => logSafeError(req, error, "deleted_challenge_image_cleanup_failed"));
+    }
+    return res.json({ success: true, data: updated });
+  } catch (error) {
+    return respondWithInternalError(req, res, error, { message: "Unable to delete challenge image.", field: "error" });
+  }
+});
+
+router.put("/:id", ...requireHost, challengeMutationLimiter, ...uploadImage("image"), async (req, res) => {
   if (!isValidObjectId(req.params.id)) {
     return res.status(400).json({ success: false, error: "Invalid challenge identifier" });
   }
   const validationError = validateLegacyChallengeBody(req.body, { partial: true });
   if (validationError) {
+    await removeStoredUpload(req.file, req);
     return res.status(400).json({ success: false, error: validationError });
   }
   try {
     const { id } = req.params;
     const { title, description, difficulty, end, files } = req.body;
+    const existing = req.file ? await Challenge.findOne({ _id: id, createdBy: req.user._id }) : null;
+    if (req.file && !existing) {
+      await removeStoredUpload(req.file, req);
+      return res.status(404).json({ success: false, error: "Challenge not found or not owned by this host" });
+    }
     const update = {};
     for (const [field, value] of Object.entries({ title, description, difficulty, end, files })) {
       if (value !== undefined) update[field] = value;
     }
+    if (req.file) {
+      update.image = req.file.asset?.url || `/uploads/images/${req.file.filename}`;
+      update.imageAssetId = req.file.asset?.publicId || null;
+    }
+    const updateFilter = { _id: id, createdBy: req.user._id };
+    if (req.file) updateFilter.imageAssetId = existing.imageAssetId ?? null;
     const updated = await Challenge.findOneAndUpdate(
-      { _id: id, createdBy: req.user._id },
+      updateFilter,
       { $set: update },
       { returnDocument: "after", runValidators: true }
     );
     if (!updated) {
+      await removeStoredUpload(req.file, req);
+      if (req.file) {
+        return res.status(409).json({ success: false, error: "Challenge image changed concurrently; retry the upload." });
+      }
       return res.status(404).json({ success: false, error: "Challenge not found or not owned by this host" });
+    }
+    if (req.file?.asset?.provider === "cloudinary" && existing.imageAssetId && existing.imageAssetId !== updated.imageAssetId) {
+      await createImageStorage(getConfig()).deleteAsset(existing.imageAssetId).catch((error) => logSafeError(req, error, "replaced_challenge_image_cleanup_failed"));
     }
     return res.json({ success: true, data: updated });
   } catch (error) {
+    await removeStoredUpload(req.file, req);
     return respondWithInternalError(req, res, error, {
       message: "Unable to update challenge.",
       clientErrorMessage: "Invalid challenge data.",

@@ -8,6 +8,11 @@ const validProductionConfig = () => ({
   MONGO_URI: "mongodb+srv://cluster.mongodb.net/codeclash",
   JWT_SECRET: randomBytes(32).toString("base64url"),
   CORS_ORIGINS: "https://frontend.example.test",
+  EXECUTABLE_PREVIEW_ORIGIN: "https://preview.example.test",
+  IMAGE_STORAGE_PROVIDER: "cloudinary",
+  CLOUDINARY_CLOUD_NAME: "test-cloud",
+  CLOUDINARY_API_KEY: "test-key",
+  CLOUDINARY_API_SECRET: "test-secret",
 });
 
 test("production configuration accepts valid isolated values", () => {
@@ -123,6 +128,13 @@ test("production rejects localhost MongoDB and wildcard or insecure CORS origins
     () => createConfig({ ...validProductionConfig(), CORS_ORIGINS: "http://frontend.example.test" }),
     /CORS_ORIGINS/,
   );
+});
+
+test("production requires an isolated HTTPS preview origin and Cloudinary image storage", () => {
+  assert.throws(() => createConfig({ ...validProductionConfig(), EXECUTABLE_PREVIEW_ORIGIN: "http://127.0.0.1:4174" }), /EXECUTABLE_PREVIEW_ORIGIN/);
+  assert.throws(() => createConfig({ ...validProductionConfig(), EXECUTABLE_PREVIEW_ORIGIN: "https://frontend.example.test" }), /separate from the application origins/);
+  assert.throws(() => createConfig({ ...validProductionConfig(), IMAGE_STORAGE_PROVIDER: "local" }), /IMAGE_STORAGE_PROVIDER/);
+  assert.throws(() => createConfig({ ...validProductionConfig(), CLOUDINARY_API_SECRET: "" }), /CLOUDINARY/);
 });
 
 test("OAuth credentials must be paired and non-placeholder when configured", () => {

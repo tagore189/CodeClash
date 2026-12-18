@@ -26,6 +26,7 @@ import {
   requestErrorHandler,
 } from "./middleware/requestSecurity.js";
 import { logSafeError } from "./middleware/safeErrors.js";
+import { productionContentSecurityPolicy } from "./middleware/contentSecurityPolicy.js";
 import { isAccountActive } from "./security/account.js";
 
 import challengesRouter from "./routes/challenges.js";
@@ -228,8 +229,13 @@ export function createUnifiedServer({
     crossOriginOpenerPolicy: false,
     strictTransportSecurity: false,
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
-    frameguard: { action: "deny" },
+    frameguard: false,
   }));
+  if (config?.isProduction) {
+    app.use(productionContentSecurityPolicy({
+      previewOrigin: config.executablePreviewOrigin,
+    }));
+  }
   app.use((req, res, next) => {
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
     if (config?.isProduction && req.secure) {
@@ -401,6 +407,7 @@ export function createUnifiedServer({
           productArenaEnabled: config?.productArenaEnabled === true,
           httpSessionAuthEnabled: cookieMode,
           authenticationMode: cookieMode ? "session-cookie" : "legacy-bearer",
+          executablePreviewOrigin: config?.executablePreviewOrigin || null,
         },
       });
     });

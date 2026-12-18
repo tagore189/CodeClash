@@ -7,6 +7,7 @@ import API_BASES from "../api/apiConfig";
 import { getChallengeById } from "../api/challenges";
 import { csrfHeaders } from "../api/csrf";
 import { createRealtimeSocket } from "../api/realtimeSocket";
+import ExecutablePreview from "./ExecutablePreview";
 
 // Backend URLs
 const HOST_API = `${API_BASES.host}/challenges`; 
@@ -666,11 +667,7 @@ export default function Compiler() {
                   ⛶ Expand
                 </button>
               </div>
-              <iframe
-                title="Preview"
-                sandbox="allow-scripts"
-                srcDoc={srcDoc}
-              ></iframe>
+              <ExecutablePreview title="Preview" document={srcDoc} />
             </section>
           </main>
         </>
@@ -686,12 +683,7 @@ export default function Compiler() {
             >
               ✖ Close Preview
             </button>
-            <iframe
-              title="Full Preview"
-              sandbox="allow-scripts"
-              srcDoc={srcDoc}
-              style={{ flex: 1, width: "100%", border: "none" }}
-            />
+            <ExecutablePreview title="Full Preview" document={srcDoc} style={{ flex: 1, width: "100%", border: "none" }} />
           </div>
         </div>
       )}

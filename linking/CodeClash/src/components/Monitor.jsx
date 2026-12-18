@@ -5,6 +5,15 @@ import "../styles/Monitor.css";
 import Header from "../Shared/Header";
 import { getSubmissions, gradeSubmission } from "../api/leaderboard";
 import { createRealtimeSocket } from "../api/realtimeSocket";
+import ExecutablePreview from "./ExecutablePreview";
+
+function buildParticipantPreview(participant) {
+  if (!participant) return "";
+  const html = participant.htmlCode || "<p>No preview available</p>";
+  const css = participant.cssCode || "";
+  const js = (participant.jsCode || "").replace(/<\/script/gi, "<\\/script");
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:20px;font-family:system-ui,sans-serif}${css}</style></head><body>${html}<script>${js}</script></body></html>`;
+}
 
 export default function Monitor() {
   const [submissions, setSubmissions] = useState([]);
@@ -434,33 +443,10 @@ export default function Monitor() {
                       </button>
                     </h4>
                     <div className="preview-container">
-                      <iframe
-                        srcDoc={
-                          `<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      body {
-        margin: 0;
-        padding: 20px;
-        font-family: system-ui, -apple-system, sans-serif;
-      }
-      ${getLiveParticipantData(viewingSubmission)?.cssCode || viewingSubmission.cssCode || ""}
-    </style>
-  </head>
-  <body>
-    ${getLiveParticipantData(viewingSubmission)?.htmlCode || viewingSubmission.htmlCode || "<p style='color: #666; text-align: center; margin-top: 50px;'>No preview available</p>"}
-    <script>
-      ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
-    </script>
-  </body>
-</html>`
-                        }
-                        className="live-preview-iframe"
+                      <ExecutablePreview
+                        document={buildParticipantPreview(getLiveParticipantData(viewingSubmission) || viewingSubmission)}
                         title="Live Preview"
-                        sandbox="allow-scripts"
+                        className="live-preview-iframe"
                       />
                     </div>
                   </div>
@@ -484,33 +470,10 @@ export default function Monitor() {
                 ✖ Close
               </button>
             </div>
-            <iframe
-              srcDoc={
-                `<!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      body {
-        margin: 0;
-        padding: 20px;
-        font-family: system-ui, -apple-system, sans-serif;
-      }
-      ${getLiveParticipantData(viewingSubmission)?.cssCode || viewingSubmission.cssCode || ""}
-    </style>
-  </head>
-  <body>
-    ${getLiveParticipantData(viewingSubmission)?.htmlCode || viewingSubmission.htmlCode || "<p style='color: #666; text-align: center; margin-top: 50px;'>No preview available</p>"}
-    <script>
-      ${getLiveParticipantData(viewingSubmission)?.jsCode || viewingSubmission.jsCode || ""}
-    </script>
-  </body>
-</html>`
-              }
-              className="full-preview-iframe"
+            <ExecutablePreview
+              document={buildParticipantPreview(getLiveParticipantData(viewingSubmission) || viewingSubmission)}
               title="Full Preview"
-              sandbox="allow-scripts"
+              className="full-preview-iframe"
             />
           </div>
         </div>
