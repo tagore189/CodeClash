@@ -56,3 +56,42 @@ k6 run load-test/http.js
 Ran `http.js` and `socketio.js` for 20 seconds each at 1, 5, and 10 VUs against a disposable MongoDB replica set on `127.0.0.1:27018` and local backend on `127.0.0.1:5101`. The backend used synthetic data, `HTTP_SESSION_AUTH_ENABLED=false`, and `PRODUCT_ARENA_ENABLED=false`. No production frontend, hosted endpoint, Cloudinary credentials, or port 27017 was used. All configured k6 thresholds passed; the exact metrics and integrity audit are recorded in `DEVELOPMENT_HANDOFF.md`.
 
 The local smoke data was isolated in a disposable database. The database and backend processes were stopped, ports 27018 and 5101 were verified clear, and task-created temporary files were removed. This smoke is functional evidence only; it does not establish hosted capacity, provider limits, or production readiness.
+
+## Controlled 15-VU local verification — 2026-12-20
+
+**Tested commit:** `6d284f77b50748eea87c155053560e91a5ad1125` (`release/core-production`, in sync with origin). **Result:** local functional/latency criteria **PASS**; Atlas Free/hosted capacity remains **BLOCKED / UNPROVEN**. This was an isolated local test, not a hosted pilot. It used synthetic data, `rs0` on `127.0.0.1:27018`, backend port `5101`, `HTTP_SESSION_AUTH_ENABLED=false`, and `PRODUCT_ARENA_ENABLED=false`. No Atlas, production credentials/data, Cloudinary, or port `27017` was used.
+
+Tools: Node.js `22.14.0`, npm `11.13.0`, checksum-verified portable k6 `2.4.0`, MongoDB Server `8.2.0`, and `mongosh` `2.5.8`. MongoDB Database Tools/`mongostat` were unavailable; MongoDB counters and connections were sampled from `serverStatus` once per second. Backend CPU used process CPU-time sampling every 250 ms; memory is sampled peak working set/private bytes. CPU percentages are relative to one logical CPU. Mongo counter deltas/rates include sampler overhead and are not adjusted. HTTP/Socket.IO were first run independently for 20 seconds at 10 VUs, then independently at 15 VUs for 20 seconds; each passed before the corresponding independent 15-VU/60-second repeat. No run exceeded 15 VUs.
+
+### Results
+
+| HTTP VUs / duration | Requests/s | p50 / p95 / p99 ms | Unexpected failures / app errors | Expected 401/403 | HTTP 429 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10 / 20 s baseline | 21.36 | 11.02 / 530.03 / 1384.46 | 0 / 0 | 30 | 0 |
+| 15 / 20 s smoke | 31.21 | 10.77 / 450.67 / 1874.39 | 0 / 0 | 45 | 0 |
+| 15 / 60 s repeat | 31.20 | 10.61 / 145.87 / 638.47 | 0 / 0 | 45 | 0 |
+
+| Socket.IO participant VUs / duration | Connections | Connect / reconnect / disconnect success | Handshake p50 / p95 / p99 ms | Expected non-owner room rejections | Draft updates sent |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10 / 20 s baseline | 120/120 | 100% / 100% / 100% | 2.31 / 42.46 / 45.15 | 10/10 | 120 |
+| 15 / 20 s smoke | 180/180 | 100% / 100% / 100% | 3.25 / 20.05 / 30.52 | 15/15 | 180 |
+| 15 / 60 s repeat | 540/540 | 100% / 100% / 100% | 1.66 / 15.22 / 22.19 | 15/15 | 540 |
+
+| Workload | CPU average / sampled peak (% one logical CPU) | Peak working set / private MiB | MongoDB total ops / raw ops/s |
+| --- | ---: | ---: | ---: |
+| HTTP 10 / 20 s | 32.30 / 158.60 | 80.32 / 136.50 | 2671 / 124.77 |
+| HTTP 15 / 20 s | 40.40 / 128.74 | 84.51 / 141.95 | 3713 / 173.07 |
+| HTTP 15 / 60 s | 29.02 / 124.53 | 86.64 / 143.38 | 8647 / 141.63 |
+| Socket.IO 10 / 20 s | 9.24 / 52.16 | 65.71 / 137.01 | 901 / 44.14 |
+| Socket.IO 15 / 20 s | 14.18 / 70.48 | 67.86 / 120.98 | 1336 / 65.64 |
+| Socket.IO 15 / 60 s | 9.72 / 53.45 | 88.41 / 143.28 | 3948 / 65.87 |
+
+MongoDB `connections.current` peaked at 21 (10 VU) and 25 (15 VU), active connections peaked at 4, and rejected connections were 0. No backend error-like lines, MongoDB E/F severity logs, failed k6 checks, or rate-limit responses were observed. Handshake p50/p95 are k6 summary values; p99 is nearest-rank from raw k6 samples. Handshake latency includes authorization probes. The handlers do not acknowledge Socket.IO events, so the draft counts are client sends, not server acknowledgements or server-side event latency.
+
+Final synthetic integrity audit: 30 accounts, 43 challenges, and 80 distinct user/challenge submission pairs; 40 graded HTTP submissions (all score 90) and 40 Socket.IO drafts; leaderboard contained exactly the 40 graded records. No duplicate pairs, participant-association errors, invalid grading states, unauthorized successful mutations, unauthorized challenge records, or unauthorized-host drafts were found. There were 120 expected HTTP authorization rejections and 40 expected non-owner room rejections across the three runs.
+
+The HTTP workflow measured 124.77–173.07 raw MongoDB ops/s, including 141.63 ops/s in the 60-second 15-VU run. That exceeds the 100 ops/s Atlas Free planning reference in [DEPLOYMENT.md](../DEPLOYMENT.md); local MongoDB measurements do **not** prove hosted capacity. The HTTP script also uses Socket.IO for draft workflow, so its database metrics are combined-workflow counts. Mongo-backed rate-limit reads and transaction writes are a capacity consideration; limits were not weakened. Evaluate hosted tier capacity and rate-limit-store efficiency before any hosted load test.
+
+No application code fix was required. The ignored backend dependency tree was incomplete/inconsistent and was restored from the existing lockfile with `npm ci`; k6 was absent and was supplied as a checksum-verified portable binary. A test-audit matcher overcount was corrected. Backend regression validation passed **292/292 tests**, with MongoDB test URIs constrained to the disposable replica set. Full measurements and methodology are in [DEVELOPMENT_HANDOFF.md](../DEVELOPMENT_HANDOFF.md).
+
+Cleanup: task-owned backend/MongoDB processes were stopped; ports `5101` and `27018` were clear; the observed port `27017` listener (PID `4196`) was unchanged and untouched. The exact disposable test directory and generated test-output files were removed. No test archives, credentials, or secrets were staged.

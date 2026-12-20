@@ -418,7 +418,7 @@ Wrong-key decryption and a last-byte-corrupted archive both failed with `age dec
 
 Defects fixed in `backup_restore.ps1`: restore now requires an explicit `AgeIdentity` outside the repository and passes it to age; `mongorestore` runs only after successful decryption, preventing failed decryptions from reaching the target. Remaining production backup blockers are policy and operations: approve the encrypted storage destination, access controls, cadence, retention, accountable owner, and a live-like staging restore rehearsal before real user data. Atlas M0 dumps also require quiesced writes and do not include Cloudinary image bytes. Separate Phase 3B.4 hosting/provider blockers remain as recorded above.
 
-### Local HTTP and Socket.IO load-testing smoke — 2026-12-18 (latest)
+### Local HTTP and Socket.IO load-testing smoke — 2026-12-18 (historical)
 
 Inspected and ran `load-test/http.js` and `load-test/socketio.js` with k6 2.4.0 against synthetic-only services: disposable MongoDB replica set `rs0` on `127.0.0.1:27018` and local backend on `127.0.0.1:5101`. The backend confirmed `HTTP_SESSION_AUTH_ENABLED=false` and `PRODUCT_ARENA_ENABLED=false`; no Cloudinary credentials, hosted services, production data, or port 27017 were used. Each workload ran 20 seconds at 1, 5, and 10 VUs. All configured k6 thresholds passed; HTTP unexpected failure and application error rates were 0, and HTTP checks were 100% at all levels.
 
@@ -440,4 +440,80 @@ Integrity audit: **16/16** HTTP-created challenges had one accepted submission e
 
 Confirmed script defect fixed: k6's JavaScript runtime did not provide the standard `URL` global, causing both scripts to reject valid targets before running. They now validate exact HTTP(S) origins without `URL`, reject paths/credentials/invalid ports, and retain the loopback or explicit-approval requirement. `http.js` now checks missing-token and participant mutation boundaries and counts expected 401/403s separately. `socketio.js` now records connect/reconnect/update metrics and verifies the non-owner room rejection while speaking Engine.IO v4 / Socket.IO v5 over k6 WebSocket frames. The runbook was corrected to document the actual protocol and smoke results.
 
-The successful pass used disposable backend PID **10992** on port **5101**, MongoDB PID **26928** on port **27018**, and k6 PIDs **13628/11764/3612** (HTTP 1/5/10 VUs) and **26072/23284/11992** (Socket.IO 1/5/10 VUs). Temp directory `%TEMP%\codeclash-load-smoke-3f559e4ea70f4907bc57c448ee886cc6` was removed. Ports 5101 and 27018 had no listener afterward; all disposable test data, logs, and temp files were removed. The existing MongoDB on port 27017 was not accessed. Recommend a reviewed **15-VU** local/staging smoke next; stay below 25 VUs until the result and rate-limit behavior are reviewed. Hosted capacity and MongoDB/Render/Cloudinary production blockers remain as recorded above.
+The successful pass used disposable backend PID **10992** on port **5101**, MongoDB PID **26928** on port **27018**, and k6 PIDs **13628/11764/3612** (HTTP 1/5/10 VUs) and **26072/23284/11992** (Socket.IO 1/5/10 VUs). Temp directory `%TEMP%\codeclash-load-smoke-3f559e4ea70f4907bc57c448ee886cc6` was removed. Ports 5101 and 27018 had no listener afterward; all disposable test data, logs, and temp files were removed. The existing MongoDB on port 27017 was not accessed. This historical run was followed by the controlled 15-VU local verification documented below. Hosted capacity and MongoDB/Render/Cloudinary production blockers remain as recorded above.
+
+## Phase 3B.4 — Controlled 15-VU Local Load Verification — 2026-12-20
+
+**Tested commit:** `6d284f77b50748eea87c155053560e91a5ad1125` on `release/core-production`, matching `origin/release/core-production`.
+
+**Verdict:** **PASS** for the controlled local 15-VU functional and HTTP p95 criteria. Hosted readiness remains **BLOCKED / UNPROVEN**: local HTTP workflow MongoDB operation rates exceeded the 100 operations/second Atlas Free planning reference in [DEPLOYMENT.md](DEPLOYMENT.md). Local measurements do not establish Atlas or hosted-service performance.
+
+### Environment and method
+
+- Used only synthetic accounts and challenge data, an isolated MongoDB replica set `rs0` bound to `127.0.0.1:27018`, and a local backend on port `5101`. `HTTP_SESSION_AUTH_ENABLED=false` and `PRODUCT_ARENA_ENABLED=false`. No Atlas, Cloudinary credentials, production credentials, real participant data, or connection to port `27017` was used.
+- Versions: Node.js `22.14.0`, npm `11.13.0`, k6 `2.4.0` (portable official release checksum-verified), MongoDB Server `8.2.0`, and `mongosh` `2.5.8`. MongoDB Database Tools/`mongostat` were unavailable; MongoDB metrics came from one-second `serverStatus` samples.
+- Ran independent 10-VU/20-second HTTP and Socket.IO baselines, then independent 15-VU/20-second smoke tests. Both smoke tests passed before their independent 15-VU/60-second repeats. No workload exceeded 15 VUs; recovery and review separated workloads. The MongoDB-backed rate-limit store was explicitly enabled and no rate limits were weakened.
+- Backend CPU was sampled from process `TotalProcessorTime` every 250 ms. CPU percentages below are relative to one logical CPU; sampled peaks can exceed 100%. Memory is sampled peak working set/private bytes. MongoDB operation rates use the counter delta over the interval bounded by the nearest samples around the k6 workload. Counter totals/rates are raw and include the `serverStatus` sampler; an idle sampler calibration observed two command-counter increments per polling cycle, and no overhead adjustment is applied.
+- k6 summary p50/p95 are reported; p99 is nearest-rank from raw k6 JSON samples because the summary did not provide p99. Socket handshake latency is `ws_connecting`; it includes the authorization-probe handshakes. Handlers have no event acknowledgement, so server-side Socket.IO event latency was not measured.
+
+### HTTP results
+
+| VUs / duration | Requests | Requests/s | p50 ms | p95 ms | p99 ms | Unexpected failures / app errors | Expected 401/403 | HTTP 429 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 / 20 s baseline | 454 | 21.36 | 11.02 | 530.03 | 1384.46 | 0 / 0 | 30 | 0 |
+| 15 / 20 s smoke | 666 | 31.21 | 10.77 | 450.67 | 1874.39 | 0 / 0 | 45 | 0 |
+| 15 / 60 s repeat | 1914 | 31.20 | 10.61 | 145.87 | 638.47 | 0 / 0 | 45 | 0 |
+
+All configured k6 checks passed. The baseline-to-15-VU smoke request rate increased about 46%; 15-VU sustained throughput was 31.20 requests/s. Every HTTP p95 was below 2000 ms. The 15-VU smoke p99 was 1874.39 ms; p99 was recorded but is not the stated acceptance threshold.
+
+### Socket.IO results
+
+| Participant VUs / duration | Successful participant connections | Total handshake attempts | Connect / reconnect / disconnect success | Handshake p50 / p95 / p99 ms | Expected non-owner room rejections | Draft updates sent |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 / 20 s baseline | 120/120 | 130 | 100% / 100% / 100% | 2.31 / 42.46 / 45.15 | 10/10 | 120 |
+| 15 / 20 s smoke | 180/180 | 195 | 100% / 100% / 100% | 3.25 / 20.05 / 30.52 | 15/15 | 180 |
+| 15 / 60 s repeat | 540/540 | 555 | 100% / 100% / 100% | 1.66 / 15.22 / 22.19 | 15/15 | 540 |
+
+All participant connections and reconnects succeeded. Expected non-owner room-join authorization rejections are separate from transport failures. Draft update counts are client sends, not server acknowledgements.
+
+### Backend resource measurements
+
+| Workload | Average CPU (% of one logical CPU) | Sampled peak CPU (%) | Peak working set MiB | Peak private MiB |
+| --- | ---: | ---: | ---: | ---: |
+| HTTP 10 VU / 20 s | 32.30 | 158.60 | 80.32 | 136.50 |
+| HTTP 15 VU / 20 s | 40.40 | 128.74 | 84.51 | 141.95 |
+| HTTP 15 VU / 60 s | 29.02 | 124.53 | 86.64 | 143.38 |
+| Socket.IO 10 VU / 20 s | 9.24 | 52.16 | 65.71 | 137.01 |
+| Socket.IO 15 VU / 20 s | 14.18 | 70.48 | 67.86 | 120.98 |
+| Socket.IO 15 VU / 60 s | 9.72 | 53.45 | 88.41 | 143.28 |
+
+These are backend-process samples, not total-machine utilization.
+
+### MongoDB operation counters and connections
+
+| Workload | Sample interval s | Insert | Query | Command | Delete | Update | Total ops | Raw ops/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| HTTP 10 VU / 20 s | 21.407 | 59 | 1498 | 817 | 149 | 148 | 2671 | 124.77 |
+| HTTP 15 VU / 20 s | 21.454 | 71 | 2090 | 1203 | 206 | 143 | 3713 | 173.07 |
+| HTTP 15 VU / 60 s | 61.054 | 61 | 5792 | 2483 | 185 | 126 | 8647 | 141.63 |
+| Socket.IO 10 VU / 20 s | 20.412 | 0 | 750 | 151 | 0 | 0 | 901 | 44.14 |
+| Socket.IO 15 VU / 20 s | 20.352 | 0 | 1125 | 211 | 0 | 0 | 1336 | 65.64 |
+| Socket.IO 15 VU / 60 s | 59.933 | 0 | 3286 | 630 | 0 | 32 | 3948 | 65.87 |
+
+Across the sampled runs, `connections.current` peaked at 21 for 10 VUs and 25 for 15 VUs; active connections peaked at 4 and rejected connections remained 0. No MongoDB `E`/`F` severity log entries or rejected connections were observed.
+
+The HTTP workload's database activity exceeded the 100 ops/s Atlas Free planning reference in all three runs, including 141.63 raw ops/s at 15 VU sustained. The test used a local MongoDB server, not Atlas. The HTTP script also exercises a Socket.IO draft workflow, so its database counters represent that combined workload. MongoDB-backed API/route limiters perform additional reads and transaction-backed writes; this explains material database overhead but is a capacity finding, not grounds to weaken rate limits. Evaluate hosted tier capacity and rate-limit-store efficiency before any hosted load claim.
+
+### Integrity, authorization, defects, and validation
+
+- Final synthetic audit: 30 accounts, 43 challenges, and 80 distinct user/challenge submission pairs. There were 40 graded HTTP submissions (all score 90) and 40 Socket.IO drafts. No duplicate pairs, participant-association errors, invalid grading states, expired deadlines, unauthorized challenge records, or unauthorized-host drafts were found. The leaderboard contained exactly the 40 graded records, all score 90, and no drafts.
+- The HTTP runs returned 120 expected missing-token/participant-mutation `401`/`403` rejections across the three runs; the Socket.IO runs returned 40/40 expected non-owner room-join rejections. No unauthorized successful mutation, HTTP 429, failed k6 check, backend error-like log line, or MongoDB error severity entry was observed.
+- No application defect required a code fix. The checkout's ignored backend dependency tree was incomplete/inconsistent (`helmet` and `express-rate-limit` missing; installed `multer` did not match the lockfile); `npm ci --ignore-scripts --no-audit --fund=false` restored locked dependencies without tracked-file changes. k6 was initially absent and was supplied as a checksum-verified portable binary. A test-audit matcher initially overcounted records; it was corrected and the final integrity audit passed.
+- Backend regression suite: **292 passed, 0 failed, 0 skipped** (`node --test --test-concurrency=1`) with all MongoDB test URIs constrained to the disposable `127.0.0.1:27018` replica set. An initial invocation set invalid `PORT=0`; rerunning with valid local port configuration passed. No source or dependency manifest changes were needed.
+- Limits: no hosted Atlas measurement, OAuth provider exchange, Cloudinary request, server-side Socket.IO event latency, or independent host-monitor broadcast timing was tested. MongoDB Database Tools were unavailable, and sampler overhead was not subtracted. These limits prevent a hosted-capacity or production-readiness conclusion.
+
+### Cleanup and remaining blockers
+
+Task-owned backend and MongoDB processes were stopped. Ports `5101` and `27018` were verified clear. The existing port `27017` listener remained PID `4196` and was not accessed or modified. The exact disposable task temp directory and generated test-output files were removed; no test archives, secrets, or credentials were staged. Only this handoff and [load-test/README.md](load-test/README.md) are intended documentation changes.
+
+**Remaining Phase 3B.4 blockers:** the local 15-VU run passes its functional/latency criteria, but the measured HTTP workload exceeds the planned Atlas Free 100 ops/s reference. Atlas/hosted capacity remains unverified, server-side Socket.IO event latency is unavailable with the current no-ack handler, and production/staging provider constraints remain outside this local test. Do not start hosted tests or proceed to Phase 3C.0 based on this result alone.
