@@ -4,9 +4,11 @@ import "../styles/ProfileSettings.css";
 import API_BASES, { legacyAuthHeaders } from "../api/apiConfig";
 import { csrfHeaders } from "../api/csrf";
 import { notifyAuthDisplayChanged } from "../context/authDisplay";
+import { deleteProfileAvatar } from "../lib/profile";
 import {
   Avatar,
   Button,
+  Dialog,
   Input,
   Label,
   Select,
@@ -36,6 +38,10 @@ export default function ProfilePage() {
   const [uploadError, setUploadError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [uploadSuccess, setUploadSuccess] = useState("");
+  const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [removeError, setRemoveError] = useState("");
+  const [removeSuccess, setRemoveSuccess] = useState("");
 
   const [formData, setFormData] = useState({
     username: "",
@@ -133,6 +139,25 @@ export default function ProfilePage() {
     setUploadLoading(false);
   };
 
+  const handleRemoveAvatar = async () => {
+    setRemoveError("");
+    setRemoveSuccess("");
+    setDeleting(true);
+    try {
+      await deleteProfileAvatar();
+      setFormData((prev) => ({ ...prev, imageDataUrl: "" }));
+      const currentEmail = getLoggedInEmail();
+      localStorage.removeItem(keyFor("profileImage", currentEmail));
+      notifyAuthDisplayChanged();
+      setRemoveSuccess("Avatar removed successfully.");
+      await loadProfile();
+    } catch (error) {
+      setRemoveError(error.message || "Error removing avatar. Please try again.");
+    }
+
+    setDeleting(false);
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setErrorMsg("");
@@ -196,6 +221,8 @@ export default function ProfilePage() {
         {uploadError && <Alert tone="error" role="alert">{uploadError}</Alert>}
         {successMsg && <Alert tone="success">{successMsg}</Alert>}
         {uploadSuccess && <Alert tone="success">{uploadSuccess}</Alert>}
+        {removeError && <Alert tone="error" role="alert">{removeError}</Alert>}
+        {removeSuccess && <Alert tone="success">{removeSuccess}</Alert>}
 
         <div className="profile-content">
           <section className="profile-card card-section">
@@ -224,11 +251,44 @@ export default function ProfilePage() {
                 />
                 {uploadLoading && <span className="cc-uploading">Uploading...</span>}
                 {avatarUrl && (
-                  <span className="cc-avatar-present">Avatar set</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRemoveConfirmOpen(true)}
+                    disabled={deleting || uploadLoading}
+                  >
+                    Remove avatar
+                  </Button>
                 )}
+                {deleting && <span className="cc-uploading">Removing...</span>}
               </div>
-              {uploadError && <span className="cc-upload-error" role="alert">{uploadError}</span>}
+              {removeError && <span className="cc-upload-error" role="alert">{removeError}</span>}
             </div>
+
+            {removeConfirmOpen && (
+              <Dialog
+                open={removeConfirmOpen}
+                title="Remove avatar"
+                onClose={() => setRemoveConfirmOpen(false)}
+              >
+                <p>
+                  Removing your avatar cannot be undone. The image will be deleted from storage and
+                  your profile will fall back to the default avatar.
+                </p>
+                <div className="cc-dialog-actions">
+                  <Button variant="secondary" onClick={() => setRemoveConfirmOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    onClick={handleRemoveAvatar}
+                    disabled={deleting}
+                  >
+                    {deleting ? "Removing..." : "Remove avatar"}
+                  </Button>
+                </div>
+              </Dialog>
+            )}
 
             <form className="profile-form" onSubmit={handleSubmit}>
               <h2 className="form-section-title">Account information</h2>

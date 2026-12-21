@@ -153,6 +153,28 @@
   color: var(--color-text);
 }
 
+.cc-dialog-actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.cc-uploading,
+.cc-upload-error {
+  font-size: var(--text-xs);
+  display: block;
+  margin-top: var(--space-2);
+}
+
+.cc-uploading {
+  color: var(--color-text-muted);
+}
+
+.cc-upload-error {
+  color: var(--color-error);
+}
+
 @media (max-width: 48rem) {
   .profile-content {
     grid-template-columns: 1fr;
