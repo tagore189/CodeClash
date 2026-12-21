@@ -67,6 +67,16 @@ Keep image upload/display contracts and Cloudinary URLs intact. The shared heade
 - `DesignSystemShowcase` is mounted only at `/__design-system` in Vite development. Production builds do not contain the route or showcase chunk.
 - No application route/page or business logic was redesigned. The only route source change is the development-only showcase route.
 
+### Phase 3C.4 implementation
+
+Participant-facing pages were redesigned without changing routes, API contracts, or authorization:
+
+- `/prompt` (`PromptPage`): challenge discovery workspace with search, difficulty/level filters, per-challenge status/deadline, reference preview, join action and navigation to `/compiler/:challengeId`. Reuses Phase 3C.1 shared primitives plus new `src/components/challenges/` components (`ChallengeCard`, `ChallengeFilters`, `ChallengeStatus`, `DifficultyBadge`, `ChallengeDeadline`, `ChallengeReferencePreview`). Client deadline timer is display-only; deadlines and participation remain server-enforced. Existing 5s polling preserved.
+- `/leaderboard` (`Leaderboard`): ranking hierarchy with top-three podium, responsive ranking table, contest filter, score/status, current-participant indication by authenticated identity match, loading/empty/error states. Server ordering, scoring, tie behavior and filtering preserved via `src/lib/leaderboard.js` (`rankEntries`, `formatSubmittedAt`). Existing 10s polling preserved.
+- `/profile` (`ProfileSettings`): avatar, username (editable), email (read-only), avatar upload/replacement, inline validation, loading/success/error feedback, theme preferences. Existing API contracts, Cloudinary behavior, image validation and CSRF protection preserved.
+
+No new API endpoints, no backend changes, no mock authentication or fabricated data in production application code.
+
 ## Sensitive workflow boundaries
 
 - `ExecutablePreview` and its separate-origin runner are a security boundary. Do not change sandbox permissions, origins, message schema/channel, size limit, referrer policy, runner CSP, or production CSP as part of a visual refactor.

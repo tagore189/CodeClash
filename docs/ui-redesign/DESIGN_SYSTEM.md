@@ -53,6 +53,19 @@ The development showcase currently exercises these shared JavaScript primitives:
 - Native dialog and drawer primitives, plus a keyboard-operable dropdown menu.
 - Alert, spinner, skeleton, empty state and error state; controls expose disabled and loading states where appropriate.
 
+### Phase 3C.4 challenge components
+
+Additional domain components for the participant challenge workflow live in `src/components/challenges/` and are built on the Phase 3C.1 primitives:
+
+- `ChallengeCard` — challenge title, description, difficulty, status, deadline, reference preview, per-challenge level choice and join action.
+- `ChallengeFilters` — search plus difficulty/level filters over API-provided challenge data.
+- `ChallengeStatus` — active/ended participation status derived from the challenge deadline (display only).
+- `DifficultyBadge` — difficulty chip rendered from API-provided challenge data.
+- `ChallengeDeadline` — client-side countdown display (display only; deadlines remain server-enforced).
+- `ChallengeReferencePreview` — accessible dialog preview of the challenge reference image.
+
+These components reuse `Button`, `Badge`, `Card`, `Alert`, `Spinner`, `Dialog`, `Select`, `Input`, `Label` and `Avatar` from `src/components/ui/components.jsx` and the design-system tokens (`--color-*`, `--space-*`, `--radius-*`, `--font-*`).
+
 Use native semantics and explicit labels first. Components must expose keyboard operation, visible focus, correct focus return for dialogs, and error associations. Keep destructive host actions confirmable and keep deadline and authorization feedback visible.
 
 ### Motion and reduced motion

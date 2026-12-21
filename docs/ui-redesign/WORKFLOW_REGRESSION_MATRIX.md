@@ -25,6 +25,21 @@ Deferred: Playwright `e2e/phase3b4.spec.js` auth workflow and real OAuth exchang
 
 Product Arena remains disabled; `PRODUCT_ARENA_ENABLED=false`; routes/API gated unchanged.
 
+## Phase 3C.4 results
+
+Participant-facing pages redesigned on `feature/ui-redesign-v2`, preserving all Phase 3C.2 and 3C.3 implementation. Hybrid Premium design: dark-first neutral backgrounds, indigo primary accents, Geist interface typography, JetBrains Mono for code, refined borders, subtle shadows, minimal motion.
+
+Routes/pages migrated:
+- `/prompt` (PromptPage): participant workspace with challenge discovery, search, difficulty/level filters, per-challenge status and deadline, reference image preview, per-challenge level choice, join action, and navigation to `/compiler/:challengeId`. Loading, empty and error states. Level selection and deadline enforcement preserved (client timer is display-only; server authoritative). Polling preserved at 5s.
+- `/leaderboard` (Leaderboard): ranking hierarchy with top-three podium when sufficient graded data exists, responsive ranking table, existing contest selector/filter, score and submission status, current-participant indication where authenticated identity matches, loading/empty/error states. Server-provided ordering, score calculation, tie behavior, filtering and authorization preserved. Polling preserved at 10s.
+- `/profile` (ProfileSettings): profile avatar, existing account information (username editable, email read-only), avatar upload/replacement, inline validation, loading/success/error feedback, theme preferences. Existing API contracts, Cloudinary behavior, image validation and CSRF protection preserved. No unsupported account fields added. Avatar removal is not supported by the backend contract and is not added.
+
+New reusable components (`src/components/challenges/`): `ChallengeCard`, `ChallengeFilters`, `ChallengeStatus`, `DifficultyBadge`, `ChallengeDeadline`, `ChallengeReferencePreview`. Built on Phase 3C.1 shared UI primitives (Button, Badge, Card, Alert, Spinner, EmptyState, ErrorState, Dialog, Select, Input, Label, Avatar, ThemePicker).
+
+Verification: ESLint pass; unit tests 37/38 (one pre-existing failure: `verifyDesignShowcase.mjs` requires Playwright browsers not installed locally); production build pass; npm audit 0 vulnerabilities. Backend-dependent integration tests remain DEFERRED — MongoDB connectivity unresolved; no production backend access.
+
+Product Arena remains disabled; routes/API gated unchanged.
+
 | Workflow | Existing route/component and contract | Required regression checks |
 | --- | --- | --- |
 | Public navigation and content | `/`, `/about`, `/contact`, `/terms`; `Home`, `AboutUs`, `ContactUs`, `TermsAndConditions`; `PublicLayout`. | Direct-load each existing URL; links keyboard-operable; contact form same-origin API contract; works at desktop/tablet/mobile; no horizontal overflow at 390/768/1024/1440px. |

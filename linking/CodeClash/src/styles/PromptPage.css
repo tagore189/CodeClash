@@ -1,9 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Anta&display=swap');
-
 .prompt-page {
-  font-family: 'Inter', sans-serif;
-  background-color: #0A1E26;
-  color: #e6ecf0;
+  color-scheme: var(--color-scheme);
+  color: var(--color-text);
+  background: var(--color-canvas);
+  font-family: var(--font-interface);
+  font-size: var(--text-md);
   line-height: 1.6;
   min-height: 100vh;
 }
@@ -11,260 +11,34 @@
 .prompt-page .page-wrapper {
   display: flex;
   flex-direction: column;
-  background-color: #0c1e27;
   min-height: 100vh;
 }
 
-.prompt-page .container {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 30px 20px;
+.prompt-page .page-header {
+  padding: var(--space-6) var(--space-6) var(--space-4);
+  display: grid;
+  gap: var(--space-2);
 }
 
-.prompt-page .live-heading {
-  font-size: 1.7rem;
-  margin-bottom: 16px;
-  color: #d8eaf3;
-  text-align: left;
-  font-weight: 600;
-  animation: fadeIn 1s ease-in-out;
-}
-
-.prompt-page .card {
-  background: #0e2733;
-  border-radius: 30px;
-  padding: 24px;
-  margin: 24px 0;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
-  transition: transform 0.3s ease, box-shadow 0.3s;
-  animation: fadeIn 1s ease-in;
-}
-
-.prompt-page .card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
-}
-
-.prompt-page .card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 5px;
-}
-
-.prompt-page .card-content p {
-  margin: 10px 0;
-  font-size: 1.1rem;
-  color: #e2e4dd;
-  text-align: left;
-}
-
-.prompt-page .level-section {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-top: 20px;
-  font-size: 1.15rem;
-  flex-wrap: wrap;
-}
-
-.prompt-page .level-left {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-width: 70%;
-  text-align: left;
-}
-
-.prompt-page .level-buttons {
-  display: flex;
-  gap: 15px;
-  flex-wrap: wrap;
-}
-
-.prompt-page .level-btn {
-  background-color: #66916d;
-  color: #fff;
-  border: none;
-  padding: 10px 18px;
-  font-weight: 500;
-  font-size: 1.15rem;
-  border-radius: 50px;
-  cursor: pointer;
-  transition: background-color 0.3s, transform 0.2s;
-}
-
-.prompt-page .level-btn:hover {
-  background-color: #347048;
-  transform: scale(1.05);
-}
-
-/* ✅ NEW: Selected level button style */
-.prompt-page .level-btn.selected {
-  background-color: #0f5132; /* dark green */
-  color: #fff;
-}
-
-.prompt-page .level-right {
-  margin-top: 10px;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.prompt-page .start-btn {
-  background-color: #beaf91;
-  color: #111;
-  border: none;
-  padding: 12px 28px;
-  border-radius: 30px;
-  font-weight: 600;
-  font-size: 1.15rem;
-  cursor: pointer;
-  transition: background-color 0.3s, transform 0.2s;
-}
-
-.prompt-page .start-btn:hover {
-  background-color: #cec7b7;
-  transform: scale(1.05);
-}
-
-.prompt-page .timer {
-  background: #b13238;
-  padding: 8px 14px;
-  border-radius: 100px;
-  font-weight: 500;
-  font-size: 1.1rem;
-  transition: background-color 0.3s ease;
-}
-
-/* Ended competition styles */
-.prompt-page .timer.ended {
-  background: #ff4444;
-  color: white;
-  font-weight: bold;
-}
-
-.prompt-page .start-btn.disabled {
-  background-color: #ccc;
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.prompt-page .start-btn.disabled:hover {
-  background-color: #ccc;
-  transform: none;
-}
-
-/* Image Section Styles */
-.prompt-page .image-section {
-  margin: 15px 0;
-  text-align: left;
-}
-
-.prompt-page .view-image-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 25px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-}
-
-.prompt-page .view-image-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
-  background: linear-gradient(135deg, #5a6fd8 0%, #6a4190 100%);
-}
-
-.prompt-page .view-image-btn:active {
-  transform: translateY(0);
-}
-
-/* Image Modal Styles */
-.image-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.8);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-  backdrop-filter: blur(5px);
-}
-
-.image-modal {
-  background: #0e2733;
-  border-radius: 20px;
-  max-width: 90vw;
-  max-height: 90vh;
-  overflow: hidden;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-  animation: modalSlideIn 0.3s ease-out;
-}
-
-@keyframes modalSlideIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9) translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-.image-modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px;
-  border-bottom: 1px solid #1a3a47;
-  background: #0a1e26;
-}
-
-.image-modal-header h3 {
+.prompt-page .page-title {
   margin: 0;
-  color: #d8eaf3;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
-.close-modal-btn {
-  background: none;
-  border: none;
-  color: #e6ecf0;
-  font-size: 24px;
-  cursor: pointer;
-  padding: 5px 10px;
-  border-radius: 50%;
-  transition: all 0.2s ease;
+.prompt-page .page-lead {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  max-width: 48rem;
 }
 
-.close-modal-btn:hover {
-  background-color: #1a3a47;
-  color: #ff6b6b;
-}
-
-.image-modal-content {
-  padding: 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: #0e2733;
-}
-
-.image-modal-content img {
-  border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+@media (max-width: 48rem) {
+  .prompt-page .page-header {
+    padding: var(--space-4);
+  }
+  .prompt-page .page-title {
+    font-size: var(--text-2xl);
+  }
 }

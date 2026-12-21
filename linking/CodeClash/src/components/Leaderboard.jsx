@@ -1,62 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { useAuthDisplay } from "../context/authDisplay";
 import "../styles/Leaderboard.css";
 import { getLeaderboard } from "../api/leaderboard";
 import { getChallenges } from "../api/challenges";
+import { rankEntries, formatSubmittedAt } from "../lib/leaderboard";
+import { Badge, Button, Select, Spinner, Alert, EmptyState, ErrorState, Card } from "./ui/components";
 
-// Podium Component
-function Podium({ topThree }) {
-  return (
-    <div className="podium">
-      <div className="podium-box silver">
-        <div className="avatar">👤</div>
-        <div className="score">
-          {topThree[1]?.username || "Player2"}
-          <br />
-          {topThree[1]?.score ?? 0}⭐
-        </div>
-        <div className="position">2</div>
-      </div>
-      <div className="podium-box gold">
-        <div className="avatar">👤</div>
-        <div className="score">
-          {topThree[0]?.username || "Player1"}
-          <br />
-          {topThree[0]?.score ?? 0}⭐
-        </div>
-        <div className="trophy">🏆</div>
-        <div className="position">1</div>
-      </div>
-      <div className="podium-box bronze">
-        <div className="avatar">👤</div>
-        <div className="score">
-          {topThree[2]?.username || "Player3"}
-          <br />
-          {topThree[2]?.score ?? 0}⭐
-        </div>
-        <div className="position">3</div>
-      </div>
-    </div>
-  );
-}
-
-// Leader List Component
-function LeaderList({ users }) {
-  return (
-    <div className="list">
-      {users.map((user, idx) => (
-        <div className="list-item" key={idx}>
-          <span className="rank">{idx + 4}.</span>
-          <span className="avatar">👤</span>
-          <span className="username">{user.username}</span>
-          <span className="points">{user.score}pts⭐</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// Main Leaderboard Component
 export default function Leaderboard() {
+  const { status, user } = useAuthDisplay();
   const [leaderboard, setLeaderboard] = useState([]);
   const [loading, setLoading] = useState(true);
   const [contests, setContests] = useState([]);
@@ -68,19 +19,7 @@ export default function Leaderboard() {
     try {
       const data = await getLeaderboard();
       setLeaderboardError("");
-      let graded = data.filter((entry) => entry.status === "graded");
-      
-      // Filter by selected contest if one is selected
-      if (selectedContest) {
-        graded = graded.filter((entry) => 
-          String(entry.challengeId || entry.contestId) === String(selectedContest)
-        );
-      }
-      
-      graded.sort((a, b) =>
-        b.score === a.score ? new Date(a.submittedAt) - new Date(b.submittedAt) : b.score - a.score
-      );
-      setLeaderboard(graded);
+      setLeaderboard(rankEntries(data, selectedContest));
       setLoading(false);
     } catch {
       setLeaderboardError("Unable to load the leaderboard. Please try again later.");
@@ -93,7 +32,6 @@ export default function Leaderboard() {
       const data = await getChallenges();
       setContests(data || []);
       setContestError("");
-      // Auto-select first contest if available
       if (data && data.length > 0) {
         setSelectedContest((current) => current || data[0]._id || data[0].id);
       }
@@ -117,68 +55,147 @@ export default function Leaderboard() {
   const topThree = leaderboard.slice(0, 3);
   const others = leaderboard.slice(3);
 
-  // Get selected contest name
-  const selectedContestName = selectedContest 
-    ? contests.find(c => (c._id || c.id) === selectedContest)?.title || "Contest"
+  const selectedContestName = selectedContest
+    ? contests.find((c) => (c._id || c.id) === selectedContest)?.title || "Contest"
     : "All Contests";
+
+  const isCurrentParticipant = (entry) =>
+    status === "authenticated" && user && user.username && entry.username === user.username;
 
   return (
     <div className="leaderboard-app">
       <main className="leaderboard-main">
-        <h2 className="prompt-title">
-          LEADERBOARD {selectedContest && `- ${selectedContestName}`}
-        </h2>
+        <header className="leaderboard-header">
+          <h1 className="leaderboard-title">
+            Leaderboard{selectedContest && ` · ${selectedContestName}`}
+          </h1>
+          <p className="leaderboard-lead">
+            Rankings are ordered by score, then by earliest submission on ties.
+          </p>
+        </header>
+
         {(contestError || leaderboardError) && (
-          <p role="alert">{contestError || leaderboardError}</p>
+          <Alert tone="error" role="alert">
+            {contestError || leaderboardError}
+          </Alert>
         )}
-        
-        {/* Contest Selector */}
-        <div className="contest-selector" style={{
-          margin: '20px auto',
-          maxWidth: '600px',
-          textAlign: 'center'
-        }}>
-          <label htmlFor="contest-select" style={{
-            fontSize: '1.1rem',
-            color: '#8dd4e1',
-            marginRight: '15px',
-            fontWeight: '600'
-          }}>
-            Select Contest:
-          </label>
-          <select
-            id="contest-select"
-            value={selectedContest}
-            onChange={(e) => setSelectedContest(e.target.value)}
-            style={{
-              padding: '10px 20px',
-              fontSize: '1rem',
-              borderRadius: '8px',
-              border: '2px solid #8dd4e1',
-              backgroundColor: '#0A1E26',
-              color: '#fff',
-              cursor: 'pointer',
-              minWidth: '250px',
-              fontWeight: '500'
-            }}
-          >
-            <option value="">-- All Contests --</option>
-            {contests.map((contest) => (
-              <option key={contest._id || contest.id} value={contest._id || contest.id}>
-                {contest.title || contest.name || 'Untitled Contest'}
-              </option>
-            ))}
-          </select>
+
+        <div className="leaderboard-controls">
+          <div className="cc-filter-group">
+            <label htmlFor="leaderboard-contest" className="cc-filter-label">
+              Contest
+            </label>
+            <Select
+              id="leaderboard-contest"
+              value={selectedContest}
+              onChange={(event) => setSelectedContest(event.target.value)}
+            >
+              <option value="">-- All Contests --</option>
+              {contests.map((contest) => (
+                <option key={contest._id || contest.id} value={contest._id || contest.id}>
+                  {contest.title || contest.name || "Untitled Contest"}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
-        {loading && leaderboard.length === 0 ? (
-          <p>Loading leaderboard...</p>
+
+        {loading && leaderboard.length === 0 && !contestError && !leaderboardError ? (
+          <div className="cc-loading"><Spinner label="Loading leaderboard" />Loading leaderboard...</div>
         ) : leaderboard.length === 0 && selectedContest ? (
-          <p className="haha">No submissions yet for this contest. Be the first to compete!</p>
+          <EmptyState title="No submissions yet for this contest">
+            <p>Be the first to compete!</p>
+          </EmptyState>
         ) : leaderboard.length === 0 ? (
-          <p className="haha">No leaderboard data available yet.</p>
-        ) : null}
-        <Podium topThree={topThree} />
-        <LeaderList users={others} />
+          <EmptyState title="No leaderboard data available yet">
+            <p>Submissions will appear here once challenges are graded.</p>
+          </EmptyState>
+        ) : (
+          <>
+            <section className="leaderboard-podium" aria-label="Top three">
+              <h2 className="visually-hidden">Top three</h2>
+              <div className="podium">
+                {topThree.length > 0 && (
+                  <div className="podium-box gold">
+                    <div className="avatar">{topThree[0].username ? topThree[0].username[0].toUpperCase() : "?"}</div>
+                    <div className="position">1</div>
+                    <div className="score">
+                      {topThree[0].username}
+                      {isCurrentParticipant(topThree[0]) && <span className="cc-you">(you)</span>}
+                      <br />
+                      {topThree[0].score ?? 0} pts
+                    </div>
+                    <span className="trophy">&#127942;</span>
+                    <Badge data-status={topThree[0].status}>{topThree[0].status}</Badge>
+                  </div>
+                )}
+                {topThree.length > 1 && (
+                  <div className="podium-box silver">
+                    <div className="avatar">{topThree[1].username ? topThree[1].username[0].toUpperCase() : "?"}</div>
+                    <div className="position">2</div>
+                    <div className="score">
+                      {topThree[1].username}
+                      {isCurrentParticipant(topThree[1]) && <span className="cc-you">(you)</span>}
+                      <br />
+                      {topThree[1].score ?? 0} pts
+                    </div>
+                    <Badge data-status={topThree[1].status}>{topThree[1].status}</Badge>
+                  </div>
+                )}
+                {topThree.length > 2 && (
+                  <div className="podium-box bronze">
+                    <div className="avatar">{topThree[2].username ? topThree[2].username[0].toUpperCase() : "?"}</div>
+                    <div className="position">3</div>
+                    <div className="score">
+                      {topThree[2].username}
+                      {isCurrentParticipant(topThree[2]) && <span className="cc-you">(you)</span>}
+                      <br />
+                      {topThree[2].score ?? 0} pts
+                    </div>
+                    <Badge data-status={topThree[2].status}>{topThree[2].status}</Badge>
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <Card title="Ranking" className="cc-ranking-card">
+              <table className="leaderboard-table" aria-label="Ranking table">
+                <caption className="visually-hidden">Challenge ranking</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Rank</th>
+                    <th scope="col">Participant</th>
+                    <th scope="col">Score</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Challenge</th>
+                    <th scope="col">Submitted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {others.map((entry, idx) => {
+                    const rank = idx + 4;
+                    const current = isCurrentParticipant(entry);
+                    return (
+                      <tr key={entry._id || entry.challengeTitle || idx} className={current ? "cc-current-row" : ""}>
+                        <td data-label="Rank">{rank}</td>
+                        <td data-label="Participant">
+                          {entry.username}
+                          {current && <span className="cc-you">(you)</span>}
+                        </td>
+                        <td data-label="Score">{entry.score ?? 0}</td>
+                        <td data-label="Status">
+                          <Badge data-status={entry.status}>{entry.status}</Badge>
+                        </td>
+                        <td data-label="Challenge">{entry.challengeTitle || "Untitled"}</td>
+                        <td data-label="Submitted">{formatSubmittedAt(entry.submittedAt)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </Card>
+          </>
+        )}
       </main>
     </div>
   );

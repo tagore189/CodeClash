@@ -1,15 +1,27 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useAuthDisplay } from "../context/authDisplay";
 import "../styles/ProfileSettings.css";
 import API_BASES, { legacyAuthHeaders } from "../api/apiConfig";
 import { csrfHeaders } from "../api/csrf";
 import { notifyAuthDisplayChanged } from "../context/authDisplay";
-
-// Profile settings simplified to username + read-only email
+import {
+  Avatar,
+  Button,
+  Input,
+  Label,
+  Select,
+  Alert,
+  Card,
+  ThemePicker,
+} from "./ui/components";
 
 function getLoggedInEmail() {
-  const stored = localStorage.getItem("email");
-  if (stored) return stored;
-  return "";
+  try {
+    const stored = localStorage.getItem("email");
+    return stored || "";
+  } catch {
+    return "";
+  }
 }
 
 function keyFor(base, email) {
@@ -17,10 +29,13 @@ function keyFor(base, email) {
 }
 
 export default function ProfilePage() {
+  const { status, user } = useAuthDisplay();
   const [loading, setLoading] = useState(false);
   const [uploadLoading, setUploadLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [uploadError, setUploadError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+  const [uploadSuccess, setUploadSuccess] = useState("");
 
   const [formData, setFormData] = useState({
     username: "",
@@ -29,6 +44,7 @@ export default function ProfilePage() {
   });
 
   const loadProfile = useCallback(async () => {
+    setErrorMsg("");
     try {
       const response = await fetch(`${API_BASES.codeclash}/profile/me`, {
         credentials: "include",
@@ -39,15 +55,24 @@ export default function ProfilePage() {
         const profileData = await response.json();
         const currentEmail = getLoggedInEmail() || profileData.email || "";
         setFormData({
-          username: localStorage.getItem(keyFor("username", currentEmail)) || profileData.username || localStorage.getItem("username") || "",
+          username:
+            localStorage.getItem(keyFor("username", currentEmail)) ||
+            profileData.username ||
+            localStorage.getItem("username") ||
+            "",
           email: currentEmail,
-          imageDataUrl: profileData.avatar || localStorage.getItem(keyFor("profileImage", currentEmail)) || "",
+          imageDataUrl:
+            profileData.avatar ||
+            localStorage.getItem(keyFor("profileImage", currentEmail)) ||
+            "",
         });
       } else if (response.status === 404) {
-        // Profile doesn't exist yet, keep form empty
         const currentEmail = getLoggedInEmail() || "";
         setFormData({
-          username: localStorage.getItem(keyFor("username", currentEmail)) || localStorage.getItem("username") || "",
+          username:
+            localStorage.getItem(keyFor("username", currentEmail)) ||
+            localStorage.getItem("username") ||
+            "",
           email: currentEmail,
           imageDataUrl: localStorage.getItem(keyFor("profileImage", currentEmail)) || "",
         });
@@ -59,44 +84,44 @@ export default function ProfilePage() {
     }
   }, []);
 
-  // Load existing profile data on component mount
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
+  const handleChange = (event) => {
+    const { name, value, type, checked } = event.target;
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
     }));
   };
 
-  const handleImageUpload = async (e) => {
-    const file = e.target.files?.[0];
+  const handleImageUpload = async (event) => {
+    const file = event.target.files?.[0];
     if (!file) return;
 
     setUploadLoading(true);
     setUploadError("");
+    setUploadSuccess("");
 
     const formDataUpload = new FormData();
-    formDataUpload.append('profilePic', file);
+    formDataUpload.append("profilePic", file);
 
     try {
       const response = await fetch(`${API_BASES.codeclash}/profile/upload-profile-pic`, {
-        method: 'POST',
+        method: "POST",
         headers: { ...(await csrfHeaders()), ...legacyAuthHeaders() },
         credentials: "include",
-        body: formDataUpload
+        body: formDataUpload,
       });
 
       if (response.ok) {
         const result = await response.json();
-        setFormData(prev => ({ ...prev, imageDataUrl: result.avatar }));
-        // Update localStorage for immediate reflection
+        setFormData((prev) => ({ ...prev, imageDataUrl: result.avatar }));
         const currentEmail = getLoggedInEmail();
         localStorage.setItem(keyFor("profileImage", currentEmail), result.avatar);
         notifyAuthDisplayChanged();
+        setUploadSuccess("Avatar uploaded successfully.");
       } else {
         const errorData = await response.json();
         setUploadError(errorData.error || "Failed to upload image");
@@ -108,9 +133,10 @@ export default function ProfilePage() {
     setUploadLoading(false);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setErrorMsg("");
+    setSuccessMsg("");
 
     if (!formData.username.trim()) {
       setErrorMsg("Please enter a username before saving.");
@@ -120,31 +146,27 @@ export default function ProfilePage() {
     setLoading(true);
 
     try {
-      // Prepare data for backend (send only fields we allow to change)
-      const profileData = {
-        username: formData.username,
-      };
+      const profileData = { username: formData.username };
 
       const response = await fetch(`${API_BASES.codeclash}/profile`, {
         method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
           ...(await csrfHeaders()),
           ...legacyAuthHeaders(),
         },
         credentials: "include",
-        body: JSON.stringify(profileData)
+        body: JSON.stringify(profileData),
       });
 
       if (response.ok) {
-        // Persist username locally scoped to email and also generic fallback
         const currentEmail = getLoggedInEmail();
         if (formData.username) {
           localStorage.setItem(keyFor("username", currentEmail), formData.username);
           localStorage.setItem("username", formData.username);
           notifyAuthDisplayChanged();
         }
-        alert("Your profile has been saved successfully!");
+        setSuccessMsg("Your profile has been saved successfully!");
       } else {
         const errorData = await response.json();
         setErrorMsg(errorData.error || "Failed to save profile");
@@ -156,70 +178,113 @@ export default function ProfilePage() {
     setLoading(false);
   };
 
+  const avatarUrl =
+    formData.imageDataUrl ||
+    (user?.profile?.avatar) ||
+    undefined;
+  const displayName = user?.username || formData.username || "User";
+
   return (
     <div className="profile-page">
-
       <main className="profile-settings">
-        <h2>Profile Settings</h2>
+        <header className="profile-header">
+          <h1>Profile Settings</h1>
+          <p className="profile-lead">Manage your account information, avatar and preferences.</p>
+        </header>
+
+        {errorMsg && <Alert tone="error" role="alert">{errorMsg}</Alert>}
+        {uploadError && <Alert tone="error" role="alert">{uploadError}</Alert>}
+        {successMsg && <Alert tone="success">{successMsg}</Alert>}
+        {uploadSuccess && <Alert tone="success">{uploadSuccess}</Alert>}
+
         <div className="profile-content">
-          <div className="profile-picture">
-            <div className="avatar" style={{ position: 'relative', overflow: 'hidden' }}>
-              {formData.imageDataUrl ? (
-                <img src={formData.imageDataUrl} alt="Profile" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-              ) : (
-                <>
-                  <span role="img" aria-label="avatar">👤</span>
-                  <span className="avatar-text">Upload</span>
-                </>
-              )}
-            </div>
-          </div>
-
-          {errorMsg && (
-            <div style={{ color: "red", fontSize: "14px", margin: "10px 0", textAlign: "center" }}>
-              {errorMsg}
-            </div>
-          )}
-
-          <form className="profile-form" onSubmit={handleSubmit}>
-            <h4 className="form-section-title">Account Information</h4>
-
-            <label>Username</label>
-            <input
-              type="text"
-              name="username"
-              value={formData.username}
-              onChange={handleChange}
-              placeholder="Enter username"
-            />
-
-            <label>Email Address</label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              disabled
-              readOnly
-              placeholder="Email from your account"
-            />
-
-            <label>Profile Image</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={handleImageUpload} disabled={uploadLoading} />
-              {uploadLoading && <span>Uploading...</span>}
-              {uploadError && <span style={{ color: 'red' }}>{uploadError}</span>}
-              {formData.imageDataUrl && (
-                <img src={formData.imageDataUrl} alt="Profile Preview" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: '1px solid #32465e' }} />
-              )}
+          <section className="profile-card card-section">
+            <div className="profile-avatar">
+              <div className="avatar-wrapper">
+                {avatarUrl ? (
+                  <img src={avatarUrl} alt="Profile" className="profile-avatar-img" />
+                ) : (
+                  <Avatar name={displayName} className="profile-avatar-fallback" />
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => document.getElementById("profile-avatar-input")?.click()}
+                  disabled={uploadLoading}
+                >
+                  Change photo
+                </Button>
+                <input
+                  id="profile-avatar-input"
+                  type="file"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  onChange={handleImageUpload}
+                  disabled={uploadLoading}
+                  hidden
+                />
+                {uploadLoading && <span className="cc-uploading">Uploading...</span>}
+                {avatarUrl && (
+                  <span className="cc-avatar-present">Avatar set</span>
+                )}
+              </div>
+              {uploadError && <span className="cc-upload-error" role="alert">{uploadError}</span>}
             </div>
 
-            <button type="submit" className="save-btn" disabled={loading}>
-              {loading ? "Saving..." : "Save Changes"}
-            </button>
-          </form>
+            <form className="profile-form" onSubmit={handleSubmit}>
+              <h2 className="form-section-title">Account information</h2>
+
+              <div className="form-field">
+                <Label htmlFor="profile-username">Username</Label>
+                <Input
+                  id="profile-username"
+                  type="text"
+                  name="username"
+                  value={formData.username}
+                  onChange={handleChange}
+                  placeholder="Enter username"
+                  disabled={loading}
+                  aria-invalid={!!errorMsg && !formData.username.trim()}
+                  aria-describedby="username-error"
+                />
+                {errorMsg && !formData.username.trim() && (
+                  <span id="username-error" className="field-error" role="alert">
+                    Please enter a username before saving.
+                  </span>
+                )}
+              </div>
+
+              <div className="form-field">
+                <Label htmlFor="profile-email">Email address</Label>
+                <Input
+                  id="profile-email"
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  disabled
+                  readOnly
+                  placeholder="Email from your account"
+                />
+                <span className="field-hint">Email cannot be changed from this page.</span>
+              </div>
+
+              <Button type="submit" variant="primary" className="save-btn" disabled={loading}>
+                {loading ? "Saving..." : "Save changes"}
+              </Button>
+            </form>
+          </section>
+
+          <section className="profile-card card-section">
+            <h2 className="form-section-title">Preferences</h2>
+            <ThemePicker />
+          </section>
         </div>
-      </main>
 
+        <footer className="profile-footer">
+          <p className="cc-identity">
+            {status === "authenticated" ? `Signed in as ${user?.username || displayName}` : "Not signed in"}
+          </p>
+        </footer>
+      </main>
     </div>
   );
 }
