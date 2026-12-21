@@ -1,122 +1,120 @@
-import React, { useState } from 'react';
-import '../styles/ContactUs.css';
-import Header from '../Shared/Header';
-import Footer from '../Shared/Footer';
+import { useState } from "react";
 import { sendContact } from "../api/contact";
+import { Button, Input, Label, Textarea, Alert } from "./ui/components";
+import "../styles/public.css";
 
-const ContactPage = () => {
+export default function ContactPage() {
   const [formData, setFormData] = useState({
-    fullname: '',
-    email: '',
-    subject: '',
-    phone: '',
-    message: '',
+    fullname: "",
+    email: "",
+    subject: "",
+    phone: "",
+    message: "",
   });
+  const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setLoading(true);
     try {
-      // Send 'name' instead of 'fullname' to match backend
       await sendContact({
         name: formData.fullname,
         email: formData.email,
         message: formData.message,
-        subject: formData.subject, // optional
-        phone: formData.phone      // optional
+        subject: formData.subject,
+        phone: formData.phone,
       });
-
       alert(`Thanks, ${formData.fullname}! We'll get back to you soon.`);
       setFormData({ fullname: "", email: "", subject: "", phone: "", message: "" });
     } catch {
       alert("Something went wrong. Please try again.");
     }
+    setLoading(false);
   };
 
   return (
-    <>
-      <Header />
-      <div className="contact-page-container">
-        <main className="contact-container">
-          <h2 className="contact-heading">Say Hello</h2>
-          <p className="contact-subtext">We’ll get back to you shortly.</p>
+    <form className="contact-form" onSubmit={handleSubmit} noValidate>
+      <header className="page-header">
+        <h1>Say hello</h1>
+        <p className="page-lead">We'll get back to you shortly.</p>
+      </header>
 
-          <form className="contact-form" onSubmit={handleSubmit}>
-            <div className="contact-form-group">
-              <label htmlFor="fullname">Full Name</label>
-              <input
-                type="text"
-                id="fullname"
-                name="fullname"
-                value={formData.fullname}
-                onChange={handleChange}
-                placeholder="e.g. Jane Doe"
-                required
-              />
-            </div>
-
-            <div className="contact-form-group">
-              <label htmlFor="email">Email Address</label>
-              <input
-                type="email"
-                id="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                placeholder="e.g. jane@example.com"
-                required
-              />
-            </div>
-
-            <div className="contact-form-group">
-              <label htmlFor="phone">Phone (optional)</label>
-              <input
-                type="tel"
-                id="phone"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                placeholder="e.g. +91 98765 43210"
-              />
-            </div>
-
-            <div className="contact-form-group">
-              <label htmlFor="subject">Subject</label>
-              <input
-                type="text"
-                id="subject"
-                name="subject"
-                value={formData.subject}
-                onChange={handleChange}
-                placeholder="Reason for contacting"
-                required
-              />
-            </div>
-
-            <div className="contact-form-group">
-              <label htmlFor="message">Message</label>
-              <textarea
-                id="message"
-                name="message"
-                rows="5"
-                value={formData.message}
-                onChange={handleChange}
-                placeholder="Type your message here..."
-                required
-              />
-            </div>
-
-            <button className="contact-submit-btn" type="submit">Send Message</button>
-          </form>
-        </main>
+      <div className="form-group">
+        <Label htmlFor="contact-fullname">Full name</Label>
+        <Input
+          id="contact-fullname"
+          name="fullname"
+          type="text"
+          value={formData.fullname}
+          onChange={handleChange}
+          placeholder="Jane Doe"
+          required
+          disabled={loading}
+        />
       </div>
-      <Footer />
-    </>
-  );
-};
 
-export default ContactPage;
+      <div className="form-group">
+        <Label htmlFor="contact-email">Email address</Label>
+        <Input
+          id="contact-email"
+          name="email"
+          type="email"
+          value={formData.email}
+          onChange={handleChange}
+          placeholder="jane@example.com"
+          required
+          disabled={loading}
+        />
+      </div>
+
+      <div className="form-group">
+        <Label htmlFor="contact-phone">Phone (optional)</Label>
+        <Input
+          id="contact-phone"
+          name="phone"
+          type="tel"
+          value={formData.phone}
+          onChange={handleChange}
+          placeholder="+91 98765 43210"
+          disabled={loading}
+        />
+      </div>
+
+      <div className="form-group">
+        <Label htmlFor="contact-subject">Subject</Label>
+        <Input
+          id="contact-subject"
+          name="subject"
+          type="text"
+          value={formData.subject}
+          onChange={handleChange}
+          placeholder="Reason for contacting"
+          required
+          disabled={loading}
+        />
+      </div>
+
+      <div className="form-group">
+        <Label htmlFor="contact-message">Message</Label>
+        <Textarea
+          id="contact-message"
+          name="message"
+          value={formData.message}
+          onChange={handleChange}
+          placeholder="Type your message here..."
+          required
+          disabled={loading}
+        />
+      </div>
+
+      <Button type="submit" variant="primary" size="lg" loading={loading} disabled={loading}>
+        {loading ? "Sending…" : "Send message"}
+      </Button>
+    </form>
+  );
+}

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import Header from "../../Shared/Header";
-import Footer from "../../Shared/Footer";
 import {
   archiveProductChallenge,
   getMyProductChallenges,
@@ -83,7 +81,6 @@ export default function ProductArenaHost() {
 
   return (
     <div className="product-arena-page">
-      <Header />
       <main className="product-arena-content">
         <div className="product-arena-page-heading">
           <div>
@@ -153,7 +150,6 @@ export default function ProductArenaHost() {
           </>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

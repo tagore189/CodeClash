@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASES from "../api/apiConfig";
 import { csrfHeaders, setCsrfToken } from "../api/csrf";
+import { notifyAuthDisplayChanged } from "../context/authDisplay";
 
 export default function GitHubCallback() {
   const [loading, setLoading] = useState(true);
@@ -46,6 +47,7 @@ export default function GitHubCallback() {
           if (data?.user?.username || data?.user?.name) {
             localStorage.setItem("username", data.user.username || data.user.name);
           }
+          notifyAuthDisplayChanged();
           const postAuth = localStorage.getItem("postAuthRedirect");
           if (postAuth) {
             try { localStorage.removeItem("postAuthRedirect"); } catch {

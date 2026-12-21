@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback } from "react";
 import "../styles/ProfileSettings.css";
-import Header from "../Shared/Header";
-import Footer from "../Shared/Footer";
 import API_BASES, { legacyAuthHeaders } from "../api/apiConfig";
 import { csrfHeaders } from "../api/csrf";
+import { notifyAuthDisplayChanged } from "../context/authDisplay";
 
 // Profile settings simplified to username + read-only email
 
@@ -97,6 +96,7 @@ export default function ProfilePage() {
         // Update localStorage for immediate reflection
         const currentEmail = getLoggedInEmail();
         localStorage.setItem(keyFor("profileImage", currentEmail), result.avatar);
+        notifyAuthDisplayChanged();
       } else {
         const errorData = await response.json();
         setUploadError(errorData.error || "Failed to upload image");
@@ -142,6 +142,7 @@ export default function ProfilePage() {
         if (formData.username) {
           localStorage.setItem(keyFor("username", currentEmail), formData.username);
           localStorage.setItem("username", formData.username);
+          notifyAuthDisplayChanged();
         }
         alert("Your profile has been saved successfully!");
       } else {
@@ -157,7 +158,6 @@ export default function ProfilePage() {
 
   return (
     <div className="profile-page">
-      <Header />
 
       <main className="profile-settings">
         <h2>Profile Settings</h2>
@@ -220,7 +220,6 @@ export default function ProfilePage() {
         </div>
       </main>
 
-      <Footer />
     </div>
   );
 }

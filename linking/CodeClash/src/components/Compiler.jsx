@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
 import "../styles/Compiler.css";
-import Header from "../Shared/Header";
 import API_BASES from "../api/apiConfig";
 import { getChallengeById } from "../api/challenges";
 import { csrfHeaders } from "../api/csrf";
@@ -549,7 +548,6 @@ export default function Compiler() {
     >
       {!fullPreview && (
         <>
-          <Header />
           
           {/* Challenge Title and Sample Image Section */}
           <div className="challenge-info-section">

@@ -142,7 +142,8 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
     return response.status;
   });
   expect(forbiddenCreate).toBe(authenticationMode === "session-cookie" ? 403 : 401);
-  await participant.getByRole("button", { name: "Logout" }).click();
+  await participant.locator('summary[aria-label*="profile menu"]').click();
+  await participant.getByRole("menuitem", { name: "Log out" }).click();
   await expect(participant).toHaveURL("/");
   if (authenticationMode === "session-cookie") {
     await participantContext.addCookies([sessionCookie]);

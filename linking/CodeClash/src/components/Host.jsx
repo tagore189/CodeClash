@@ -2,8 +2,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import '../styles/Host.css';
-import Header from '../Shared/Header';
-import Footer from '../Shared/Footer';
 import {
   getChallenges as apiGetChallenges,
   addChallenge as apiAddChallenge,
@@ -196,7 +194,6 @@ const Host = () => {
 
   return (
     <div className="host-container">
-      <Header />
       <main className="host-content">
         {/* Create Challenge */}
         <section className="create-challenge">
@@ -339,7 +336,6 @@ const Host = () => {
           </button>
         </section>
       </main>
-      <Footer />
     </div>
   );
 };

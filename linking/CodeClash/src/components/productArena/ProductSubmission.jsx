@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import Header from "../../Shared/Header";
-import Footer from "../../Shared/Footer";
 import {
   createProductSubmission,
   getMyProductSubmission,
@@ -151,11 +149,9 @@ export default function ProductSubmission() {
   if (loading) {
     return (
       <div className="product-arena-page">
-        <Header />
         <main className="product-arena-content">
           <p className="product-arena-message" role="status">Loading submission…</p>
         </main>
-        <Footer />
       </div>
     );
   }
@@ -163,18 +159,15 @@ export default function ProductSubmission() {
   if (error && !challenge) {
     return (
       <div className="product-arena-page">
-        <Header />
         <main className="product-arena-content">
           <p className="product-arena-message error" role="alert">{error}</p>
         </main>
-        <Footer />
       </div>
     );
   }
 
   return (
     <div className="product-arena-page">
-      <Header />
       <main className="product-arena-content product-arena-detail">
         <Link className="product-arena-back" to={`/product-arena/${id}`}>← Back to challenge</Link>
         <h1>Submit your product</h1>
@@ -312,7 +305,6 @@ export default function ProductSubmission() {
           </>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

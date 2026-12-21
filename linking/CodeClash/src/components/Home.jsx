@@ -1,193 +1,187 @@
-import React from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import "../styles/Home.css";
-import Header from '../Shared/Header';
-import Footer from '../Shared/Footer';
+import { useNavigate, Link } from "react-router-dom";
+import { Button, Card } from "./ui/components";
+import { Code2, Trophy, Zap, Users, ShieldCheck, Layers } from "lucide-react";
+import "../styles/home.css";
 
-const TechBackground = () => {
-  const codeSnippets = [
-    '{ display: flex }', 'const [state, setState]', 'npm install', 'git commit -m',
-    'function() {', 'import React', 'export default', 'async await', 'useState()',
-    'className=""', 'onClick={() =>', 'return (', 'JSON.stringify', 'localStorage.setItem',
-    'navigate("/login")', 'useEffect(() => {', '</div>', 'padding: 20px', 'background-color:',
-    'transition: all', 'hover:scale-105', 'border-radius: 8px', 'box-shadow: 0 4px',
-    'font-weight: bold', 'color: #ffffff', 'margin: 10px', 'position: absolute',
-    'z-index: 999', 'transform: rotate', 'animation: spin', 'border: 1px solid',
-    'flex-direction: column', 'justify-content: center', 'align-items: center',
-    'width: 100%', 'height: 100vh', 'overflow: hidden', 'cursor: pointer',
-    'text-decoration: none', 'font-family: Arial', 'line-height: 1.5',
-    'letter-spacing: 1px', 'text-transform: uppercase', 'opacity: 0.8',
-    'visibility: visible', 'pointer-events: none', 'user-select: none',
-    'white-space: nowrap', 'word-wrap: break-word', 'text-overflow: ellipsis',
-    'max-width: 200px', 'min-height: 50px', 'box-sizing: border-box',
-    'vertical-align: middle', 'text-align: center', 'float: left',
-    'clear: both', 'position: relative', 'top: 0', 'left: 0', 'right: 0',
-    'bottom: 0', 'margin-top: 20px', 'margin-bottom: 20px', 'padding-left: 15px',
-    'padding-right: 15px', 'border-top: 2px solid', 'border-bottom: 2px solid',
-    'background-image: linear-gradient', 'background-size: cover', 'background-repeat: no-repeat',
-    'background-position: center', 'filter: blur(2px)', 'backdrop-filter: blur(10px)',
-    'mix-blend-mode: multiply', 'object-fit: cover', 'resize: both',
-    'scroll-behavior: smooth', 'list-style: none', 'outline: none',
-    'border-collapse: collapse', 'table-layout: fixed', 'caption-side: top',
-    'empty-cells: show', 'border-spacing: 0', 'counter-reset: section',
-    'counter-increment: section', 'content: counter(section)', 'quotes: none',
-    'page-break-before: always', 'page-break-after: avoid', 'orphans: 2',
-    'widows: 2', 'column-count: 3', 'column-gap: 20px', 'column-rule: 1px solid',
-    'break-inside: avoid', 'hyphens: auto', 'word-break: break-all',
-    'writing-mode: horizontal-tb', 'text-orientation: mixed', 'unicode-bidi: normal',
-    'direction: ltr', 'tab-size: 4', 'font-variant: normal', 'font-stretch: normal',
-    'font-size-adjust: none', 'font-kerning: auto', 'font-feature-settings: normal',
-    'font-variation-settings: normal', 'text-indent: 0', 'text-shadow: 1px 1px 2px',
-    'text-stroke: 1px', 'text-emphasis: filled', 'text-combine-upright: none',
-    'text-underline-position: auto', 'text-decoration-line: none', 'text-decoration-style: solid',
-    'text-decoration-color: currentColor', 'text-decoration-thickness: auto', 'text-underline-offset: auto',
-    'caret-color: auto', 'accent-color: auto', 'appearance: none', 'cursor: default',
-    'touch-action: auto', 'pointer-events: auto', 'will-change: auto', 'contain: none',
-    'isolation: auto', 'mask: none', 'clip-path: none', 'shape-outside: none',
-    'shape-margin: 0', 'shape-image-threshold: 0', 'offset: none', 'rotate: none',
-    'scale: none', 'translate: none', 'transform-origin: 50% 50%', 'transform-style: flat',
-    'perspective: none', 'perspective-origin: 50% 50%', 'backface-visibility: visible'
-  ];
-
-  const techSymbols = [
-    '</>', '{}', '[]', '()', '&&', '||', '=>', '===', '!==', '++', '--',
-    '+=', '-=', '*=', '/=', '??', '?.', '...', 'fn', 'var', 'let', 'const',
-    '!', '@', '#', '$', '%', '^', '&', '*', '~', '`', '|', '\\', '/', '?',
-    ':', ';', '"', "'", '<', '>', ',', '.', '-', '_', '+', '=', '[', ']',
-    '{', '}', '(', ')', 'if', 'else', 'for', 'while', 'do', 'switch', 'case',
-    'break', 'continue', 'return', 'try', 'catch', 'finally', 'throw', 'new',
-    'this', 'super', 'class', 'extends', 'implements', 'interface', 'enum',
-    'type', 'namespace', 'module', 'import', 'export', 'from', 'as', 'default',
-    'async', 'await', 'promise', 'then', 'catch', 'resolve', 'reject',
-    'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'console.log',
-    'document', 'window', 'localStorage', 'sessionStorage', 'JSON', 'Math',
-    'Date', 'Array', 'Object', 'String', 'Number', 'Boolean', 'RegExp',
-    'Error', 'TypeError', 'ReferenceError', 'SyntaxError', 'RangeError',
-    'null', 'undefined', 'true', 'false', 'NaN', 'Infinity', 'void', 'typeof',
-    'instanceof', 'in', 'delete', 'with', 'debugger', 'arguments',
-  ];
-
+function WorkspaceIllustration() {
   return (
-    <div className="tech-background">
-      {codeSnippets.map((snippet, index) => (
-        <div key={`snippet-${index}`} className="floating-code"
-          style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-            animationDelay: `${Math.random() * 5}s`,
-            animationDuration: `${3 + Math.random() * 4}s`,
-          }}
-        >
-          {snippet}
-        </div>
-      ))}
-      {techSymbols.map((symbol, index) => (
-        <div key={`symbol-${index}`} className="floating-symbol"
-          style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-            animationDelay: `${index * 0.5}s`,
-            fontSize: `${14 + Math.random() * 8}px`,
-          }}
-        >
-          {symbol}
-        </div>
-      ))}
-      {Array.from({ length: 50 }, (_, index) => (
-        <div key={`binary-${index}`} className="floating-binary"
-          style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-            animationDelay: `${Math.random() * 8}s`,
-          }}
-        >
-          {Math.random() > 0.5 ? '101010101010' : '010101010101'}
-        </div>
-      ))}
-      {Array.from({ length: 30 }, (_, index) => (
-        <div key={`tech-${index}`} className="floating-tech"
-          style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-            animationDelay: `${Math.random() * 6}s`,
-            fontSize: `${12 + Math.random() * 6}px`,
-          }}
-        >
-          {['HTML', 'CSS', 'JS', 'Node', 'API', 'JSON', 'HTTP', 'REST', 'SQL'][Math.floor(Math.random() * 10)]}
-        </div>
-      ))}
-      <div className="grid-overlay"></div>
-    </div>
-  );
-};
+    <svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CodeClash product workspace">
+      <defs>
+        <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="var(--color-primary)" />
+          <stop offset="100%" stopColor="var(--color-primary-action)" />
+        </linearGradient>
+        <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation={12} />
+          <feOffset dx={0} dy={8} result="offsetblur" />
+          <feComponentTransfer>
+            <feFuncA type="linear" slope={0.18} />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
 
-const Home = () => {
+      <rect width="800" height="520" rx="24" fill="var(--color-surface)" stroke="var(--color-border)" />
+
+      <rect x="32" y="32" width="260" height="44" rx="6" fill="var(--color-surface-raised)" />
+      <rect x="32" y="96" width="160" height="24" rx="4" fill="var(--color-surface-raised)" />
+      <rect x="32" y="136" width="110" height="24" rx="4" fill="var(--color-surface-raised)" />
+      <rect x="32" y="184" width="76" height="12" rx="2" fill="var(--color-surface-raised)" />
+
+      <rect x="316" y="32" width="452" height="44" rx="6" fill="var(--color-surface-raised)" />
+      <rect x="316" y="96" width="260" height="18" rx="3" fill="var(--color-surface-raised)" />
+      <rect x="316" y="124" width="180" height="14" rx="2" fill="var(--color-surface-raised)" />
+      <rect x="316" y="148" width="120" height="12" rx="2" fill="var(--color-surface-raised)" />
+
+      <rect x="32" y="224" width="736" height="264" rx="12" fill="var(--color-canvas)" stroke="var(--color-border)" />
+
+      <rect x="52" y="248" width="320" height="16" rx="4" fill="var(--color-surface-raised)" />
+      <rect x="52" y="276" width="200" height="14" rx="3" fill="var(--color-surface-raised)" />
+      <rect x="52" y="304" width="140" height="14" rx="3" fill="var(--color-surface-raised)" />
+      <rect x="52" y="332" width="280" height="16" rx="4" fill="var(--color-surface-raised)" />
+      <rect x="52" y="360" width="220" height="14" rx="3" fill="var(--color-surface-raised)" />
+      <rect x="52" y="388" width="160" height="14" rx="3" fill="var(--color-surface-raised)" />
+
+      <rect x="396" y="248" width="320" height="160" rx="8" fill="var(--color-surface)" stroke="var(--color-border)" />
+      <rect x="416" y="268" width="140" height="14" rx="3" fill="var(--color-surface-raised)" />
+      <rect x="416" y="296" width="90" height="14" rx="3" fill="var(--color-surface-raised)" />
+      <rect x="416" y="324" width="200" height="16" rx="4" fill="var(--color-surface-raised)" />
+      <rect x="416" y="352" width="160" height="14" rx="3" fill="var(--color-surface-raised)" />
+      <rect x="416" y="380" width="110" height="14" rx="3" fill="var(--color-surface-raised)" />
+
+      <rect x="52" y="420" width="44" height="44" rx="8" fill="var(--color-primary)" />
+      <path d="M 74 442 L 74 462 L 94 442 Z" fill="var(--color-on-primary)" />
+
+      <rect x="396" y="420" width="304" height="68" rx="8" fill="var(--color-canvas)" stroke="var(--color-border)" />
+      <circle cx="420" cy="442" r="6" fill="var(--color-border)" />
+      <circle cx="438" cy="442" r="6" fill="var(--color-border)" />
+      <circle cx="456" cy="442" r="6" fill="var(--color-border)" />
+      <rect x="472" y="428" width="210" height="36" rx="6" fill="var(--color-surface-raised)" />
+    </svg>
+  );
+}
+
+export default function Home() {
   const navigate = useNavigate();
 
-  const handleChoice = (type) => {
-    localStorage.setItem("userType", type);
+  const handleExploreChallenges = () => {
+    navigate("/prompt");
+  };
 
-    // If already logged in, go directly to their page
-    if (localStorage.getItem("loggedIn") === "true") {
-      navigate(type === "host" ? "/host" : "/prompt");
+  const handleHostContest = () => {
+    const loggedIn = localStorage.getItem("loggedIn") === "true";
+    if (loggedIn) {
+      navigate("/host");
     } else {
       navigate("/login", { state: { fromHome: true } });
     }
   };
 
   return (
-    <div className="home-page">
-      <Header />
-
-      <section className="hero-section">
-        <TechBackground />
-        <div className="hero-content">
-          <h1 className="hero-heading">Code. Compete. Create.</h1>
-          <p className="hero-subtitle">Race to build Interactive websites</p>
-          <div className="hero-buttons-top">
-            <button
-              className="action-button"
-              onClick={() => handleChoice("participant")}
-            >
-              JOIN THE RACE
-            </button>
-            <button
-              className="action-button"
-              onClick={() => handleChoice("host")}
-            >
-              HOST THE RACE
-            </button>
+    <main className="home-shell" id="cc-main-content" tabIndex="-1">
+      <section className="home-hero">
+        <div className="home-hero-content">
+          <span className="home-hero-kicker">Competitive coding arena</span>
+          <h1>Code. <span className="accent">Compete.</span> Create.</h1>
+          <p>
+            Build interactive, theme-driven web pages under time constraints. Race against other developers,
+            submit your work, and climb the leaderboard&#8212;all in the browser, using HTML, CSS, and JavaScript.
+          </p>
+          <div className="home-hero-actions">
+            <Button variant="primary" size="lg" onClick={handleExploreChallenges}>
+              Explore Challenges
+            </Button>
+            <Button variant="secondary" size="lg" onClick={handleHostContest}>
+              Host a Contest
+            </Button>
           </div>
+        </div>
+        <div className="home-illustration">
+          <WorkspaceIllustration />
         </div>
       </section>
 
-      <section className="how-it-works">
-        <h2 className="section-heading">How the story based race works?</h2>
-        <div className="steps">
-          <div className="step-box">
-            <div className="step">
-              <h3 className="highlight-title"> Create✨</h3>
-              <p className="step-text">Build a website, your pace, our theme.</p>
-            </div>
-          </div>
-          <div className="step-box">
-            <div className="step">
-              <h3 className="highlight-title"> Compete🐢</h3>
-              <p className="step-text">Build better. Build faster. Own the theme.</p>
-            </div>
-          </div>
-          <div className="step-box">
-            <div className="step">
-              <h3 className="highlight-title"> Evolve🤺</h3>
-              <p className="step-text">Adapt. Create. Evolve to lead.</p>
-            </div>
-          </div>
+      <section className="home-capabilities" aria-labelledby="capabilities-heading">
+        <div className="home-section-header">
+          <h2 id="capabilities-heading">Platform capabilities</h2>
+          <p>Everything you need to build, compete, and review&#8212;without leaving the browser.</p>
+        </div>
+        <div className="home-capabilities-grid">
+          <Card title="Live code editor">
+            <p className="home-capability-text">Multi-file editor with real-time preview, draft saving, and one-click submission.</p>
+          </Card>
+          <Card title="Timed challenges">
+            <p className="home-capability-text">Theme-based races with deadlines, difficulty levels, and expired-challenge lockout.</p>
+          </Card>
+          <Card title="Leaderboards">
+            <p className="home-capability-text">Participant and host standings with graded submissions and public rankings.</p>
+          </Card>
+          <Card title="Host tooling">
+            <p className="home-capability-text">Create, edit, and delete challenges, upload images, manage deadlines, and grade submissions.</p>
+          </Card>
+          <Card title="Submission review">
+            <p className="home-capability-text">Live host monitor with participant code and preview updates, plus code review and scoring.</p>
+          </Card>
+          <Card title="Profile &amp; portfolio">
+            <p className="home-capability-text">Track your submissions, points, and avatar&#8212;a public record of your competitive work.</p>
+          </Card>
         </div>
       </section>
 
-      <Footer />
-    </div>
+      <section className="home-how-it-works" aria-labelledby="works-heading">
+        <div className="home-section-header">
+          <h2 id="works-heading">How CodeClash works</h2>
+          <p>Pick a challenge, build under pressure, submit, and see how you rank.</p>
+        </div>
+        <div className="home-steps-grid">
+          <article className="home-step-card">
+            <span className="home-step-number">1</span>
+            <h3>Choose a challenge</h3>
+            <p>Browse challenges, select a difficulty level, and enter the competition workspace.</p>
+          </article>
+          <article className="home-step-card">
+            <span className="home-step-number">2</span>
+            <h3>Build your solution</h3>
+            <p>Edit HTML, CSS, and JavaScript files with a live preview and one-second draft debounce.</p>
+          </article>
+          <article className="home-step-card">
+            <span className="home-step-number">3</span>
+            <h3>Submit and compete</h3>
+            <p>Send your submission before the deadline. One intentional submit creates one graded record.</p>
+          </article>
+          <article className="home-step-card">
+            <span className="home-step-number">4</span>
+            <h3>See your rank</h3>
+            <p>Graded submissions appear on the leaderboard with points and standings.</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="home-benefits" aria-labelledby="benefits-heading">
+        <div className="home-benefit-panel">
+          <h3 id="benefits-heading">For participants</h3>
+          <p>Compete in timed coding races, build a public portfolio of submissions, and track your progress on the leaderboard.</p>
+          <ul className="home-benefit-list">
+            <li className="home-benefit-item"><span className="check">&#10003;</span><p>Theme-based challenges with difficulty levels</p></li>
+            <li className="home-benefit-item"><span className="check">&#10003;</span><p>Live editor with real-time preview</p></li>
+            <li className="home-benefit-item"><span className="check">&#10003;</span><p>Graded submissions and public rankings</p></li>
+            <li className="home-benefit-item"><span className="check">&#10003;</span><p>Profile, points, and avatar</p></li>
+          </ul>
+        </div>
+        <div className="home-benefit-panel">
+          <h3>For hosts</h3>
+          <p>Create and manage contests, upload challenge assets, set deadlines, and grade participant submissions.</p>
+          <ul className="home-benefit-list">
+            <li className="home-benefit-item"><span className="check">&#10003;</span><p>Challenge creation, editing, and deletion</p></li>
+            <li className="home-benefit-item"><span className="check">&#10003;</span><p>Image upload and deadline management</p></li>
+            <li className="home-benefit-item"><span className="check">&#10003;</span><p>Live monitoring and code review</p></li>
+            <li className="home-benefit-item"><span className="check">&#10003;</span><p>Host leaderboard and grading</p></li>
+          </ul>
+        </div>
+      </section>
+    </main>
   );
-};
-
-export default Home;
+}

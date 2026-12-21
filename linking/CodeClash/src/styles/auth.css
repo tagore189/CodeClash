@@ -1,0 +1,212 @@
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  color-scheme: var(--color-scheme);
+  color: var(--color-text);
+  background: var(--color-canvas);
+  font-family: var(--font-interface);
+  font-size: var(--text-md);
+  line-height: 1.5;
+}
+
+.auth-form {
+  width: 100%;
+  max-width: min(28rem, calc(100vw - 2rem));
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4);
+  display: grid;
+  gap: var(--space-5);
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-decoration: none;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  color: var(--color-text) !important;
+}
+
+.auth-brand img {
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}
+
+.auth-field-row {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.auth-password-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: relative;
+  width: 100%;
+}
+
+.auth-toggle-visibility {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--color-control-border);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.auth-toggle-visibility:hover {
+  border-color: var(--color-primary);
+}
+
+.auth-toggle-visibility:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.auth-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.auth-divider {
+  border: 0;
+  height: 1px;
+  background: var(--color-border);
+  margin: var(--space-4) 0;
+}
+
+.auth-divider-text {
+  text-align: center;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
+.auth-social {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.auth-social-button {
+  width: 100%;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.auth-reset {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.auth-reset a {
+  color: var(--color-primary-action);
+  text-decoration: underline;
+  text-decoration-color: var(--color-primary-action);
+  text-underline-offset: 2px;
+}
+
+.auth-footer {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.auth-strength {
+  font-size: var(--text-xs);
+  margin-top: var(--space-1);
+}
+
+.auth-strength-label {
+  color: var(--color-text-muted);
+}
+
+.auth-strength-value {
+  font-weight: 600;
+  margin-left: var(--space-1);
+}
+
+.auth-strength-value.Weak { color: var(--color-error); }
+.auth-strength-value.Medium { color: var(--color-warning); }
+.auth-strength-value.Strong { color: var(--color-success); }
+
+.auth-subtitle {
+  margin: 0 0 var(--space-4) 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.auth-terms {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.auth-terms a {
+  color: var(--color-primary-action);
+  text-decoration: underline;
+  text-decoration-color: var(--color-primary-action);
+  text-underline-offset: 2px;
+}
+
+.auth-callback {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  color-scheme: var(--color-scheme);
+  color: var(--color-text);
+  background: var(--color-canvas);
+  font-family: var(--font-interface);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+}
+
+.auth-callback-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+  max-width: 28rem;
+}
+
+.auth-callback-content p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 40rem) {
+  .auth-form {
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+}
+
+html, body { overflow-x: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-shell *,
+  .auth-shell *::before,
+  .auth-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

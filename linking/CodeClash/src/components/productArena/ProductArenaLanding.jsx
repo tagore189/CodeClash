@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import Header from "../../Shared/Header";
-import Footer from "../../Shared/Footer";
 import {
   getMyProductEnrollments,
   getProductChallenges,
@@ -48,7 +46,6 @@ export default function ProductArenaLanding() {
 
   return (
     <div className="product-arena-page">
-      <Header />
       <main className="product-arena-content">
         <section className="product-arena-hero">
           <p className="product-arena-eyebrow">A new way to build</p>
@@ -105,7 +102,6 @@ export default function ProductArenaLanding() {
           </section>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

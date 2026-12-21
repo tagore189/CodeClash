@@ -1,10 +1,10 @@
 import { useState } from "react";
-import "../styles/loginsignup.css";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
-import API_BASES from "../api/apiConfig"; // ✅ correct import
-import Header from "../Shared/Header";
+import API_BASES from "../api/apiConfig";
 import { csrfHeaders } from "../api/csrf";
+import { Button, Input, Label, Alert } from "./ui/components";
+import "../styles/auth.css";
 
 export default function Signup() {
   const [email, setEmail] = useState("");
@@ -24,7 +24,15 @@ export default function Signup() {
     return "Medium";
   };
 
+  const strengthLabel = (strength) => {
+    if (strength === "Weak") return "Weak — use a mix of cases and numbers.";
+    if (strength === "Medium") return "Medium — add uppercase letters and numbers.";
+    return "Strong — good password strength.";
+  };
+
   const handleGoogleSignup = async () => {
+    setErrorMsg("");
+    setSuccessMsg("");
     try {
       const res = await fetch(`${API_BASES.codeclash}/auth/google`, {
         method: "POST",
@@ -32,9 +40,8 @@ export default function Signup() {
         headers: await csrfHeaders(),
       });
       const data = await res.json();
-      
+
       if (res.ok) {
-        // Redirect to Google OAuth
         window.location.href = data.authUrl;
       } else {
         setErrorMsg("Google signup failed. Please try again.");
@@ -44,7 +51,8 @@ export default function Signup() {
     }
   };
 
-  const handleSignup = async () => {
+  const handleSignup = async (event) => {
+    event.preventDefault();
     setErrorMsg("");
     setSuccessMsg("");
 
@@ -77,6 +85,9 @@ export default function Signup() {
 
       if (res.ok) {
         setSuccessMsg(data.message || "If the account can be created, you can continue by logging in.");
+        setEmail("");
+        setPassword("");
+        setPasswordStrength("");
       } else {
         setErrorMsg(data.message || "Signup failed. Please try again.");
       }
@@ -86,105 +97,105 @@ export default function Signup() {
     setLoading(false);
   };
 
+  const hasErrors = !validEmail(email) || password.length < 8;
+
   return (
-    <div className="signup-wrapper">
-      <Header />
+    <form className="auth-form" onSubmit={handleSignup} noValidate>
+      {errorMsg && <Alert tone="error">{errorMsg}</Alert>}
+      {successMsg && <Alert tone="success">{successMsg}</Alert>}
 
-      <div className="auth-box">
-        <p style={{ color: '#94a3b8', marginBottom: '20px' }}>
-          Create a participant account. Host access is provisioned by an administrator.
-        </p>
-        <div className="social-buttons">
-          <button onClick={handleGoogleSignup}>
-            <img src="/google.webp" height="20" alt="Google" /> Google
-          </button>
-          <button onClick={() => alert("GitHub Signup coming soon!")}>
-            <img src="/github.png" height="20" alt="GitHub" /> GitHub
-          </button>
-        </div>
+      <p className="auth-subtitle">Create a participant account. Host access is provisioned by an administrator.</p>
 
-        <div className="divider"><span>OR</span></div>
-
-        <input
+      <div className="auth-field-row">
+        <Label htmlFor="signup-email">Email address</Label>
+        <Input
+          id="signup-email"
           type="email"
-          placeholder="Email"
+          placeholder="name@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className={!validEmail(email) && email ? "input-error" : ""}
+          required
+          aria-invalid={email && !validEmail(email)}
+          disabled={loading}
         />
-
-        {/* Password with eye toggle */}
-        <div style={{ position: "relative", width: "100%" }}>
-          <input
-            type={showPassword ? "text" : "password"}
-            placeholder="Password"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setPasswordStrength(checkPasswordStrength(e.target.value));
-            }}
-            style={{ width: "100%", paddingRight: "36px" }}
-          />
-          <div
-            onClick={() => setShowPassword(!showPassword)}
-            style={{
-              position: "absolute",
-              top: "50%",
-              right: "10px",
-              transform: "translateY(-50%)",
-              cursor: "pointer",
-              color: "#666",
-            }}
-          >
-            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-          </div>
-        </div>
-
-        {password && (
-          <p
-            style={{
-              fontSize: "14px",
-              marginTop: "5px",
-              textAlign: "left",
-              color:
-                passwordStrength === "Weak"
-                  ? "#ff4d4d"
-                  : passwordStrength === "Medium"
-                  ? "#ffc107"
-                  : "#4caf50",
-            }}
-          >
-            Password Strength: {passwordStrength}
-          </p>
+        {email && !validEmail(email) && (
+          <span id="signup-email-hint" className="auth-hint">Enter a valid email address.</span>
         )}
-
-        {errorMsg && (
-          <div style={{ color: "red", fontSize: "14px", margin: "8px 0" }}>
-            {errorMsg}
-          </div>
-        )}
-        {successMsg && (
-          <div role="status" style={{ color: "#4caf50", fontSize: "14px", margin: "8px 0" }}>
-            {successMsg}
-          </div>
-        )}
-
-        <button
-          onClick={handleSignup}
-          disabled={!validEmail(email) || password.length < 8 || loading}
-        >
-          {loading ? "Signing up..." : "Sign up for free"}
-        </button>
-
-        <p style={{ fontSize: "12px", color: "#aaa" }}>
-          By signing up, I agree to the terms and conditions.
-        </p>
-        <p>
-          Already have an account?{" "}
-          <span className="link" onClick={() => navigate("/login")}>Log in</span>
-        </p>
       </div>
 
-    </div>
+      <div className="auth-field-row">
+        <div className="auth-password-wrapper">
+          <Label htmlFor="signup-password">Password</Label>
+          <button
+            type="button"
+            className="auth-toggle-visibility"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            disabled={loading}
+          >
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
+        <Input
+          id="signup-password"
+          type={showPassword ? "text" : "password"}
+          placeholder="••••••••"
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            setPasswordStrength(checkPasswordStrength(e.target.value));
+          }}
+          required
+          minLength={8}
+          disabled={loading}
+        />
+      </div>
+
+      {password && (
+        <div className="auth-strength">
+          <span className="auth-strength-label">Password strength:</span>
+          <span
+            className={`auth-strength-value ${passwordStrength.toLowerCase()}`}
+          >
+            {passwordStrength} — {strengthLabel(passwordStrength)}
+          </span>
+        </div>
+      )}
+
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        loading={loading}
+        disabled={hasErrors || loading}
+      >
+        {loading ? "Creating account…" : "Sign up for free"}
+      </Button>
+
+      <p className="auth-terms">
+        By signing up, you agree to the{" "}
+        <a href="/terms">Terms & Conditions</a>.
+      </p>
+
+      <hr className="auth-divider" />
+      <span className="auth-divider-text">Or continue with</span>
+
+      <div className="auth-social">
+        <Button variant="secondary" size="lg" onClick={handleGoogleSignup} disabled={loading} className="auth-social-button">
+          <img src="/google.webp" height="20" alt="Google" /> Google
+        </Button>
+        <Button variant="secondary" size="lg" onClick={() => alert("GitHub signup coming soon!")} disabled={loading} className="auth-social-button">
+          <img src="/github.png" height="20" alt="GitHub" /> GitHub
+        </Button>
+      </div>
+
+      <p className="auth-footer">
+        Already have an account?{" "}
+        <a onClick={(event) => { event.preventDefault(); navigate("/login"); }}>
+          Log in
+        </a>
+      </p>
+    </form>
   );
 }

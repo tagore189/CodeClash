@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import Header from "../../Shared/Header";
-import Footer from "../../Shared/Footer";
 import {
   acceptAiProductImprovement,
   generateAiProductChallenge,
@@ -170,7 +168,6 @@ export default function ProductChallengeForm() {
 
   return (
     <div className="product-arena-page">
-      <Header />
       <main className="product-arena-content">
         <Link className="product-arena-back" to="/product-arena/host">← Host challenges</Link>
         <h1>{id ? "Edit product challenge draft" : "Create product challenge draft"}</h1>
@@ -280,7 +277,6 @@ export default function ProductChallengeForm() {
           </>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

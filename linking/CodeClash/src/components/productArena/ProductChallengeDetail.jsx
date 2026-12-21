@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import Header from "../../Shared/Header";
-import Footer from "../../Shared/Footer";
 import {
   enrollInProductChallenge,
   getProductChallenge,
@@ -61,7 +59,6 @@ export default function ProductChallengeDetail() {
 
   return (
     <div className="product-arena-page">
-      <Header />
       <main className="product-arena-content product-arena-detail">
         <Link className="product-arena-back" to="/product-arena">← All challenges</Link>
         {loading ? (
@@ -113,7 +110,6 @@ export default function ProductChallengeDetail() {
           </>
         ) : null}
       </main>
-      <Footer />
     </div>
   );
 }

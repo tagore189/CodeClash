@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from "react";
 import { Eye, Pencil, Users, Award, RefreshCcw, Trophy } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import "../styles/Monitor.css";
-import Header from "../Shared/Header";
 import { getSubmissions, gradeSubmission } from "../api/leaderboard";
 import { createRealtimeSocket } from "../api/realtimeSocket";
 import ExecutablePreview from "./ExecutablePreview";
@@ -191,7 +190,6 @@ export default function Monitor() {
   if (accessError) {
     return (
       <>
-        <Header />
         <div className="monitor-container" role="alert">{accessError}</div>
       </>
     );
@@ -199,7 +197,6 @@ export default function Monitor() {
 
   return (
     <>
-      <Header />
       <div className="monitor-container">
         <h2 className="monitor-title">
           🎯 Monitor User Submissions

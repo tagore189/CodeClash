@@ -2,12 +2,37 @@
 
 Use this matrix for each route migration. UI changes may change presentation, not security boundaries, URLs, payloads, event names, persistence, or workflow outcomes. Test evidence is planned acceptance work; Phase 3C.0 did not run authenticated backend workflows.
 
+## Phase 3C.2 results
+
+Implemented on `feature/ui-redesign-v2` against commit `bf38a7cf`. Shared layouts (`PublicLayout`, `AuthLayout`, `DashboardLayout`, `WorkspaceLayout`) own Header/Footer; route components lazy-load via `lazyPages.js` with `Suspense` loading/error fallbacks; `AuthDisplayContext`/`AuthDisplayProvider` centralizes auth display state verified by `GET /api/auth/me`; role-aware responsive navigation with mobile drawer and sidebar collapse. All 25 baseline application routes preserved (OAuth aliases, monitor aliases, leaderboard aliases, all seven Product Arena routes unchanged); new `*` catch-all `NotFoundPage` added. Product Arena remains disabled.
+
+Verification: ESLint pass; unit tests 33/33; Vite production build pass (initial entry 318,681 B; total JS 478,822 B; CSS 76,761 B; total emitted 1,276,609 B); npm audits 0 vulnerabilities; preview-isolation browser test pass; Playwright auth workflow (`legacy-bearer` mode) pass — login → challenge → Socket.IO realtime → submission → grade → leaderboard → logout → session revocation; responsive at 390/768/1024/1440px with only the pre-existing `.auth-box` overflow at 390px on `/login`/`/signup` (baseline CSS unchanged). Light/dark theme and keyboard focus pass.
+
+## Phase 3C.3 results
+
+Public and authentication pages redesigned on `feature/ui-redesign-v2`, preserving all Phase 3C.2 implementation. Hybrid Premium design: dark-first neutral backgrounds, indigo primary accents, Geist interface typography, JetBrains Mono for code, refined borders, subtle shadows, minimal motion.
+
+Routes/pages migrated:
+- `/` (Home): hero with "Code. Compete. Create.", Explore Challenges and Host a Contest actions, original SVG product workspace illustration, capabilities, how-it-works, participant/host benefits. Uses `PublicLayout`; floating-code animations removed.
+- `/login`: `AuthLayout` + shared `Input`/`Label`/`Button`/`Alert`. Email/password with accessible labels, password visibility toggle, Google/GitHub OAuth, registration link, inline validation, loading/disabled states. All auth handlers, CSRF, redirects, role behavior, API contracts preserved.
+- `/signup`: `AuthLayout` + shared form components. Email/password, password strength feedback, server-side validation, Google OAuth, success handling. No unsupported fields added.
+- `/auth/google/callback`, `/auth/github/callback`: standardized loading/success/failure with `Spinner`/`Alert`/`Button`. All callback URLs, OAuth exchanges, auth logic, redirect behavior preserved.
+- `/about`, `/contact`, `/terms`: `PublicLayout` + prose typography/shared form components. All legal content preserved; no invented contact details.
+
+Verification: ESLint pass; unit tests 33/33; Vite production build pass (initial entry 319,137 B; total JS 484,143 B; CSS 73,541 B; total emitted 1,278,710 B); npm audits 0 vulnerabilities; 30/30 Playwright responsive checks at 390/768/1024/1440px (no horizontal overflow; `overflow-x: hidden` on `html`; dark/light theme; accessible labels; password toggle; keyboard nav; skip link; mobile drawer). CSS cleanup removed superseded `loginsignup.css`, `AboutUs.css`, `ContactUs.css` (confirmed no remaining imports); no legacy styles for participant/compiler/host/monitoring removed.
+
+Deferred: Playwright `e2e/phase3b4.spec.js` auth workflow and real OAuth exchange require a seeded backend with MongoDB; local MongoDB connectivity unresolved. Not reported as passed.
+
+Product Arena remains disabled; `PRODUCT_ARENA_ENABLED=false`; routes/API gated unchanged.
+
 | Workflow | Existing route/component and contract | Required regression checks |
 | --- | --- | --- |
-| Public navigation and content | `/`, `/about`, `/contact`, `/terms`; `Home`, `Header`, `AboutUs`, `ContactUs`, `TermsAndConditions`. | Direct-load each existing URL; links remain keyboard-operable; contact form retains its same-origin API contract; layout works at desktop/tablet/mobile. |
-| Email/password login and signup | `/login`, `/signup`; `Login`, `Signup`; `/api/auth/...`; current CSRF helper. The current Login reset-password link only displays a local alert and is not a backend workflow. | Valid and invalid form states; submit with CSRF header; no secret/token exposure in UI; existing role-based post-login destination and redirect state remain; errors and loading states announced accessibly. Keep the reset link's current scope explicit unless a real backend flow is separately approved. |
-| Google OAuth | `/auth/callback` and `/auth/google/callback`; `GoogleCallback`. | Existing callback URL/query handling and CSRF request remain; server-returned identity/role drives navigation; success, cancellation and failure return to the existing safe route. No real provider credentials in local tests. |
-| GitHub OAuth | `/auth/github/callback`; `GitHubCallback`. | Existing callback exchange and CSRF header remain; server-returned identity/role drives navigation; failure does not display a success-shaped state. No real provider credentials in local tests. |
+| Public navigation and content | `/`, `/about`, `/contact`, `/terms`; `Home`, `AboutUs`, `ContactUs`, `TermsAndConditions`; `PublicLayout`. | Direct-load each existing URL; links keyboard-operable; contact form same-origin API contract; works at desktop/tablet/mobile; no horizontal overflow at 390/768/1024/1440px. |
+| Email/password login and signup | `/login`, `/signup`; `Login`, `Signup`; `/api/auth/...`; current CSRF helper. | Valid/invalid form states; submit with CSRF header; no secret/token exposure; role-based post-login destination and redirect state remain; errors/loading states announced accessibly; password visibility toggle works; password strength feedback present. |
+| Google OAuth | `/auth/callback` and `/auth/google/callback`; `GoogleCallback`. | Existing callback URL/query handling and CSRF request remain; server-returned identity/role drives navigation; success/cancellation/failure return to safe route. No real provider credentials in local tests. |
+| GitHub OAuth | `/auth/github/callback`; `GitHubCallback`. | Existing callback exchange and CSRF header remain; server-returned identity/role drives navigation; failure does not display success-shaped state. No real provider credentials in local tests. |
+
+## Existing automated coverage and Phase 3C.1 results
 | Logout and session invalidation | Shared `Header`; `/api/auth/logout`; `realtimeSocket.js`; backend `session-invalid`. | Logout sends current CSRF-protected request, clears existing browser auth state even if the server is unavailable, and navigates to `/`; revoked sessions close their sockets and cannot continue protected actions. |
 | Host challenge management | `/host`; `Host`; `api/challenges.js`. | Backend requires host role for create/edit/delete/deadline reassignment; participant/anonymous requests remain rejected. Preserve title/difficulty/duration/end fields, image `FormData`, confirmation, edit state, displayed countdown and deadline reassignment. |
 | Challenge discovery and level choice | `/prompt`; `PromptPage`; challenge APIs and per-challenge selected-level state. | Preserve challenge list/detail, level selection, login redirect, post-auth return and navigation to `/compiler/:challengeId`; expired challenges cannot be entered. Keep challenge identifiers and selected difficulty associated correctly. |

@@ -2,8 +2,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/PromptPage.css";
-import Header from "../Shared/Header";
-import Footer from "../Shared/Footer";
 import { getChallenges } from "../api/challenges";
 
 export default function PromptPage() {
@@ -91,7 +89,6 @@ export default function PromptPage() {
   return (
     <div className="prompt-page">
       <div className="page-wrapper">
-        <Header />
         <div className="container">
           <h2 className="live-heading">Live Challenges</h2>
 
@@ -168,7 +165,6 @@ export default function PromptPage() {
             ))
           )}
         </div>
-        <Footer />
         
         {/* Image Modal */}
         {showImageModal && (

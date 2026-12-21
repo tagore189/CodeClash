@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import "../styles/Leaderboard.css";
-import Header from "../Shared/Header";
-import Footer from "../Shared/Footer";
 import { getLeaderboard } from "../api/leaderboard";
 import { getChallenges } from "../api/challenges";
 
@@ -126,7 +124,6 @@ export default function Leaderboard() {
 
   return (
     <div className="leaderboard-app">
-      <Header />
       <main className="leaderboard-main">
         <h2 className="prompt-title">
           LEADERBOARD {selectedContest && `- ${selectedContestName}`}
@@ -183,7 +180,6 @@ export default function Leaderboard() {
         <Podium topThree={topThree} />
         <LeaderList users={others} />
       </main>
-      <Footer />
     </div>
   );
 }

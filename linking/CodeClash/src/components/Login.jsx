@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
-import "../styles/loginsignup.css";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
-import API_BASES from "../api/apiConfig"; // ✅ correct base config
-import Header from "../Shared/Header";
+import API_BASES from "../api/apiConfig";
 import { csrfHeaders, setCsrfToken } from "../api/csrf";
+import { notifyAuthDisplayChanged } from "../context/authDisplay";
+import { Button, Input, Label, Alert } from "./ui/components";
+import "../styles/auth.css";
 
 export default function Login() {
   const [email, setEmail] = useState("");
@@ -27,8 +28,10 @@ export default function Login() {
   }, [navigate]);
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const hasErrors = !validEmail(email) || password.length < 8;
 
   const handleGoogleLogin = async () => {
+    setErrorMsg("");
     try {
       const res = await fetch(`${API_BASES.codeclash}/auth/google`, {
         method: "POST",
@@ -36,9 +39,8 @@ export default function Login() {
         headers: await csrfHeaders(),
       });
       const data = await res.json();
-      
+
       if (res.ok) {
-        // Redirect to Google OAuth
         window.location.href = data.authUrl;
       } else {
         setErrorMsg("Google login failed. Please try again.");
@@ -49,6 +51,7 @@ export default function Login() {
   };
 
   const handleGithubLogin = async () => {
+    setErrorMsg("");
     try {
       const res = await fetch(`${API_BASES.codeclash}/auth/github`, {
         method: "POST",
@@ -66,7 +69,8 @@ export default function Login() {
     }
   };
 
-  const handleLogin = async () => {
+  const handleLogin = async (event) => {
+    event?.preventDefault();
     setErrorMsg("");
     if (!email || !password) {
       setErrorMsg("Please fill in all fields.");
@@ -97,12 +101,11 @@ export default function Login() {
           "userType",
           data.role || (data.redirect === "/host" ? "host" : "participant"),
         );
-        // Persist account identifiers
         if (email) localStorage.setItem("email", email);
         if (data?.user?.username || data?.user?.name) {
           localStorage.setItem("username", data.user.username || data.user.name);
         }
-        // Honor post-auth redirect if set
+        notifyAuthDisplayChanged();
         const postAuth = localStorage.getItem("postAuthRedirect");
         if (postAuth) {
           try { localStorage.removeItem("postAuthRedirect"); } catch {
@@ -110,7 +113,7 @@ export default function Login() {
           }
           navigate(postAuth);
         } else {
-          navigate(data.redirect); // "/host" or "/prompt"
+          navigate(data.redirect);
         }
       } else {
         setErrorMsg(data.message || "Login failed. Please try again.");
@@ -122,77 +125,89 @@ export default function Login() {
   };
 
   return (
-    <div className="login-wrapper">
-      <Header />
+    <form className="auth-form" onSubmit={handleLogin} noValidate>
+      {errorMsg && <Alert tone="error">{errorMsg}</Alert>}
 
-      {/* Form */}
-      <div className="auth-box">
-        <div className="social-buttons">
-          <button onClick={handleGoogleLogin}>
-            <img src="/google.webp" height="20" alt="Google" /> Google
-          </button>
-          <button onClick={handleGithubLogin}>
-            <img src="/github.png" height="20" alt="GitHub" /> GitHub
-          </button>
-        </div>
-
-        <div className="divider"><span>OR</span></div>
-
-        <input
+      <div className="auth-field-row">
+        <Label htmlFor="auth-email">Email address</Label>
+        <Input
+          id="auth-email"
           type="email"
-          placeholder="example@company.com"
+          placeholder="name@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className={!validEmail(email) && email ? "input-error" : ""}
+          required
+          aria-invalid={email && !validEmail(email)}
+          aria-describedby="auth-email-hint"
+          disabled={loading}
         />
-
-        {/* Password input with icon */}
-        <div style={{ position: "relative", width: "100%" }}>
-          <input
-            type={showPassword ? "text" : "password"}
-            placeholder="Password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={{ width: "100%", paddingRight: "36px" }}
-          />
-          <div
-            onClick={() => setShowPassword(!showPassword)}
-            style={{
-              position: "absolute",
-              top: "50%",
-              right: "10px",
-              transform: "translateY(-50%)",
-              cursor: "pointer",
-              color: "#666",
-            }}
-          >
-            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-          </div>
-        </div>
-
-        {errorMsg && (
-          <div style={{ color: "red", fontSize: "14px", margin: "8px 0" }}>
-            {errorMsg}
-          </div>
+        {email && !validEmail(email) && (
+          <span id="auth-email-hint" className="auth-hint">Enter a valid email address.</span>
         )}
-
-        <button
-          onClick={handleLogin}
-          disabled={!validEmail(email) || password.length < 8 || loading}
-        >
-          {loading ? "Logging in..." : "Log in"}
-        </button>
-
-        <p>
-          <a href="#" className="link" onClick={() => alert("Password reset link sent!")}>
-            Reset Password
-          </a>
-        </p>
-        <p>
-          Need an account?{" "}
-          <span className="link" onClick={() => navigate("/signup", { state: { fromHome } })}>Sign up</span>
-        </p>
       </div>
-    </div>
+
+      <div className="auth-field-row">
+        <div className="auth-password-wrapper">
+          <Label htmlFor="auth-password">Password</Label>
+          <button
+            type="button"
+            className="auth-toggle-visibility"
+            onClick={() => setShowPassword(!showPassword)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-pressed={showPassword}
+            disabled={loading}
+          >
+            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+        </div>
+        <Input
+          id="auth-password"
+          type={showPassword ? "text" : "password"}
+          placeholder="••••••••"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          minLength={8}
+          aria-describedby="auth-password-hint"
+          disabled={loading}
+        />
+        <span id="auth-password-hint" className="auth-hint">At least 8 characters.</span>
+      </div>
+
+      <Button
+        type="submit"
+        variant="primary"
+        size="lg"
+        loading={loading}
+        disabled={hasErrors || loading}
+      >
+        {loading ? "Signing in…" : "Sign in"}
+      </Button>
+
+      <p className="auth-reset">
+        <a href="#" onClick={(event) => { event.preventDefault(); alert("Password reset link sent!"); }}>
+          Reset password
+        </a>
+      </p>
+
+      <hr className="auth-divider" />
+      <span className="auth-divider-text">Or continue with</span>
+
+      <div className="auth-social">
+        <Button variant="secondary" size="lg" onClick={handleGoogleLogin} disabled={loading} className="auth-social-button">
+          <img src="/google.webp" height="20" alt="Google" /> Google
+        </Button>
+        <Button variant="secondary" size="lg" onClick={handleGithubLogin} disabled={loading} className="auth-social-button">
+          <img src="/github.png" height="20" alt="GitHub" /> GitHub
+        </Button>
+      </div>
+
+      <p className="auth-footer">
+        Need an account?{" "}
+        <a onClick={(e) => { e.preventDefault(); navigate("/signup", { state: { fromHome } }); }}>
+          Sign up
+        </a>
+      </p>
+    </form>
   );
 }

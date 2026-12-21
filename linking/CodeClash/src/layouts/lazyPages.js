@@ -1,0 +1,25 @@
+import { lazy } from "react";
+
+export const lazyPages = {
+  Home: lazy(() => import("../components/Home")),
+  Login: lazy(() => import("../components/Login")),
+  Signup: lazy(() => import("../components/Signup")),
+  Host: lazy(() => import("../components/Host")),
+  PromptPage: lazy(() => import("../components/PromptPage")),
+  Compiler: lazy(() => import("../components/Compiler")),
+  Leaderboard: lazy(() => import("../components/Leaderboard")),
+  ContactPage: lazy(() => import("../components/ContactUs")),
+  TermsAndConditions: lazy(() => import("../components/TermsAndConditions")),
+  AboutPage: lazy(() => import("../components/AboutUs")),
+  ProfilePage: lazy(() => import("../components/ProfileSettings")),
+  LeaderboardHost: lazy(() => import("../components/LeaderboardHost")),
+  Monitor: lazy(() => import("../components/Monitor")),
+  GoogleCallback: lazy(() => import("../components/GoogleCallback")),
+  GitHubCallback: lazy(() => import("../components/GitHubCallback")),
+  ProductArenaLanding: lazy(() => import("../components/productArena/ProductArenaLanding")),
+  ProductChallengeDetail: lazy(() => import("../components/productArena/ProductChallengeDetail")),
+  ProductArenaHost: lazy(() => import("../components/productArena/ProductArenaHost")),
+  ProductChallengeForm: lazy(() => import("../components/productArena/ProductChallengeForm")),
+  ProductSubmission: lazy(() => import("../components/productArena/ProductSubmission")),
+  ProductArenaHostSubmissions: lazy(() => import("../components/productArena/ProductArenaHostSubmissions")),
+};

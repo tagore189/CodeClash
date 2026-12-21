@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASES from "../api/apiConfig";
 import { csrfHeaders, setCsrfToken } from "../api/csrf";
+import { notifyAuthDisplayChanged } from "../context/authDisplay";
 
 export default function GoogleCallback() {
   const [loading, setLoading] = useState(true);
@@ -47,6 +48,7 @@ export default function GoogleCallback() {
           else localStorage.removeItem("token");
           setCsrfToken(data.csrfToken);
           localStorage.setItem("userType", data.user.role);
+          notifyAuthDisplayChanged();
           
           // Redirect to appropriate page
           const postAuth = localStorage.getItem("postAuthRedirect");

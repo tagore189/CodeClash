@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import "../styles/LeaderboardHost.css";
-import Header from "../Shared/Header";
-import Footer from "../Shared/Footer";
 import { getSubmissions, gradeSubmission } from "../api/leaderboard"; // fixed API imports
 
 export default function LeaderboardHost() {
@@ -111,29 +109,24 @@ export default function LeaderboardHost() {
   if (loading) {
     return (
       <>
-        <Header />
         <div className="leaderboard-container">
           <p style={{ color: 'white', fontSize: '1.5rem', textAlign: 'center', marginTop: '100px' }}>
             Loading submissions...
           </p>
         </div>
-        <Footer />
       </>
     );
   }
   if (accessError) {
     return (
       <>
-        <Header />
         <div className="leaderboard-container" role="alert">{accessError}</div>
-        <Footer />
       </>
     );
   }
 
   return (
     <>
-      <Header />
       <div className="leaderboard-container">
         <h2 className="leaderboard-title">
           🏅 Overall Leaderboard
@@ -319,7 +312,6 @@ export default function LeaderboardHost() {
         </div>
       )}
 
-      <Footer />
     </>
   );
 }

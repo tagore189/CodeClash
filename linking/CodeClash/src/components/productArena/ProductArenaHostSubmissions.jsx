@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import Header from "../../Shared/Header";
-import Footer from "../../Shared/Footer";
 import {
   finalizeProductEvaluation,
   getAiProductEvaluation,
@@ -319,7 +317,6 @@ export default function ProductArenaHostSubmissions() {
 
   return (
     <div className="product-arena-page">
-      <Header />
       <main className="product-arena-content product-arena-detail">
         <Link className="product-arena-back" to="/product-arena/host">← Host challenges</Link>
         <h1>Submissions</h1>
@@ -497,7 +494,6 @@ export default function ProductArenaHostSubmissions() {
           </>
         )}
       </main>
-      <Footer />
     </div>
   );
 }
