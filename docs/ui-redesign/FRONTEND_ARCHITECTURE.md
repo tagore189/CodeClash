@@ -1,6 +1,6 @@
-# Frontend Architecture Proposal
+# Frontend Architecture
 
-**Status:** Incremental target for later phases; current application remains unchanged.
+**Status:** Phase 3C.1 foundation added; route and business architecture remains unchanged.
 
 ## Current shape
 
@@ -56,6 +56,16 @@ Keep JavaScript. Do not migrate to TypeScript. Do not introduce the entire tree 
 Establish tokens and one root reset in `styles/`; remove page CSS rules for global `html`, `body`, `*`, and `#root` only as each page is migrated and visually checked. Keep legacy CSS until a route is converted, then delete only styles proven unused. Use a single agreed import/layer order; do not let Tailwind preflight silently replace browser defaults mid-migration. Scope editor, preview, and monitor styles so theming does not reach into third-party/editor internals.
 
 Keep image upload/display contracts and Cloudinary URLs intact. The shared header currently imports an 871,903-byte fallback image; evaluate compression, dimensions and caching separately, with the same visual fallback and without converting stored URLs.
+
+### Phase 3C.1 implementation
+
+- `src/styles/design-system.css` is imported once from `src/main.jsx`. It declares semantic tokens, explicit CSS layer names, self-hosted font faces, and reduced-motion behavior. Its reset and component rules only target `.ds-showcase`; root tokens do not assign typography, background, layout, or native `color-scheme` to legacy pages. Tailwind utilities use the declared `utilities` layer; scoped design-system rules remain unlayered so they can take precedence over existing unlayered page CSS without changing those legacy selectors.
+- Tailwind CSS 4.3.5 is wired through `@tailwindcss/vite` 4.3.5. Only `tailwindcss/utilities.css` is imported; Preflight is omitted to avoid changing browser defaults on legacy routes.
+- Geist Sans and JetBrains Mono variable Latin WOFF2 files are self-hosted under `public/fonts/`. Their SIL Open Font License notices are in `licenses/`. Fallback stacks remain in the token definitions.
+- `public/theme-bootstrap.js` sets the resolved root theme before React loads. The choice is stored under `codeclash-theme`; no auth or role state is read or written. System selection responds to OS preference changes.
+- `src/components/ui/components.jsx` contains Button, IconButton, Input, Textarea, Select, Checkbox, Label, Card, Badge, Avatar, Separator, Tooltip, Alert, Spinner, Skeleton, EmptyState, ErrorState, Dialog, Drawer, DropdownMenu, and ThemePicker primitives. New icons use Lucide React. Native controls and `<dialog>` avoid another runtime primitive dependency.
+- `DesignSystemShowcase` is mounted only at `/__design-system` in Vite development. Production builds do not contain the route or showcase chunk.
+- No application route/page or business logic was redesigned. The only route source change is the development-only showcase route.
 
 ## Sensitive workflow boundaries
 

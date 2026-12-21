@@ -19,6 +19,7 @@ import LeaderboardHost from "./components/LeaderboardHost";
 import Monitor from "./components/Monitor";
 import GoogleCallback from "./components/GoogleCallback";
 import GitHubCallback from "./components/GitHubCallback";
+import DesignSystemShowcase from "./components/ui/DesignSystemShowcase";
 import ProductArenaLanding from "./components/productArena/ProductArenaLanding";
 import ProductChallengeDetail from "./components/productArena/ProductChallengeDetail";
 import ProductArenaHost from "./components/productArena/ProductArenaHost";
@@ -50,6 +51,7 @@ export default function App() {
 
   return (
     <Routes>
+      {import.meta.env.DEV && <Route path="/__design-system" element={<DesignSystemShowcase />} />}
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />

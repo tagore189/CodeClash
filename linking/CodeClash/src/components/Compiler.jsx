@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
-import "../styles/compiler.css";
+import "../styles/Compiler.css";
 import Header from "../Shared/Header";
 import API_BASES from "../api/apiConfig";
 import { getChallengeById } from "../api/challenges";

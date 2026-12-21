@@ -35,6 +35,7 @@ test("configuration failure leaves Product Arena disabled", async () => {
     productArenaEnabled: false,
     httpSessionAuthEnabled: false,
     authenticationMode: null,
+    executablePreviewOrigin: null,
   });
 });
 
