@@ -1,5 +1,7 @@
 # Frontend Workflow Regression Matrix
 
+See [V2 verification](FINAL_RELEASE_READINESS_REPORT.md) for updated results. Run frontend Node tests separately. With a preview server on 127.0.0.1 port 5173, run `npm run test:e2e -- compilerWorkspace.spec.js releaseViews.spec.js` for isolated browser fixtures. The separate run-phase3b4-browser.mjs harness targets only phase3b4.spec.js and requires a verified disposable rs0 on 27018. It creates synthetic hosts for both test auth modes. Never point it at an existing database.
+
 Use this matrix for each route migration. UI changes may change presentation, not security boundaries, URLs, payloads, event names, persistence, or workflow outcomes. Test evidence is planned acceptance work; Phase 3C.0 did not run authenticated backend workflows.
 
 ## Phase 3C.2 results

@@ -1,34 +1,66 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+// src/components/Compiler.jsx
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import axios from "axios";
-import "../styles/Compiler.css";
+import "../styles/CompilerWorkspace.css";
 import API_BASES from "../api/apiConfig";
 import { getChallengeById } from "../api/challenges";
 import { csrfHeaders } from "../api/csrf";
 import { createRealtimeSocket } from "../api/realtimeSocket";
-import ExecutablePreview from "./ExecutablePreview";
+import {
+  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, selectCode,
+  isCompetitionEnded,
+  computeDraftState,
+} from "../lib/compiler";
+import {
+  WorkspaceToolbar,
+  ChallengeInstructions,
+  ChallengeReferencePanel,
+  FileExplorer,
+  EditorTabs,
+  CodeEditor,
+  PreviewPanel,
+  SubmissionDialog,
+  WorkspaceStatusBar,
+} from "./compiler/index.js";
 
-// Backend URLs
-const HOST_API = `${API_BASES.host}/challenges`; 
-const LEADER_API = `${API_BASES.leader}/submissions`; 
+import { Alert } from "./ui/components";
+const LEADER_API = `${API_BASES.leader}/submissions`;
 
 export default function Compiler() {
+  const { challengeId } = useParams();
+  return <CompilerSession key={challengeId} challengeId={challengeId} />;
+}
+
+function CompilerSession({ challengeId }) {
   const [activeTab, setActiveTab] = useState("");
   const [files, setFiles] = useState({});
-  const [fullPreview, setFullPreview] = useState(false);
+  const [roomError, setRoomError] = useState("");
+  const [draftState, setDraftState] = useState("");
+  const [cursor, setCursor] = useState({ line: 1, column: 1 });
+  const [expired, setExpired] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [challenge, setChallenge] = useState(null);
   const [challengeLoadError, setChallengeLoadError] = useState("");
-  const [socket, setSocket] = useState(null);
+  const socketRef = useRef(null);
+  const submitLock = useRef(false);
+  const redirectTimer = useRef(null);
+  const disposed = useRef(false);
   const [isConnected, setIsConnected] = useState(false);
   const [pasteWarning, setPasteWarning] = useState(false);
+  const [submissionPending, setSubmissionPending] = useState(false);
+  const [submissionDialogOpen, setSubmissionDialogOpen] = useState(false);
+  const [submissionResult, setSubmissionResult] = useState(null); // { type: "success"|"error", message }
+  const [mobileTab, setMobileTab] = useState("editor");
+  const [fileExplorerOpen, setFileExplorerOpen] = useState(() => window.innerWidth >= 1024);
+  const [instructionsOpen, setInstructionsOpen] = useState(false);
+
   const autoSaveTimeoutRef = useRef(null);
   const previewTimeoutRef = useRef(null);
   const internalClipboardRef = useRef("");
   const pasteWarningTimeoutRef = useRef(null);
 
   const navigate = useNavigate();
-  const { challengeId } = useParams();
   const location = useLocation();
   const selectedLevel =
     location.state?.level ||
@@ -44,30 +76,27 @@ export default function Compiler() {
     }
   }, [navigate]);
 
-  // Set active tab dynamically when files change
   useEffect(() => {
-    if (Object.keys(files).length > 0 && !activeTab) {
-      // Prefer HTML files, then CSS, then JS, then any file
-      const htmlFiles = Object.keys(files).filter(f => f.endsWith('.html'));
-      const cssFiles = Object.keys(files).filter(f => f.endsWith('.css'));
-      const jsFiles = Object.keys(files).filter(f => f.endsWith('.js') || f.endsWith('.ts'));
-      
-      const preferredFile = htmlFiles.find(f => f.includes('index')) || 
-                           htmlFiles.find(f => f.includes('main')) || 
-                           htmlFiles[0] ||
-                           cssFiles.find(f => f.includes('index')) || 
-                           cssFiles.find(f => f.includes('main')) || 
-                           cssFiles[0] ||
-                           jsFiles.find(f => f.includes('index')) || 
-                           jsFiles.find(f => f.includes('main')) || 
-                           jsFiles[0] ||
-                           Object.keys(files)[0];
-      
-      if (preferredFile) {
-        setActiveTab(preferredFile);
+    disposed.current = false;
+    return () => {
+      disposed.current = true;
+      clearTimeout(autoSaveTimeoutRef.current);
+      clearTimeout(pasteWarningTimeoutRef.current);
+      clearTimeout(redirectTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!challenge?.end) return;
+    const tick = () => {
+      if (isCompetitionEnded(challenge.end)) {
+        setExpired(true);
+        clearInterval(timer);
       }
-    }
-  }, [files, activeTab]);
+    };
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [challenge]);
 
   let storedUsername = localStorage.getItem("username");
   if (!storedUsername) {
@@ -82,52 +111,62 @@ export default function Compiler() {
   const username = storedUsername;
   const email = localStorage.getItem("email") || "";
 
-  // Initialize WebSocket connection
+  // Only enter the room once the challenge has loaded. Strict Mode may
+  // dispose an effect while the authenticated socket factory is resolving.
   useEffect(() => {
-    if (!challengeId) return undefined;
-    let disposed = false;
-    let newSocket = null;
-    createRealtimeSocket().then((createdSocket) => {
-      if (disposed) {
-        createdSocket?.close();
-        return;
-      }
-      newSocket = createdSocket;
-      if (!newSocket) {
-        setIsConnected(false);
-        return;
-      }
-      newSocket.on('connect', () => {
-        setIsConnected(true);
-        newSocket.emit('join-challenge', challengeId);
-      });
-      newSocket.on('disconnect', () => setIsConnected(false));
-      newSocket.on('session-invalid', () => {
-        newSocket.close();
-      });
-      setSocket(newSocket);
-    });
-
+    if (!challenge) return;
+    let cancelled = false;
+    let socket;
+    function connected() {
+      setRoomError("");
+      setIsConnected(true);
+      socket.emit("join-challenge", challengeId);
+    }
+    function rejected(event) { setRoomError(event?.message || "Update rejected."); }
+    function disconnected() { setIsConnected(false); }
+    function invalidate() {
+      socket.close();
+      localStorage.removeItem("loggedIn");
+      localStorage.removeItem("token");
+      navigate("/login", { replace: true });
+    }
+    createRealtimeSocket().then((client) => {
+      if (cancelled) return client?.close();
+      if (!client) return;
+      socketRef.current = socket = client;
+      socket.on("error-message", rejected);
+      socket.on("connect", connected);
+      socket.on("disconnect", disconnected);
+      socket.on("session-invalid", invalidate);
+      if (socket.connected) connected();
+    }).catch(() => { if (!cancelled) disconnected(); });
     return () => {
-      disposed = true;
-      newSocket?.close();
+      cancelled = true;
+      socketRef.current = null;
+      socket?.off("error-message", rejected);
+      socket?.off("connect", connected);
+      socket?.off("disconnect", disconnected);
+      socket?.off("session-invalid", invalidate);
+      socket?.close();
     };
-  }, [challengeId, navigate]);
+  }, [challenge, challengeId, navigate]);
 
-  // ✅ Fetch challenge
+  // Fetch challenge
   useEffect(() => {
+    if (localStorage.getItem("loggedIn") !== "true") return;
+    let cancelled = false;
     if (!sessionStorage.getItem("compilerStartedAt")) {
       sessionStorage.setItem("compilerStartedAt", new Date().toISOString());
     }
     const fetchChallenge = async () => {
       try {
         const challengeData = await getChallengeById(challengeId);
+        if (cancelled) return;
         if (!challengeData || typeof challengeData !== "object") {
           setChallengeLoadError("This challenge could not be found.");
           return;
         }
         setChallengeLoadError("");
-        setChallenge(challengeData);
 
         if (
           challengeData.end &&
@@ -138,15 +177,15 @@ export default function Compiler() {
           return;
         }
 
+        setChallenge(challengeData);
         if (challengeData.files && challengeData.files.length > 0) {
           const initialFiles = {};
           challengeData.files.forEach(
-            (f) => (initialFiles[f.filename] = f.content)
+            (f) => (initialFiles[f.filename] = f.content ?? "")
           );
           setFiles(initialFiles);
           setActiveTab(Object.keys(initialFiles)[0]);
         } else {
-          // Create default files dynamically based on challenge requirements
           const defaultFiles = {
             "index.html": challengeData.htmlTemplate || "<!DOCTYPE html>\n<html>\n<head>\n    <title>Challenge</title>\n</head>\n<body>\n    <h1>Your Solution</h1>\n</body>\n</html>",
             "styles.css": challengeData.cssTemplate || "/* Your CSS styles here */\nbody {\n    font-family: Arial, sans-serif;\n    margin: 0;\n    padding: 20px;\n}",
@@ -156,23 +195,22 @@ export default function Compiler() {
           setActiveTab("index.html");
         }
       } catch {
-        setChallengeLoadError("Unable to load this challenge. Please refresh and try again.");
+        if (!cancelled) setChallengeLoadError("Unable to load this challenge. Please refresh and try again.");
       }
     };
     fetchChallenge();
+    return () => { cancelled = true; };
   }, [challengeId, navigate]);
 
-  // ✅ Construct iframe srcDoc dynamically
-  const generateSrcDoc = () => {
+  // Construct iframe srcDoc dynamically
+  const srcDoc = useMemo(() => {
     const htmlFiles = Object.keys(files).filter(f => f.endsWith('.html'));
     const cssFiles = Object.keys(files).filter(f => f.endsWith('.css'));
     const jsFiles = Object.keys(files).filter(f => f.endsWith('.js') || f.endsWith('.ts'));
-    
-    // Find the main HTML file (index.html, main.html, or first HTML file)
+
     const mainHtmlFile = htmlFiles.find(f => f.includes('index') || f.includes('main')) || htmlFiles[0];
-    
+
     if (!mainHtmlFile) {
-      // If no HTML file, create a basic structure
       return `
         <!DOCTYPE html>
         <html lang="en">
@@ -191,15 +229,11 @@ export default function Compiler() {
         </html>
       `;
     }
-    
-    // Use the main HTML file content
+
     let htmlContent = files[mainHtmlFile];
-    
-    // Extract the title from the HTML content
     const titleMatch = htmlContent.match(/<title[^>]*>(.*?)<\/title>/i);
     const extractedTitle = titleMatch ? titleMatch[1].trim() : null;
-    
-    // If the HTML doesn't have a complete structure, wrap it
+
     if (!htmlContent.includes('<!DOCTYPE html>') && !htmlContent.includes('<html')) {
       htmlContent = `
         <!DOCTYPE html>
@@ -218,142 +252,57 @@ export default function Compiler() {
         </html>
       `;
     } else {
-      // Inject CSS and JS into existing HTML
       const cssInjection = cssFiles.map(css => `<style>${files[css]}</style>`).join('\n');
       const jsInjection = jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n');
-      
-      // Add CSS to head if not already present
+
       if (cssInjection && !htmlContent.includes('<style>')) {
         htmlContent = htmlContent.replace('</head>', `${cssInjection}\n</head>`);
       }
-      
-      // Add JS before closing body tag
+
       if (jsInjection && !htmlContent.includes('<script>')) {
         htmlContent = htmlContent.replace('</body>', `${jsInjection}\n</body>`);
       }
-      
-      // Inject the title display into the body
+
       const titleDisplay = `<div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: ${extractedTitle || 'No Title'}</div>`;
       if (!htmlContent.includes('<body>')) {
-        // If no body tag, add one with the title display
         htmlContent = htmlContent.replace(/(<html[^>]*>)/i, `$1\n  <body>\n    ${titleDisplay}\n`).replace(/(<\/html>)/i, `\n  </body>\n$1`);
       } else {
-        // Insert after <body>
         htmlContent = htmlContent.replace(/(<body[^>]*>)/i, `$1\n    ${titleDisplay}`);
       }
     }
-    
+
     return htmlContent;
-  };
-  
-  const srcDoc = generateSrcDoc();
+  }, [files]);
 
-  // Auto-save function with debouncing
-  const sendCodeUpdate = (updatedFiles) => {
-    if (!socket || !isConnected || !challengeId) return;
-
-    const htmlFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.html'));
-    const cssFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.css'));
-    const jsFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.js') || name.endsWith('.ts'));
-    
-    const htmlCode = htmlFiles.find(([name]) => name.includes('index') || name.includes('main'))?.[1] || 
-                     htmlFiles[0]?.[1] || "";
-    const cssCode = cssFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('style'))?.[1] || 
-                    cssFiles[0]?.[1] || "";
-    const jsCode = jsFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('script'))?.[1] || 
-                   jsFiles[0]?.[1] || "";
-
-    socket.emit('code-update', {
-      challengeId,
-      userId: localStorage.getItem('userId'),
-      username,
-      htmlCode,
-      cssCode,
-      jsCode,
-      level: selectedLevel
-    });
+  // Keep the latest file snapshot, including structural changes while typing.
+  const updateFiles = (updatedFiles) => {
+    setFiles(updatedFiles);
+    setDraftState("Local edits");
+    clearTimeout(autoSaveTimeoutRef.current);
+    autoSaveTimeoutRef.current = setTimeout(() => {
+      const socket = socketRef.current;
+      if (!socket?.connected || !challengeId) return;
+      socket.emit("code-update", {
+        challengeId,
+        userId: localStorage.getItem("userId"),
+        username,
+        ...selectCode(updatedFiles),
+        level: selectedLevel,
+      });
+      setDraftState("Update sent");
+    }, 1000);
   };
 
-  // Send preview update
-  const sendPreviewUpdate = useCallback(() => {
-    if (!socket || !isConnected || !challengeId) return;
-
-    socket.emit('preview-update', {
-      challengeId,
-      userId: localStorage.getItem('userId'),
-      username,
-      previewHtml: srcDoc
-    });
-  }, [socket, isConnected, challengeId, username, srcDoc]);
-
-  // Handle file changes with auto-save
-  const handleFileChange = (fileName, newValue) => {
-    setFiles((prev) => {
-      const updatedFiles = { ...prev, [fileName]: newValue };
-      
-      // Clear existing timeout
-      if (autoSaveTimeoutRef.current) {
-        clearTimeout(autoSaveTimeoutRef.current);
-      }
-      
-      // Set new timeout for auto-save (debounced)
-      autoSaveTimeoutRef.current = setTimeout(() => {
-        sendCodeUpdate(updatedFiles);
-      }, 1000); // 1 second delay
-      
-      return updatedFiles;
-    });
-  };
-
-  // Auto-update preview with debouncing
-  useEffect(() => {
-    if (previewTimeoutRef.current) {
-      clearTimeout(previewTimeoutRef.current);
-    }
-    
-    previewTimeoutRef.current = setTimeout(() => {
-      sendPreviewUpdate();
-    }, 2000); // 2 second delay for preview updates
-
-    return () => {
-      if (previewTimeoutRef.current) {
-        clearTimeout(previewTimeoutRef.current);
-      }
-    };
-  }, [sendPreviewUpdate]);
-
-  // ✅ Submit
-  const handleSubmit = async () => {
+  // Submit
+  const handleSubmit = () => {
+    if (submitLock.current || isCompetitionEnded(challenge?.end)) return;
     if (!challenge) {
       alert("❌ Challenge not loaded yet!");
       return;
     }
 
-    const filesMap = Object.keys(files).reduce((acc, filename) => {
-      acc[filename] = files[filename];
-      return acc;
-    }, {});
-
-    const userId = null;
-
     const contestId = challenge._id || challenge.id;
-    
-    // Dynamic code extraction - find files by extension, not hardcoded names
-    const htmlFiles = Object.entries(filesMap).filter(([name]) => name.endsWith('.html'));
-    const cssFiles = Object.entries(filesMap).filter(([name]) => name.endsWith('.css'));
-    const jsFiles = Object.entries(filesMap).filter(([name]) => name.endsWith('.js') || name.endsWith('.ts'));
-    
-    // Get the main files (prefer index/main files, fallback to first available)
-    const htmlCode = htmlFiles.find(([name]) => name.includes('index') || name.includes('main'))?.[1] || 
-                     htmlFiles[0]?.[1] || "";
-    const cssCode = cssFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('style'))?.[1] || 
-                    cssFiles[0]?.[1] || "";
-    const jsCode = jsFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('script'))?.[1] || 
-                   jsFiles[0]?.[1] || "";
-    
-    const startedAt = sessionStorage.getItem("compilerStartedAt");
 
-    // Validate required fields
     if (!contestId || contestId === 'null' || contestId === null) {
       alert("❌ Invalid challenge ID. Please refresh the page and try again.");
       return;
@@ -364,8 +313,33 @@ export default function Compiler() {
       return;
     }
 
+    setSubmissionResult(null);
+    setSubmissionDialogOpen(true);
+  };
+
+  useEffect(() => {
+    if (!isConnected || !challenge) return;
+    previewTimeoutRef.current = setTimeout(() => {
+      const socket = socketRef.current;
+      if (socket?.connected) socket.emit("preview-update", {
+        challengeId, userId: localStorage.getItem("userId"), username, previewHtml: srcDoc,
+      });
+    }, 2000);
+    return () => clearTimeout(previewTimeoutRef.current);
+  }, [isConnected, challenge, challengeId, username, srcDoc]);
+
+  const handleConfirmSubmit = async () => {
+    if (submitLock.current || isCompetitionEnded(challenge.end) ||
+        localStorage.getItem("loggedIn") !== "true") return;
+    submitLock.current = true;
+    setSubmissionResult(null);
+    setSubmissionPending(true);
+    const contestId = challenge._id || challenge.id;
+    const { htmlCode, cssCode, jsCode } = selectCode(files);
+    const startedAt = sessionStorage.getItem("compilerStartedAt");
+
     const submissionPayload = {
-      userId: userId || null,
+      userId: null,
       username: username,
       email: email || null,
       contestId: contestId,
@@ -383,21 +357,29 @@ export default function Compiler() {
           ...(await csrfHeaders()),
         },
         withCredentials: true,
-        timeout: 10000, // 10 second timeout
+        timeout: 10000,
       });
-      
+
+      if (disposed.current) return;
+      clearTimeout(autoSaveTimeoutRef.current);
       setSubmitted(true);
-      alert("✅ Code submitted successfully!");
-      setTimeout(() => navigate("/leaderboard"), 1000);
+      setSubmissionResult({ type: "success", message: "Code submitted successfully!" });
+      setSubmissionDialogOpen(false);
+      redirectTimer.current = setTimeout(() => navigate("/leaderboard"), 1000);
     } catch (err) {
+      submitLock.current = false;
       const status = err.response?.status;
       let errorMessage = "Failed to submit code";
       if (status === 500) {
         errorMessage = "The server could not process your submission. Please try again.";
+      } else if (status === 422) {
+        errorMessage = "This competition has ended.";
       } else if (status === 400) {
-        errorMessage = "Bad request. Please check your submission data.";
+        errorMessage = err.response?.data?.message || "Please check your submission data.";
       } else if (status === 401) {
         errorMessage = "Unauthorized. Please log in again.";
+      } else if (status === 403) {
+        errorMessage = "You do not have permission to submit this solution.";
       } else if (status === 404) {
         errorMessage = "This challenge is no longer available.";
       } else if (status === 429) {
@@ -407,100 +389,44 @@ export default function Compiler() {
       } else if (err.code === 'TIMEOUT' || err.code === 'ECONNABORTED') {
         errorMessage = "Request timed out. Please try again.";
       }
-      
-      alert(errorMessage);
+
+      setSubmissionResult({ type: "error", message: errorMessage });
     }
+
+    setSubmissionPending(false);
   };
 
   // Add file
   const handleAddFile = () => {
-    // Ask once for full filename with extension
     const input = prompt(
       "Enter filename with extension (e.g., index.html). Allowed: html, css, js"
     );
     if (!input) return;
-    const raw = input.trim();
-    // Validate presence of extension
-    const lastDot = raw.lastIndexOf(".");
-    if (lastDot <= 0 || lastDot === raw.length - 1) {
-      alert("❌ Invalid file type. Please include a valid extension like .html or .js");
-      return;
-    }
-    const baseName = raw.slice(0, lastDot).trim();
-    const fileType = raw.slice(lastDot + 1).toLowerCase().trim();
-    if (!baseName) {
-      alert("❌ File name cannot be empty.");
-      return;
-    }
+    const { ok, error, baseName, fileType } = validateFileName(input.trim());
+    if (!ok) return alert(error);
 
-    // Allowed types
-    const allowedTypes = ["html", "css", "js"];
-    if (!allowedTypes.includes(fileType)) {
-      alert(`❌ Invalid file type! Allowed types: ${allowedTypes.join(", ")}`);
-      return;
-    }
-
-    // Ensure unique filename
     let fileName = `${baseName}.${fileType}`;
     let counter = 1;
-    while (files[fileName]) {
+    while (Object.hasOwn(files, fileName)) {
       fileName = `${baseName}_${counter}.${fileType}`;
       counter++;
     }
 
-    // Dynamic default content based on file type
-    const getDefaultContent = (type) => {
-      const templates = {
-        html: "<!DOCTYPE html>\n<html>\n<head>\n    <title>New Page</title>\n</head>\n<body>\n    <h1>New HTML File</h1>\n</body>\n</html>",
-        css: "/* New CSS file */\nbody {\n    margin: 0;\n    padding: 0;\n}",
-        js: "// New JavaScript file\nconsole.log('New JS file loaded');",
-        ts: "// New TypeScript file\nconsole.log('New TS file loaded');",
-        jsx: "import React from 'react';\n\nconst NewComponent = () => {\n    return (\n        <div>\n            <h1>New React Component</h1>\n        </div>\n    );\n};\n\nexport default NewComponent;",
-        tsx: "import React from 'react';\n\nconst NewComponent: React.FC = () => {\n    return (\n        <div>\n            <h1>New React Component</h1>\n        </div>\n    );\n};\n\nexport default NewComponent;",
-        json: "{\n    \"name\": \"new-file\",\n    \"version\": \"1.0.0\"\n}",
-        md: "# New Markdown File\n\nThis is a new markdown file.",
-        txt: "This is a new text file."
-      };
-      return templates[type] || `// New ${type} file`;
-    };
-
-    const defaultContent = getDefaultContent(fileType);
-
-    setFiles((prevFiles) => ({ ...prevFiles, [fileName]: defaultContent }));
+    updateFiles({ ...files, [fileName]: getDefaultContent(fileType) });
     setActiveTab(fileName);
+    setMobileTab("editor");
   };
 
-  // Remove file
   const handleRemoveFile = (file) => {
-    // Dynamic core files detection - check if it's the first file or has specific patterns
-    const isCoreFile = Object.keys(files).length <= 1 || 
-                      file.includes('index.') || 
-                      file.includes('main.') ||
-                      (file.endsWith('.html') && Object.keys(files).filter(f => f.endsWith('.html')).length <= 1);
-    
-    if (isCoreFile) {
-      alert("❌ Cannot remove core files! You need at least one file in your project.");
-      return;
-    }
-    
-    if (window.confirm(`Delete ${file}?`)) {
-      setFiles((prevFiles) => {
-        const updated = { ...prevFiles };
-        delete updated[file];
-        return updated;
-      });
-      
-      // Set active tab to the first available file
-      const remainingFiles = Object.keys(files).filter(f => f !== file);
-      if (remainingFiles.length > 0) {
-        setActiveTab(remainingFiles[0]);
-      }
-    }
+    if (isCoreFile(file, files) || !window.confirm(`Delete ${file}?`)) return;
+    const remaining = { ...files };
+    delete remaining[file];
+    updateFiles(remaining);
+    if (activeTab === file) setActiveTab(getPreferredFile(remaining));
   };
 
-  // ─── Anti-cheat: block external paste ───────────────────────────────
+  // Anti-cheat: block external paste
   const handleEditorCopy = (e) => {
-    // Track what the user copies/cuts within the editor
     const textarea = e.target;
     const selected = textarea.value.substring(textarea.selectionStart, textarea.selectionEnd);
     if (selected) {
@@ -511,28 +437,21 @@ export default function Compiler() {
   const handleEditorPaste = (e) => {
     const pastedText = e.clipboardData.getData("text/plain");
 
-    // Allow paste only if it matches what was copied internally
     if (pastedText && pastedText !== internalClipboardRef.current) {
       e.preventDefault();
-
-      // Show warning toast
       setPasteWarning(true);
       if (pasteWarningTimeoutRef.current) {
         clearTimeout(pasteWarningTimeoutRef.current);
       }
       pasteWarningTimeoutRef.current = setTimeout(() => setPasteWarning(false), 3000);
-
       return;
     }
-    // If it matches internal clipboard, allow the paste (default behaviour)
   };
 
   const handleContextMenu = (e) => {
-    // Disable right-click on the editor to prevent paste via context menu
     e.preventDefault();
   };
 
-  // Block drag-and-drop of text from outside
   const handleDrop = (e) => {
     e.preventDefault();
     setPasteWarning(true);
@@ -542,157 +461,80 @@ export default function Compiler() {
     pasteWarningTimeoutRef.current = setTimeout(() => setPasteWarning(false), 3000);
   };
 
+  if (challengeLoadError) return <Alert tone="error">{challengeLoadError}</Alert>;
+  if (!challenge) return <p className="cc-empty" role="status">Loading challenge...</p>;
+
+  const locked = submitted || submissionPending;
+  const image = challenge.sampleImage || challenge.image;
+  const selectFile = (name) => {
+    setActiveTab(name);
+    setMobileTab("editor");
+  };
+
   return (
-    <div
-      className={`compiler-app-container ${fullPreview ? "full-preview" : ""}`}
-    >
-      {!fullPreview && (
-        <>
-          
-          {/* Challenge Title and Sample Image Section */}
-          <div className="challenge-info-section">
-            <div className="challenge-title-container">
-              <h1 className="challenge-title">
-                {challenge?.title || "Challenge"}
-              </h1>
-              {challengeLoadError && <p role="alert">{challengeLoadError}</p>}
-              <div className="challenge-level">
-                Level: {selectedLevel}
-                <span className={`connection-status ${isConnected ? 'connected' : 'disconnected'}`}>
-                </span>
-              </div>
-            </div>
-            
-            {challenge?.sampleImage && (
-              <div className="sample-image-container">
-                <h3>Sample Reference</h3>
-                <div className="sample-image-wrapper">
-                  <img 
-                    src={challenge.sampleImage} 
-                    alt="Sample reference for the challenge"
-                    className="sample-image"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-          
-          <main className="compiler-main-section">
-            {/* Left Side: Editor */}
-            <section className="compiler-editor">
-              <div className="editor-header">
-                <button className="btn add-file" onClick={handleAddFile}>
-                  ➕ Add File
-                </button>
-                <button
-                  className={`btn submit ${submitted ? "submitted" : ""}`}
-                  onClick={handleSubmit}
-                  disabled={submitted}
-                >
-                  {submitted ? "✅ Submitted!" : "✅ Submit Code"}
-                </button>
-              </div>
-
-              <div className="editor-body">
-                {/* File List */}
-                <aside className="file-list">
-                  {Object.keys(files).map((file) => (
-                    <div
-                      key={file}
-                      className={`file-item ${
-                        activeTab === file ? "active" : ""
-                      }`}
-                    >
-                      <span onClick={() => setActiveTab(file)}>{file}</span>
-                      {(() => {
-                        // Dynamic core file detection
-                        const isCoreFile = Object.keys(files).length <= 1 || 
-                                          file.includes('index.') || 
-                                          file.includes('main.') ||
-                                          (file.endsWith('.html') && Object.keys(files).filter(f => f.endsWith('.html')).length <= 1);
-                        return !isCoreFile && (
-                          <button
-                            className="remove-file-btn"
-                            onClick={() => handleRemoveFile(file)}
-                            title="Remove File"
-                          >
-                            ✖
-                          </button>
-                        );
-                      })()}
-                    </div>
-                  ))}
-                </aside>
-
-                {/* Tabs + Editor */}
-                <div className="editor-panel">
-                  <div className="tabs">
-                    {Object.keys(files).map((file) => (
-                      <div
-                        key={file}
-                        className={`tab ${activeTab === file ? "active" : ""}`}
-                        onClick={() => setActiveTab(file)}
-                      >
-                        {file}
-                      </div>
-                    ))}
-                  </div>
-                  <textarea
-                    className="code-editor"
-                    value={files[activeTab]}
-                    onChange={(e) =>
-                      handleFileChange(activeTab, e.target.value)
-                    }
-                    onPaste={handleEditorPaste}
-                    onCopy={handleEditorCopy}
-                    onCut={handleEditorCopy}
-                    onContextMenu={handleContextMenu}
-                    onDrop={handleDrop}
-                    onDragOver={(e) => e.preventDefault()}
-                  />
-                </div>
-              </div>
-            </section>
-
-            {/* Right Side: Preview */}
-            <section className="compiler-preview">
-              <div className="preview-header">
-                <h2>Preview</h2>
-                <button
-                  className="btn expand"
-                  onClick={() => setFullPreview(true)}
-                >
-                  ⛶ Expand
-                </button>
-              </div>
-              <ExecutablePreview title="Preview" document={srcDoc} />
-            </section>
-          </main>
-        </>
-      )}
-
-      {/* Full Preview Overlay */}
-      {fullPreview && (
-        <div className="overlay">
-          <div className="full-preview-container">
-            <button
-              className="btn close-preview"
-              onClick={() => setFullPreview(false)}
-            >
-              ✖ Close Preview
-            </button>
-            <ExecutablePreview title="Full Preview" document={srcDoc} style={{ flex: 1, width: "100%", border: "none" }} />
-          </div>
+    <main className="cc-workspace" data-view={mobileTab}>
+      <WorkspaceToolbar
+        title={challenge.title || "Challenge"}
+        difficulty={challenge.difficulty || selectedLevel}
+        endTime={challenge.end}
+        isConnected={isConnected}
+        isEnded={expired}
+        onSubmit={handleSubmit}
+        pending={submissionPending}
+        submitted={submitted}
+      />
+      {roomError && !submitted && <Alert tone="error">{roomError}</Alert>}
+      {submitted && <Alert tone="success">{submissionResult.message}</Alert>}
+      <div className="cc-workspace-actions">
+        <ChallengeInstructions description={challenge.description} isOpen={instructionsOpen}
+          onToggle={() => setInstructionsOpen(!instructionsOpen)} />
+        {image && <ChallengeReferencePanel imageUrl={image} title={challenge.title} />}
+        <nav className="cc-mobile-tabs" aria-label="Workspace view">
+          {["editor", "preview"].map((view) => (
+            <button key={view} className="cc-mobile-tab" aria-pressed={mobileTab === view}
+              onClick={() => setMobileTab(view)}>{view === "editor" ? "Editor" : "Preview"}</button>
+          ))}
+        </nav>
+      </div>
+      <div className="cc-workspace-body">
+        <FileExplorer files={files} activeTab={activeTab} onSelectFile={selectFile}
+          onAddFile={handleAddFile} onRemoveFile={handleRemoveFile} disabled={locked}
+          isOpen={fileExplorerOpen} onToggle={() => setFileExplorerOpen(!fileExplorerOpen)} />
+        <div className="cc-editor-preview">
+          <section className="cc-editor-panel" aria-label="Editor">
+            <EditorTabs files={files} activeTab={activeTab} onSelectFile={selectFile} />
+            <CodeEditor key={activeTab} onCursor={setCursor}
+              value={files[activeTab] || ""}
+              onChange={(value) => updateFiles({ ...files, [activeTab]: value })}
+              activeTab={activeTab}
+              onPaste={handleEditorPaste}
+              onCopy={handleEditorCopy}
+              onCut={handleEditorCopy}
+              onContextMenu={handleContextMenu}
+              onDrop={handleDrop}
+              onDragOver={(e) => e.preventDefault()}
+              disabled={locked}
+            />
+          </section>
+          <PreviewPanel document={srcDoc} />
         </div>
-      )}
-
-      {/* Anti-cheat paste warning toast */}
+      </div>
+      <WorkspaceStatusBar activeTab={activeTab} cursor={cursor} level={selectedLevel} fileCount={Object.keys(files).length}
+        draftState={computeDraftState({ submitted, draftState })} />
+      <SubmissionDialog
+        open={submissionDialogOpen}
+        onClose={() => setSubmissionDialogOpen(false)}
+        onConfirm={handleConfirmSubmit}
+        pending={submissionPending}
+        error={submissionResult?.type === "error" ? submissionResult.message : null}
+        isLoggedIn={localStorage.getItem("loggedIn") === "true"}
+        challengeEnded={expired}
+      />
       {pasteWarning && (
-        <div className="paste-warning-toast">
-          <span className="paste-warning-icon">⚠️</span>
-          <span>External paste is not allowed during the challenge!</span>
+        <div className="cc-paste-warning-toast" role="alert">
+          External paste is not allowed during the challenge!
         </div>
       )}
-    </div>
+    </main>
   );
 }

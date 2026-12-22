@@ -199,7 +199,6 @@
   }
 }
 
-html, body { overflow-x: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .auth-shell *,
@@ -210,3 +209,5 @@ html, body { overflow-x: hidden; }
     transition-duration: 0.01ms !important;
   }
 }
+
+.auth-form h1 { margin: 0; font-size: var(--text-2xl); letter-spacing: -.025em; }

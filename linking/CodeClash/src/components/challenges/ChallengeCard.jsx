@@ -16,18 +16,20 @@ export function ChallengeCard({
   const { _id, title, description, image, end, difficulty } = challenge;
   const stored = localStorage.getItem(`level_${_id}`);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const level = selectedLevel ?? (stored || "Beginner");
+  const [choice, setChoice] = useState(stored || "Beginner");
+  const level = selectedLevel ?? choice;
 
   const handleLevelClick = useCallback(
     (next) => {
       localStorage.setItem(`level_${_id}`, next);
+      setChoice(next);
       onLevelChange?.(next);
     },
     [_id, onLevelChange]
   );
 
   const ended = end ? new Date(end).getTime() <= Date.now() : false;
-  const disabled = ended || !isLoggedIn;
+  const disabled = ended;
 
   const handleJoin = () => {
     if (disabled) return;
@@ -45,11 +47,6 @@ export function ChallengeCard({
       </header>
       <div className="cc-challenge-card-body">
         <p className="cc-challenge-card-description">{description || "No description available."}</p>
-        {difficulty && (
-          <p className="cc-challenge-card-detail">
-            <span className="cc-label">Difficulty</span> <DifficultyBadge difficulty={difficulty} />
-          </p>
-        )}
         <ChallengeDeadline endTime={end} />
         {image && (
           <div className="cc-challenge-card-image">

@@ -3,7 +3,7 @@ import "../styles/public.css";
 
 export default function TermsAndConditions() {
   return (
-    <main className="public-page" id="cc-main-content" tabIndex="-1">
+    <main className="public-page">
       <article className="prose">
         <header className="page-header">
           <h1>Terms &amp; Conditions</h1>

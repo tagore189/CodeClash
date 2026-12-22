@@ -48,8 +48,12 @@ export const updateChallenge = async (id, updates) => {
 
 // ✅ Bulk reassign deadlines (start this week, 2 weeks apart)
 export const reassignDeadlines = async () => {
-  const res = await axios.patch(`${API_BASES.host}/challenges/reassign-deadlines`, {}, {
+  const res = await axios.patch(`${API_BASES.host}/challenges/reassign-deadlines`, {}, {}, {
     headers: await csrfHeaders(),
   });
   return res.data.data;
 };
+export async function removeChallengeImage(id) {
+  const response = await axios.delete(`${API_BASES.host}/challenges/${id}/image`, { headers: await csrfHeaders() });
+  return response.data.data;
+}

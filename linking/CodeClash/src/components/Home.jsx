@@ -1,7 +1,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import { Button, Card } from "./ui/components";
 import { Code2, Trophy, Zap, Users, ShieldCheck, Layers } from "lucide-react";
-import "../styles/home.css";
+import "../styles/Home.css";
 
 function WorkspaceIllustration() {
   return (
@@ -81,7 +81,7 @@ export default function Home() {
   };
 
   return (
-    <main className="home-shell" id="cc-main-content" tabIndex="-1">
+    <main className="home-shell">
       <section className="home-hero">
         <div className="home-hero-content">
           <span className="home-hero-kicker">Competitive coding arena</span>
@@ -111,7 +111,7 @@ export default function Home() {
         </div>
         <div className="home-capabilities-grid">
           <Card title="Live code editor">
-            <p className="home-capability-text">Multi-file editor with real-time preview, draft saving, and one-click submission.</p>
+            <p className="home-capability-text">Multi-file editor with real-time preview, live draft updates, and submission review.</p>
           </Card>
           <Card title="Timed challenges">
             <p className="home-capability-text">Theme-based races with deadlines, difficulty levels, and expired-challenge lockout.</p>
@@ -125,8 +125,8 @@ export default function Home() {
           <Card title="Submission review">
             <p className="home-capability-text">Live host monitor with participant code and preview updates, plus code review and scoring.</p>
           </Card>
-          <Card title="Profile &amp; portfolio">
-            <p className="home-capability-text">Track your submissions, points, and avatar&#8212;a public record of your competitive work.</p>
+          <Card title="Profile settings">
+            <p className="home-capability-text">Update your username, avatar, and theme preferences.</p>
           </Card>
         </div>
       </section>
@@ -145,12 +145,12 @@ export default function Home() {
           <article className="home-step-card">
             <span className="home-step-number">2</span>
             <h3>Build your solution</h3>
-            <p>Edit HTML, CSS, and JavaScript files with a live preview and one-second draft debounce.</p>
+            <p>Edit HTML, CSS, and JavaScript files and see the result in an isolated preview.</p>
           </article>
           <article className="home-step-card">
             <span className="home-step-number">3</span>
             <h3>Submit and compete</h3>
-            <p>Send your submission before the deadline. One intentional submit creates one graded record.</p>
+            <p>Send your submission before the deadline. Your host can then review and score your work.</p>
           </article>
           <article className="home-step-card">
             <span className="home-step-number">4</span>
@@ -163,7 +163,7 @@ export default function Home() {
       <section className="home-benefits" aria-labelledby="benefits-heading">
         <div className="home-benefit-panel">
           <h3 id="benefits-heading">For participants</h3>
-          <p>Compete in timed coding races, build a public portfolio of submissions, and track your progress on the leaderboard.</p>
+          <p>Compete in timed coding races, review your work, and track your progress on the leaderboard.</p>
           <ul className="home-benefit-list">
             <li className="home-benefit-item"><span className="check">&#10003;</span><p>Theme-based challenges with difficulty levels</p></li>
             <li className="home-benefit-item"><span className="check">&#10003;</span><p>Live editor with real-time preview</p></li>

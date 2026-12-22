@@ -1,5 +1,7 @@
 # CodeClash-Personal Development Handoff
 
+Start with [V2 progress](docs/ui-redesign/MASTER_PROGRESS.md) and the [release report](docs/ui-redesign/FINAL_RELEASE_READINESS_REPORT.md). The earlier next-task instructions and counts below are historical. The development branch awaits review.
+
 ## Repository
 
 - Branch: `release/core-production`

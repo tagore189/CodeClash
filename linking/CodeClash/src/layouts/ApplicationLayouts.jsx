@@ -115,6 +115,7 @@ function Breadcrumbs({ pathname }) {
         : pathname.startsWith("/leaderboard") ? "Leaderboard"
           : pathname === "/prompt" ? "Challenges"
             : pathname === "/profile" ? "Profile" : "Workspace";
+  if (pathname.startsWith("/compiler/") || pathname.startsWith("/monitor")) return <span className="cc-breadcrumbs">{title}</span>;
   return <nav className="cc-breadcrumbs" aria-label="Breadcrumb"><Link to="/">CodeClash</Link><span aria-hidden="true">/</span><span aria-current="page">{title}</span></nav>;
 }
 
@@ -145,7 +146,7 @@ export function WorkspaceLayout() {
   const location = useLocation();
   return <div className="cc-shell cc-workspace-shell">
     <a className="cc-skip-link" href="#cc-main-content">Skip to content</a>
-    <header className="cc-workspace-topbar"><Link className="cc-brand" to="/prompt" aria-label="Back to challenges"><img src="/Logochat.png" alt="" /><span>CodeClash</span></Link><Breadcrumbs pathname={location.pathname} /><ProfileMenu /></header>
+    <header className="cc-workspace-topbar"><Link className="cc-brand" to={location.pathname.startsWith("/monitor") ? "/host" : "/prompt"} aria-label="Back to challenges"><img src="/Logochat.png" alt="" /><span>CodeClash</span></Link><Breadcrumbs pathname={location.pathname} /><ProfileMenu /></header>
     <div className="cc-workspace-content" id="cc-main-content" tabIndex="-1"><RouteContent /></div>
   </div>;
 }

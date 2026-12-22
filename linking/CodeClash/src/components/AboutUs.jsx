@@ -24,7 +24,7 @@ export default function AboutUs() {
   }, [handleSmoothScroll]);
 
   return (
-    <main className="public-page" id="cc-main-content" tabIndex="-1">
+    <main className="public-page">
       <article className="prose">
         <header className="page-header">
           <h1 id="about-top">About Us</h1>

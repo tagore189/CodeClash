@@ -1,5 +1,11 @@
 # Hybrid Premium Design System
 
+## V2 workspace patterns
+
+Host.css styles dense management forms and review lists. CompilerWorkspace.css adapts the explorer, tabbed textarea, isolated preview and status bar. Custom Button, Avatar and Badge classes retain primitive styling. Use native modal focus management, visible focus outlines, text status and labelled rows for narrow standings. [Review the screenshots](final-screenshots/).
+
+Keep the textarea. A separately approved Monaco experiment would mount through a React effect behind a second dynamic import. Dispose models, listeners and the editor on challenge change. Follow [Monaco ESM guidance](https://github.com/microsoft/monaco-editor/blob/main/docs/integrate-esm.md) and [Vite worker chunks](https://vite.dev/guide/features.html#web-workers) for same-origin editor, HTML, CSS and JS/TS workers. Test emitted URLs under the unchanged production CSP. Measure transfer, startup, memory and input latency. Require keyboard escape, screen reader and mobile fallback, clipboard and drag policy parity, theme switching, identical file projection, socket timing and submission semantics. No Monaco installation or measurement occurred.
+
 **Status:** Phase 3C.1 foundation implemented. Existing application pages remain on their legacy CSS.
 
 ## Direction

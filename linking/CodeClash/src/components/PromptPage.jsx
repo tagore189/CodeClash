@@ -1,3 +1,4 @@
+import "../styles/challenges.css";
 // src/pages/PromptPage.jsx
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -22,7 +23,7 @@ export default function PromptPage() {
 
   const fetchChallenges = useCallback(async () => {
     try {
-      setLoading(true);
+
       const data = await getChallenges(); // returns array of challenges
       setChallenges(Array.isArray(data) ? data : []);
       setLoadError("");
@@ -40,9 +41,7 @@ export default function PromptPage() {
     return () => clearInterval(interval);
   }, [fetchChallenges]);
 
-  useEffect(() => {
-    setFilteredChallenges(challenges);
-  }, [challenges]);
+
 
   const handleFilterChange = useCallback((filtered) => {
     setFilteredChallenges(filtered);
@@ -61,7 +60,7 @@ export default function PromptPage() {
     if (!isLoggedIn) {
       alert("Please log in or sign up to join a challenge.");
       try {
-        localStorage.setItem("postAuthRedirect", "/");
+        localStorage.setItem("postAuthRedirect", "/prompt");
       } catch {
         // ignore storage errors
       }
@@ -74,7 +73,7 @@ export default function PromptPage() {
   const pageTitle = "Challenges";
 
   return (
-    <div className="prompt-page">
+    <main className="prompt-page">
       <div className="page-wrapper">
         <header className="page-header">
           <h1 className="page-title">{pageTitle}</h1>
@@ -92,7 +91,7 @@ export default function PromptPage() {
         {!loading && !loadError && (
           <>
             <ChallengeFilters
-              challenges={filteredChallenges}
+              challenges={challenges}
               onFilterChange={handleFilterChange}
             />
 
@@ -115,6 +114,6 @@ export default function PromptPage() {
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }

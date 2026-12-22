@@ -1,5 +1,7 @@
 # CodeClash deployment preparation
 
+The [V2 checkpoint](docs/ui-redesign/FINAL_RELEASE_READINESS_REPORT.md) has local verification only. Keep release/core-production, manual deployment, production bearer authentication, disabled Product Arena and separate HTTPS preview hosting unchanged. Provider readiness, capacity and restore verification remain open.
+
 ## Status and architecture
 
 This is a local preparation for a controlled college pilot, not a deployment authorization or a production-ready sign-off. The target is one Render Free Node web service for the Express API, Socket.IO, and built React/Vite assets, with MongoDB Atlas Free (M0). Product Arena remains disabled. Render automatic deploys are off.

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useMemo, useCallback, useEffect, useState } from "react";
 import { useAuthDisplay } from "../context/authDisplay";
 import "../styles/Leaderboard.css";
 import { getLeaderboard } from "../api/leaderboard";
@@ -8,7 +8,7 @@ import { Badge, Button, Select, Spinner, Alert, EmptyState, ErrorState, Card } f
 
 export default function Leaderboard() {
   const { status, user } = useAuthDisplay();
-  const [leaderboard, setLeaderboard] = useState([]);
+  const [entries, setLeaderboard] = useState([]);
   const [loading, setLoading] = useState(true);
   const [contests, setContests] = useState([]);
   const [selectedContest, setSelectedContest] = useState("");
@@ -19,13 +19,13 @@ export default function Leaderboard() {
     try {
       const data = await getLeaderboard();
       setLeaderboardError("");
-      setLeaderboard(rankEntries(data, selectedContest));
+      setLeaderboard(data);
       setLoading(false);
     } catch {
       setLeaderboardError("Unable to load the leaderboard. Please try again later.");
       setLoading(false);
     }
-  }, [selectedContest]);
+  }, []);
 
   const fetchContests = useCallback(async () => {
     try {
@@ -45,12 +45,12 @@ export default function Leaderboard() {
   }, [fetchContests]);
 
   useEffect(() => {
-    if (selectedContest) {
-      fetchLeaderboard();
-      const interval = setInterval(fetchLeaderboard, 10000);
-      return () => clearInterval(interval);
-    }
-  }, [selectedContest, fetchLeaderboard]);
+    fetchLeaderboard();
+    const interval = setInterval(fetchLeaderboard, 10000);
+    return () => clearInterval(interval);
+  }, [fetchLeaderboard]);
+
+  const leaderboard = useMemo(() => rankEntries(entries, selectedContest), [entries, selectedContest]);
 
   const topThree = leaderboard.slice(0, 3);
   const others = leaderboard.slice(3);
@@ -125,7 +125,6 @@ export default function Leaderboard() {
                       <br />
                       {topThree[0].score ?? 0} pts
                     </div>
-                    <span className="trophy">&#127942;</span>
                     <Badge data-status={topThree[0].status}>{topThree[0].status}</Badge>
                   </div>
                 )}

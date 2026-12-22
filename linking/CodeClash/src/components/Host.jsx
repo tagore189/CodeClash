@@ -1,343 +1,179 @@
-// src/pages/Host.jsx
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import '../styles/Host.css';
-import {
-  getChallenges as apiGetChallenges,
-  addChallenge as apiAddChallenge,
-  deleteChallenge as apiDeleteChallenge,
-  updateChallenge as apiUpdateChallenge,
-  reassignDeadlines as apiReassignDeadlines
-} from '../api/challenges';
+import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
+import { Plus, Activity, Pencil, Trash2, CalendarClock } from "lucide-react";
+import { getChallenges, addChallenge, deleteChallenge, updateChallenge, removeChallengeImage, reassignDeadlines } from "../api/challenges";
+import { Alert, Badge, Button, Input, Select, Textarea, EmptyState } from "./ui/components";
+import { ChallengeDeadline } from "./challenges/ChallengeDeadline";
+import { isCompetitionEnded } from "../lib/compiler";
+import HostAccess from "./HostAccess";
 
-const Timer = ({ endTime }) => {
-  const calculateTimeLeft = useCallback(() => {
-    const diff = Math.max(0, new Date(endTime).getTime() - Date.now());
-    const hours = Math.floor(diff / (1000 * 60 * 60));
-    const minutes = Math.floor((diff / (1000 * 60)) % 60);
-    const seconds = Math.floor((diff / 1000) % 60);
-    return `${hours}h ${minutes}m ${seconds}s`;
-  }, [endTime]);
+const difficulties = ["Easy", "Medium", "Hard", "Beginner", "Intermediate", "Advanced"];
 
-  const [timeLeft, setTimeLeft] = useState(calculateTimeLeft());
+function localDate(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
 
+function ChallengeForm({ challenge, busy, save, cancel }) {
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState("");
   useEffect(() => {
-    const timer = setInterval(() => setTimeLeft(calculateTimeLeft()), 1000);
-    return () => clearInterval(timer);
-  }, [calculateTimeLeft]);
+    if (!image) return;
+    const url = URL.createObjectURL(image);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [image]);
 
-  return <span className="timer-pill">{timeLeft}</span>;
-};
-
-const Host = () => {
-  const navigate = useNavigate();
-  
-  // Role-based access control
-  useEffect(() => {
-    const isLoggedIn = localStorage.getItem("loggedIn") === "true";
-    const userType = localStorage.getItem("userType");
-    
-    if (!isLoggedIn) {
-      navigate("/login");
-      return;
-    }
-    
-    if (userType === "participant") {
-      alert("❌ Access Denied: Participants cannot access host features. Please log in as a host.");
-      navigate("/");
-      return;
-    }
-    
-    if (userType !== "host") {
-      alert("❌ Access Denied: Only hosts can access this page.");
-      navigate("/");
-      return;
-    }
-  }, [navigate]);
-
-  const [form, setForm] = useState({
-    title: '',
-    description: '',
-    duration: '',
-    difficulty: '',
-    image: null
-  });
-  const [challenges, setChallenges] = useState([]);
-  const [editingId, setEditingId] = useState(null);
-  const [editForm, setEditForm] = useState({
-    title: '',
-    description: '',
-    difficulty: '',
-    end: ''
-  });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-
-  const fetchChallenges = async () => {
-    setLoading(true);
-    try {
-      const data = await apiGetChallenges();
-      setChallenges(data || []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchChallenges();
-  }, []);
-
-  const handleChange = (e) => {
-    const { name, value, files } = e.target;
-    if (name === 'image') {
-      setForm(prev => ({ ...prev, [name]: files[0] }));
+  function submit(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    if (challenge) {
+      if (fields.get("end") === localDate(challenge.end)) fields.delete("end");
+      else fields.set("end", new Date(fields.get("end")).toISOString());
     } else {
-      setForm(prev => ({ ...prev, [name]: value }));
+      fields.set("end", Date.now() + Number(fields.get("duration")) * 60000);
+      fields.delete("duration");
     }
-  };
+    if (image) fields.set("image", image);
+    save(fields);
+  }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.title.trim()) {
-      alert("Title is required");
-      return;
-    }
-    if (!form.duration) {
-      alert("Please select a Duration");
-      return;
-    }
-    if (!form.difficulty) {
-      alert("Please select a Difficulty");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      
-      // Create FormData for file upload
-      const formData = new FormData();
-      formData.append('title', form.title);
-      formData.append('description', form.description);
-      formData.append('difficulty', form.difficulty);
-      formData.append('end', Date.now() + form.duration * 60000);
-      
-      if (form.image) {
-        formData.append('image', form.image);
-      }
-      
-      const data = await apiAddChallenge(formData);
-      setChallenges(prev => [data, ...prev]);
-      setForm({ title: '', description: '', duration: '', difficulty: '', image: null });
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const startEdit = (challenge) => {
-    setEditingId(challenge._id);
-    setEditForm({
-      title: challenge.title || '',
-      description: challenge.description || '',
-      difficulty: challenge.difficulty || '',
-      end: new Date(challenge.end || Date.now()).toISOString().slice(0, 16)
-    });
-  };
-
-  const cancelEdit = () => setEditingId(null);
-
-  const handleEditChange = (e) => {
-    const { name, value } = e.target;
-    setEditForm(prev => ({ ...prev, [name]: value }));
-  };
-
-  const saveEdit = async (id) => {
-    try {
-      const updated = await apiUpdateChallenge(id, {
-        title: editForm.title,
-        description: editForm.description,
-        difficulty: editForm.difficulty,
-        end: new Date(editForm.end).toISOString()
-      });
-      setChallenges(prev => prev.map(c => c._id === id ? updated : c));
-      setEditingId(null);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const bulkReassignDeadlines = async () => {
-    try {
-      const updates = await apiReassignDeadlines();
-      const updatedById = Object.fromEntries((updates || []).map(u => [String(u._id), u]));
-      setChallenges(prev => prev.map(c => updatedById[String(c._id)] || c));
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this challenge permanently?")) return;
-    try {
-      const success = await apiDeleteChallenge(id);
-      if (success) setChallenges(prev => prev.filter(c => c._id !== id));
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
-  if (loading) return <div className="loading">Loading...</div>;
-  if (error) return <div className="error">Error: {error}</div>;
-
-  return (
-    <div className="host-container">
-      <main className="host-content">
-        {/* Create Challenge */}
-        <section className="create-challenge">
-          <h2>Create New Challenge</h2>
-          <form onSubmit={handleSubmit}>
-            <input
-              name="title"
-              value={form.title}
-              onChange={handleChange}
-              placeholder="Challenge title"
-              required
-            />
-            <textarea
-              name="description"
-              value={form.description}
-              onChange={handleChange}
-              placeholder="Description"
-            />
-            <select name="duration" value={form.duration} onChange={handleChange}>
-              <option value="" disabled>Duration</option>
-              <option value={30}>30 minutes</option>
-              <option value={60}>1 hour</option>
-              <option value={1440}>1 day</option>
-              <option value={10080}>1 week</option>
-            </select>
-            <select name="difficulty" value={form.difficulty} onChange={handleChange}>
-              <option value="" disabled>Difficulty</option>
-              <option value="Easy">Easy</option>
-              <option value="Medium">Medium</option>
-              <option value="Hard">Hard</option>
-            </select>
-            <div className="image-upload file-input">
-              <label className="file-input-text">Challenge Image (Optional):</label>
-              <input
-                type="file"
-                id="image"
-                name="image"
-                accept="image/jpeg,image/png,image/gif,image/webp"
-                onChange={handleChange}
-                className="file-input-input"
-              />
-              <label htmlFor="image" className="file-input-label">Choose File</label>
-              <span className="file-input-name">{form.image ? form.image.name : 'No file chosen'}</span>
-              {form.image && (
-                <div className="image-preview">
-                  <img alt="Preview" src={URL.createObjectURL(form.image)} />
-                </div>
-              )}
-            </div>
-            <button type="submit" disabled={loading}>
-              {loading ? "Creating..." : "Create Challenge"}
-            </button>
-          </form>
-        </section>
-
-        {/* Challenges List */}
-        <section className="challenges-list">
-          <h2>Your Challenges</h2>
-          {challenges.length === 0 ? (
-            <p>No challenges yet</p>
-          ) : (
-            <ul>
-              {challenges.map(challenge => (
-                <li key={challenge._id}>
-                  {/* Edit Mode */}
-                  {editingId === challenge._id ? (
-                    <div className="edit-mode">
-                      <input
-                        name="title"
-                        value={editForm.title}
-                        onChange={handleEditChange}
-                        placeholder="Title"
-                      />
-                      <textarea
-                        name="description"
-                        value={editForm.description}
-                        onChange={handleEditChange}
-                        placeholder="Description"
-                      />
-                      <select
-                        name="difficulty"
-                        value={editForm.difficulty}
-                        onChange={handleEditChange}
-                      >
-                        <option value="Easy">Easy</option>
-                        <option value="Medium">Medium</option>
-                        <option value="Hard">Hard</option>
-                      </select>
-                      <input
-                        type="datetime-local"
-                        name="end"
-                        value={editForm.end}
-                        onChange={handleEditChange}
-                      />
-                      <div className="actions">
-                        <button className="save-btn" onClick={() => saveEdit(challenge._id)}>Save</button>
-                        <button className="cancel-btn" onClick={cancelEdit}>Cancel</button>
-                        <button className="delete-btn" onClick={() => handleDelete(challenge._id)}>Delete</button>
-                      </div>
-                    </div>
-                  ) : (
-                    /* Display Mode */
-                    <>
-                      <div>
-                        <h3>{challenge.title}</h3>
-                        {challenge.image && (
-                          <div className="challenge-image">
-                            <img 
-                              src={challenge.image}
-                              alt={challenge.title}
-                              style={{ 
-                                maxWidth: '200px', 
-                                height: 'auto', 
-                                borderRadius: '8px',
-                                marginBottom: '10px'
-                              }}
-                            />
-                          </div>
-                        )}
-                        <p>{challenge.description}</p>
-                        <p>Ends in: <Timer endTime={challenge.end} /></p>
-                        <p>Difficulty: {challenge.difficulty}</p>
-                      </div>
-                      <div className="actions">
-                        <button className='newig' onClick={() => navigate(`/monitor/${challenge._id}`)}>View</button>
-                        <button className="btn-edit" onClick={() => startEdit(challenge)}>Edit</button>
-                        <button className="delete-btn" onClick={() => handleDelete(challenge._id)}>Delete</button>
-                      </div>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section>
-          <button className="btn btn-accent" onClick={bulkReassignDeadlines}>
-            Reassign Deadlines (2 weeks apart)
-          </button>
-        </section>
-      </main>
+  return <form className="ops-form ds-stack" onSubmit={submit}>
+    <h2>{challenge ? "Edit challenge" : "Create New Challenge"}</h2>
+    <label>Challenge title<Input name="title" autoFocus required maxLength={120} pattern=".*\S.*" placeholder="Challenge title" defaultValue={challenge?.title} /></label>
+    <label>Description and instructions<Textarea name="description" rows={4} defaultValue={challenge?.description} maxLength={20000} placeholder="Description" /></label>
+    <div className="ops-fields">
+      <label>Difficulty<Select name="difficulty" required defaultValue={challenge?.difficulty || ""}>
+        <option disabled value="">Select difficulty</option>
+        {difficulties.map(value => <option key={value}>{value}</option>)}
+      </Select></label>
+      {challenge ? <label>Deadline (local time)<Input name="end" type="datetime-local" required={!!challenge.end} defaultValue={localDate(challenge.end)} /></label>
+        : <label>Duration<Select name="duration" required defaultValue="">
+          <option disabled value="">Select duration</option>
+          <option value="30">30 minutes</option><option value="60">1 hour</option>
+          <option value="1440">1 day</option><option value="10080">1 week</option>
+        </Select></label>}
     </div>
-  );
-};
+    <label>Reference image (optional, up to 5 MiB)
+      <Input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={event => {
+        const file = event.target.files[0];
+        event.target.setCustomValidity(file?.size > 5242880 ? "Choose an image up to 5 MiB." : "");
+        setImage(file);
+      }} />
+    </label>
+    {(image || challenge?.image) && <img src={image ? preview || undefined : challenge.image} alt="Challenge reference" />}
+    <div className="ops-row">
+      <Button type="submit" loading={busy}>{busy ? "Saving..." : challenge ? "Save changes" : "Create Challenge"}</Button>
+      <Button variant="secondary" disabled={busy} onClick={cancel}>Cancel</Button>
+    </div>
+  </form>;
+}
 
-export default Host;
+function ControlCenter({ owner }) {
+  const [items, setItems] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [, tick] = useState(0);
+
+  const load = useCallback(async () => {
+    try {
+      const list = await getChallenges();
+      setItems(list.filter(item => item.createdBy === owner));
+      setNotice(null);
+    } catch {
+      setNotice({ tone: "error", message: "Unable to load challenges." });
+    }
+  }, [owner]);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(() => tick(n => n + 1), 10000);
+    return () => clearInterval(timer);
+  }, [load]);
+
+  async function mutate(action, message) {
+    if (busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const next = await action();
+      setItems(next);
+      setEditing(null);
+      setNotice({ tone: "success", message });
+    } catch (error) {
+      const data = error.response?.data;
+      setNotice({ tone: "error", message: data?.message || data?.error || "Could not save changes. Try again." });
+    } finally { setBusy(false); }
+  }
+
+  function replace(item) { return items.map(old => old._id === item._id ? item : old); }
+  const selected = items?.find(item => item._id === editing);
+  const visible = items?.filter(item =>
+    (!filter || filter === (isCompetitionEnded(item.end) ? "Ended" : "Active")) &&
+    [item.title, item.description].some(value => value?.toLowerCase().includes(search.trim().toLowerCase()))
+  );
+
+  return <main className="ops">
+    <header className="ops-heading">
+      <div><p className="ops-kicker">Host dashboard</p><h1>Challenge management</h1></div>
+      <Button disabled={!items || busy || !!editing} onClick={() => { setNotice(null); setEditing("new"); }}>
+        <Plus size={18} />New challenge
+      </Button>
+    </header>
+    {notice && <Alert tone={notice.tone}>{notice.message}</Alert>}
+    {editing && <ChallengeForm key={editing} challenge={selected} busy={busy}
+      cancel={() => setEditing(null)}
+      save={fields => mutate(async () => selected
+        ? replace(await updateChallenge(editing, fields))
+        : [await addChallenge(fields), ...items], selected ? "Challenge updated." : "Challenge created.")} />}
+    {!items ? notice ? <Button onClick={load}>Retry</Button> : <p role="status">Loading challenges...</p> :
+      <>
+        <div className="ops-fields">
+          <label>Search challenges<Input type="search" placeholder="Title or description" value={search} onChange={e => setSearch(e.target.value)} /></label>
+          <label>Status<Select value={filter} onChange={e => setFilter(e.target.value)}>
+            <option value="">All statuses</option><option>Active</option><option>Ended</option>
+          </Select></label>
+        </div>
+        <h2>Your challenges ({visible.length})</h2>
+        {!visible.length && <EmptyState title={items.length ? "No matches" : "No challenges yet"} />}
+        <div className="ops-list">
+          {visible.map(item => <article key={item._id} className="ops-item">
+            <div className="ops-row"><Badge>{isCompetitionEnded(item.end) ? "Ended" : "Active"}</Badge>
+              <Badge>{item.difficulty}</Badge><ChallengeDeadline endTime={item.end} /></div>
+            <h3>{item.title}</h3>
+            {item.description && <p className="ops-description">{item.description}</p>}
+            {item.image && <img loading="lazy" src={item.image} alt={item.title + " reference"} />}
+            <div className="ops-row">
+              <Link to={"/monitor/" + item._id}><Activity size={16} />Monitor</Link>
+              <Button variant="secondary" size="sm" disabled={busy || !!editing} onClick={() => {
+                setNotice(null);
+                setEditing(item._id);
+                window.scrollTo(0, 0);
+              }}><Pencil size={15} />Edit</Button>
+              {item.image && <Button size="sm" variant="ghost" disabled={busy || !!editing} onClick={() => {
+                if (confirm("Remove this reference image?")) mutate(async () => replace(await removeChallengeImage(item._id)), "Image removed.");
+              }}>Remove image</Button>}
+              <Button size="sm" variant="ghost" disabled={busy || !!editing} onClick={() => {
+                if (confirm("Permanently delete " + item.title + "?")) mutate(async () => {
+                  if (!await deleteChallenge(item._id)) throw new Error();
+                  return items.filter(c => c !== item);
+                }, "Challenge deleted.");
+              }}><Trash2 size={15} />Delete</Button>
+            </div>
+          </article>)}
+        </div>
+        {!!items.length && <Button variant="secondary" disabled={busy || !!editing} onClick={() => {
+          if (confirm("Reassign all your deadlines two weeks apart, starting from this week?"))
+            mutate(async () => (await reassignDeadlines()).reverse(), "Deadlines reassigned.");
+        }}><CalendarClock size={16} />Reassign deadlines</Button>}
+      </>}
+  </main>;
+}
+
+export default function Host() {
+  return <HostAccess>{id => <ControlCenter key={id} owner={id} />}</HostAccess>;
+}

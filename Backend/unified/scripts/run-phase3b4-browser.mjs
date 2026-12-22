@@ -79,7 +79,7 @@ async function runBrowserMode(mode, database) {
     IMAGE_STORAGE_PROVIDER: "local",
   });
   await waitFor("http://127.0.0.1:5000/healthz", api);
-  browserProcess = start(`playwright-${mode}`, process.execPath, [path.join(frontend, "node_modules", "@playwright", "test", "cli.js"), "test"], frontend, {
+  browserProcess = start(`playwright-${mode}`, process.execPath, [path.join(frontend, "node_modules", "@playwright", "test", "cli.js"), "test", "phase3b4.spec.js"], frontend, {
     ...process.env,
     E2E_AUTH_MODE: mode,
     E2E_HOST_EMAIL: email,

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Button, Spinner } from "./ui/components";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASES from "../api/apiConfig";
 import { csrfHeaders, setCsrfToken } from "../api/csrf";
@@ -9,9 +10,8 @@ export default function GoogleCallback() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
+  const ranRef = useRef(false);
   useEffect(() => {
-    // Guard against double-execution in React 18 Strict Mode (dev only)
-    const ranRef = (GoogleCallback.__ranRef ||= { current: false });
     if (ranRef.current) return;
     ranRef.current = true;
 
@@ -76,68 +76,7 @@ export default function GoogleCallback() {
     handleGoogleCallback();
   }, [navigate]);
 
-  if (loading) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        flexDirection: 'column',
-        gap: '20px'
-      }}>
-        <div style={{
-          width: '50px',
-          height: '50px',
-          border: '4px solid #f3f3f3',
-          borderTop: '4px solid #007bff',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite'
-        }}></div>
-        <p>Completing Google authentication...</p>
-        <style>
-          {`
-            @keyframes spin {
-              0% { transform: rotate(0deg); }
-              100% { transform: rotate(360deg); }
-            }
-          `}
-        </style>
-      </div>
-    );
-  }
-
-  if (error && localStorage.getItem("loggedIn") !== "true") {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        flexDirection: 'column',
-        gap: '20px',
-        textAlign: 'center',
-        padding: '20px'
-      }}>
-        <h2 style={{ color: '#dc3545' }}>Authentication Failed</h2>
-        <p style={{ color: '#666', marginBottom: '20px' }}>{error}</p>
-        <button
-          onClick={() => navigate('/login')}
-          style={{
-            padding: '10px 20px',
-            backgroundColor: '#007bff',
-            color: 'white',
-            border: 'none',
-            borderRadius: '5px',
-            cursor: 'pointer',
-            fontSize: '16px'
-          }}
-        >
-          Back to Login
-        </button>
-      </div>
-    );
-  }
-
+  if (loading) return <main className="cc-route-status" role="status"><Spinner decorative />Completing Google sign in...</main>;
+  if (error && localStorage.getItem("loggedIn") !== "true") return <main className="cc-route-failure" role="alert"><h1>Sign in failed</h1><p>{error}</p><Button onClick={() => navigate("/login")}>Back to login</Button></main>;
   return null;
 }

@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useEffect, useCallback, useMemo, useState } from "react";
 import { Input, Label, Select } from "../ui/components";
 
-const LEVELS = ["All", "Beginner", "Intermediate", "Advanced"];
+const LEVELS = ["All", "Easy", "Medium", "Hard", "Beginner", "Intermediate", "Advanced"];
 
 // Search, difficulty and level filters over challenge data provided by the API.
 export function ChallengeFilters({ challenges, onFilterChange }) {
@@ -23,7 +23,7 @@ export function ChallengeFilters({ challenges, onFilterChange }) {
   const handleSearch = useCallback((event) => setSearch(event.target.value), []);
   const handleLevel = useCallback((event) => setLevel(event.target.value), []);
 
-  if (onFilterChange) onFilterChange(filtered);
+  useEffect(() => { onFilterChange(filtered); }, [onFilterChange, filtered]);
 
   return (
     <div className="cc-challenge-filters">
@@ -37,7 +37,7 @@ export function ChallengeFilters({ challenges, onFilterChange }) {
         />
       </div>
       <div className="cc-filter-group">
-        <Label htmlFor="cc-challenge-level">Level</Label>
+        <Label htmlFor="cc-challenge-level">Difficulty</Label>
         <Select id="cc-challenge-level" value={level} onChange={handleLevel}>
           {LEVELS.map((option) => (
             <option key={option} value={option}>

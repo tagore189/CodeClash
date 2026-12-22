@@ -56,7 +56,7 @@ export function AuthDisplayProvider({ children }) {
     } catch {
       // Clear the local presentation state even if the server is unavailable.
     }
-    for (const key of ["loggedIn", "userType", "token", "email"]) localStorage.removeItem(key);
+    for (const key of ["loggedIn", "userType", "token", "email", "username", "userId"]) localStorage.removeItem(key);
     setCsrfToken(null);
     setAuth({ status: "anonymous", user: null });
   }, []);

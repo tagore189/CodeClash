@@ -106,6 +106,7 @@ export default function ProfilePage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    event.target.value = "";
     setUploadLoading(true);
     setUploadError("");
     setUploadSuccess("");
@@ -149,6 +150,7 @@ export default function ProfilePage() {
       const currentEmail = getLoggedInEmail();
       localStorage.removeItem(keyFor("profileImage", currentEmail));
       notifyAuthDisplayChanged();
+      setRemoveConfirmOpen(false);
       setRemoveSuccess("Avatar removed successfully.");
       await loadProfile();
     } catch (error) {

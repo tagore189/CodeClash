@@ -30,11 +30,11 @@ export default function Signup() {
     return "Strong — good password strength.";
   };
 
-  const handleGoogleSignup = async () => {
+  const handleSignupProvider = async (provider) => {
     setErrorMsg("");
     setSuccessMsg("");
     try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/google`, {
+      const res = await fetch(`${API_BASES.codeclash}/auth/${provider}`, {
         method: "POST",
         credentials: "include",
         headers: await csrfHeaders(),
@@ -44,7 +44,7 @@ export default function Signup() {
       if (res.ok) {
         window.location.href = data.authUrl;
       } else {
-        setErrorMsg("Google signup failed. Please try again.");
+        setErrorMsg("Sign up failed. Please try again.");
       }
     } catch {
       setErrorMsg("Server error. Please try again later.");
@@ -101,6 +101,7 @@ export default function Signup() {
 
   return (
     <form className="auth-form" onSubmit={handleSignup} noValidate>
+      <h1>Create an account</h1>
       {errorMsg && <Alert tone="error">{errorMsg}</Alert>}
       {successMsg && <Alert tone="success">{successMsg}</Alert>}
 
@@ -182,17 +183,17 @@ export default function Signup() {
       <span className="auth-divider-text">Or continue with</span>
 
       <div className="auth-social">
-        <Button variant="secondary" size="lg" onClick={handleGoogleSignup} disabled={loading} className="auth-social-button">
+        <Button variant="secondary" size="lg" onClick={() => handleSignupProvider("google")} disabled={loading} className="auth-social-button">
           <img src="/google.webp" height="20" alt="Google" /> Google
         </Button>
-        <Button variant="secondary" size="lg" onClick={() => alert("GitHub signup coming soon!")} disabled={loading} className="auth-social-button">
+        <Button variant="secondary" size="lg" onClick={() => handleSignupProvider("github")} disabled={loading} className="auth-social-button">
           <img src="/github.png" height="20" alt="GitHub" /> GitHub
         </Button>
       </div>
 
       <p className="auth-footer">
         Already have an account?{" "}
-        <a onClick={(event) => { event.preventDefault(); navigate("/login"); }}>
+        <a href="/login" onClick={(event) => { event.preventDefault(); navigate("/login"); }}>
           Log in
         </a>
       </p>

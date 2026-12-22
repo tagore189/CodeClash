@@ -1,8 +1,12 @@
 # Frontend Architecture
 
-**Status:** Phase 3C.1 foundation added; route and business architecture remains unchanged.
+## Current V2 architecture
 
-## Current shape
+ApplicationLayouts and lazyPages own route shells and loading. CompilerSession is keyed by challenge. It owns files, timers, socket and submission lock. The compiler directory contains WorkspaceToolbar, ConnectionStatus, ChallengeInstructions, ChallengeReferencePanel, FileExplorer, EditorTabs, CodeEditor, PreviewPanel, SubmissionDialog and WorkspaceStatusBar. The helpers in src/lib/compiler.js select primary files and validate names. Editor changes send code after one second and preview after two. No persistence acknowledgement is inferred.
+
+HostAccess reads the verified identity. Host filters the public listing by createdBy. ReviewWorkspace fetches fresh authorized records every ten seconds. Navigation carries filters instead of code. Challenge rooms merge events by participant only for drafts. Keyed review dialogs use the existing isolated renderer. Server ownership and session checks remain authoritative.
+
+## Historical baseline
 
 The frontend is a JavaScript React/Vite SPA. [`App.jsx`](../../linking/CodeClash/src/App.jsx) declares all routes and statically imports page components. Shared `Header` and `Footer` components are imported by individual pages. `src/api/` contains same-origin API helpers, CSRF, Socket.IO setup, and Product Arena APIs. Styling is mostly page-level CSS with overlapping global selectors. `Compiler` and `Monitor` own their realtime connections and workflow state.
 

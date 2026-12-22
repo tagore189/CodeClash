@@ -4,6 +4,7 @@ const hostEmail = process.env.E2E_HOST_EMAIL;
 const hostPassword = process.env.E2E_HOST_PASSWORD;
 const authenticationMode = process.env.E2E_AUTH_MODE || "legacy-bearer";
 test("registration, authentication, challenge access, realtime, refresh, logout, and revocation", async ({ browser, page }) => {
+  test.setTimeout(125000);
   expect(hostEmail, "E2E_HOST_EMAIL must identify the synthetic seeded host").toBeTruthy();
   expect(hostPassword, "E2E_HOST_PASSWORD must identify the synthetic seeded host").toBeTruthy();
   const browserErrors = [];
@@ -18,18 +19,19 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   expect(featurePayload.data.productArenaEnabled).toBe(false);
   expect(featurePayload.data.authenticationMode).toBe(authenticationMode);
   await page.goto("/login");
-  await expect(page.getByPlaceholder("example@company.com")).toBeVisible();
-  await page.getByPlaceholder("example@company.com").fill(hostEmail);
-  await page.getByPlaceholder("Password").fill("incorrect-e2e-password");
-  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.locator("#auth-email")).toBeVisible();
+  await page.locator("#auth-email").fill(hostEmail);
+  await page.locator("input[type=password]").fill("incorrect-e2e-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("Invalid email or password.")).toBeVisible();
-  await page.getByPlaceholder("Password").fill(hostPassword);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await page.locator("input[type=password]").fill(hostPassword);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page).toHaveURL(/\/host$/);
+  await page.getByRole("button", { name: "New challenge" }).click();
   await expect(page.getByRole("heading", { name: "Create New Challenge" })).toBeVisible();
   const challengeTitle = `Browser verification ${Date.now()}`;
   await page.getByPlaceholder("Challenge title").fill(challengeTitle);
-  await page.getByPlaceholder("Description").fill("Synthetic Phase 3B.4 browser verification challenge.");
+  await page.getByLabel("Description and instructions").fill("Synthetic Phase 3B.4 browser verification challenge.");
   await page.locator('select[name="duration"]').selectOption("30");
   await page.locator('select[name="difficulty"]').selectOption("Easy");
   const createChallengeResponse = page.waitForResponse((response) =>
@@ -62,14 +64,14 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   const participantEmail = `phase3b4-${Date.now()}@example.test`;
   const participantPassword = "Browser-test-Password-42";
   await participant.goto("/signup");
-  await participant.getByPlaceholder("Email").fill(participantEmail);
-  await participant.getByPlaceholder("Password").fill(participantPassword);
-  await participant.getByRole("button", { name: "Sign up" }).click();
+  await participant.locator("#signup-email").fill(participantEmail);
+  await participant.locator("input[type=password]").fill(participantPassword);
+  await participant.getByRole("button", { name: "Sign up for free" }).click();
   await expect(participant.getByRole("status")).toContainText("continue by logging in");
   await participant.goto("/login");
-  await participant.getByPlaceholder("example@company.com").fill(participantEmail);
-  await participant.getByPlaceholder("Password").fill(participantPassword);
-  await participant.getByRole("button", { name: "Log in" }).click();
+  await participant.locator("#auth-email").fill(participantEmail);
+  await participant.locator("input[type=password]").fill(participantPassword);
+  await participant.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(participant).toHaveURL(/\/prompt$/);
   const sessionCookies = await participantContext.cookies();
   const sessionCookie = sessionCookies.find((cookie) => cookie.name === "codeclash_session");
@@ -87,21 +89,27 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await participant.reload();
   await expect(participant).toHaveURL(/\/prompt$/);
   await expect(participant.getByText(challengeTitle)).toBeVisible();
-  const challengeCard = participant.locator(".card").filter({ hasText: challengeTitle });
+  const challengeCard = participant.locator(".cc-challenge-card").filter({ hasText: challengeTitle });
   await challengeCard.getByRole("button", { name: "Beginner" }).click();
-  await challengeCard.getByRole("button", { name: /Join Now/ }).click();
+  await challengeCard.getByRole("button", { name: /Join challenge/ }).click();
   await expect(participant).toHaveURL(new RegExp(`/compiler/${challengeId}$`));
-  await expect(participant.locator("textarea.code-editor")).toBeVisible();
+  await expect(participant.locator("textarea.cc-code-editor")).toBeVisible();
   await expect.poll(() => participantSockets.length).toBeGreaterThan(0);
-  await participant.locator("textarea.code-editor").fill("<h1>Live browser update</h1>");
+  await participant.locator("textarea.cc-code-editor").fill("<h1>Live browser update</h1>");
   await expect.poll(
     () => monitorFrames.some((frame) => frame.includes("participant-code-update")),
     { timeout: 15000 },
   ).toBe(true);
 
+  await expect.poll(() => monitorFrames.some(frame => frame.includes("participant-preview-update"))).toBe(true);
+  await monitor.getByRole("button", { name: "Review" }).click();
+  await expect(monitor.locator("pre")).toContainText("Live browser update");
+  await monitor.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(monitor.frameLocator("iframe").frameLocator("iframe").locator("h1")).toHaveText("Live browser update");
+  await monitor.keyboard.press("Escape");
   const socketCountBeforeReconnect = participantSockets.length;
-  const connectionStatus = participant.locator(".connection-status");
-  await expect(connectionStatus).toHaveClass(/connected/);
+  const connectionStatus = participant.locator(".cc-connection-status");
+  await expect(connectionStatus).toHaveText("Connected");
   await participantContext.setOffline(true);
   await expect(connectionStatus).toHaveClass(/disconnected/, { timeout: 10000 });
   await participantContext.setOffline(false);
@@ -113,14 +121,16 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   const submissionResponse = participant.waitForResponse((response) =>
     response.url().endsWith("/api/submissions") && response.request().method() === "POST",
   );
-  await participant.getByRole("button", { name: /Submit Code/ }).click();
+  await participant.getByRole("button", { name: "Submit code" }).click();
+  await participant.getByRole("dialog").getByRole("button", { name: "Submit code" }).click();
   expect((await submissionResponse).status()).toBe(201);
   await expect(participant).toHaveURL(/\/leaderboard$/);
 
-  const participantRow = monitor.getByRole("row").filter({ hasText: participantName });
+  await monitor.getByRole("button", { name: "Refresh" }).click();
+  const participantRow = monitor.getByRole("article").filter({ hasText: participantName });
   await expect(participantRow).toBeVisible({ timeout: 15000 });
-  await participantRow.getByTitle("Grade Submission").click();
-  const scoreInput = participantRow.locator('input[type="number"]');
+  await participantRow.getByRole("button", { name: "Grade" }).click();
+  const scoreInput = monitor.locator('input[type="number"]');
   await scoreInput.fill("95");
   await scoreInput.press("Enter");
   await expect.poll(async () => {
@@ -129,7 +139,7 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
     return payload.data.some((entry) => entry.username === participantName && entry.score === 95);
   }).toBe(true);
   await participant.reload();
-  await expect(participant.getByText(participantName)).toBeVisible();
+  await expect(participant.locator("main")).toContainText(participantName);
   await expect.poll(async () =>
     (await participant.locator("main").innerText()).includes("95"),
   ).toBe(true);
@@ -142,6 +152,19 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
     return response.status;
   });
   expect(forbiddenCreate).toBe(authenticationMode === "session-cookie" ? 403 : 401);
+  await participant.goto("/profile");
+  await participant.locator("#profile-username").fill("TestParticipant");
+  await participant.getByRole("button", { name: "Save changes" }).click();
+  await expect(participant.getByText("Your profile has been saved successfully!")).toBeVisible();
+  for (const file of ["public/logo.jpg", "public/google.webp"]) {
+    const upload = participant.waitForResponse(response => response.url().endsWith("/profile/upload-profile-pic"));
+    await participant.locator("#profile-avatar-input").setInputFiles(file);
+    expect((await upload).ok()).toBe(true);
+    await expect(participant.getByRole("button", { name: "Remove avatar" })).toBeEnabled();
+  }
+  await participant.getByRole("button", { name: "Remove avatar" }).click();
+  await participant.getByRole("dialog").getByRole("button", { name: "Remove avatar" }).click();
+  await expect(participant.getByText("Avatar removed successfully.")).toBeVisible();
   await participant.locator('summary[aria-label*="profile menu"]').click();
   await participant.getByRole("menuitem", { name: "Log out" }).click();
   await expect(participant).toHaveURL("/");

@@ -48,6 +48,6 @@ Keep each route migration isolated and retain the prior route component until ac
 
 No complete rewrite, backend/auth replacement, TypeScript migration, production cookie-auth enablement, CSP weakening, executable-preview protocol change, Product Arena enablement, hosted capacity test, cloud resource creation, deployment, or git commit/push is authorized by Phase 3C.0.
 
-## Phase status (closure)
+## Current execution order
 
-Phase 3C.2 is complete and verified (see `FRONTEND_AUDIT.md` "Phase 3C.2 implementation results"). Phase 3C.3 is **complete and verified** (see `FRONTEND_AUDIT.md` "Phase 3C.3 implementation results"). Phase 3C.4 is **not begun** and is not authorized by this closure. No commit, push, or deploy has been performed.
+History through b452552a includes 3C.4. The V2 directive supersedes the overlapping numbers above. 3C.5 covers the compiler, 3C.6 host management, 3C.7 monitoring and grading, 3C.8 route quality, 3C.9 integration and performance, and 3C.10 release review. See [current evidence](FINAL_RELEASE_READINESS_REPORT.md). Product Arena remains separately gated.

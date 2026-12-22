@@ -1,5 +1,7 @@
 # CodeClash Frontend Audit
 
+This is the historical baseline. See [V2 release evidence](FINAL_RELEASE_READINESS_REPORT.md) for current routes, resolved defects, browser availability and measurements.
+
 - **Initiative:** Frontend Redesign V2 - Hybrid Premium
 - **Phase:** 3C.0 - Preparation and Technical Audit
 - **Audit baseline:** `cc373290fd95cb6139fc1afaafa3702dc69fbf8f` (`feature/ui-redesign-v2`, aligned with the latest `origin/release/core-production` checkpoint when verified)

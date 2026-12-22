@@ -126,6 +126,7 @@ export default function Login() {
 
   return (
     <form className="auth-form" onSubmit={handleLogin} noValidate>
+      <h1>Sign in</h1>
       {errorMsg && <Alert tone="error">{errorMsg}</Alert>}
 
       <div className="auth-field-row">
@@ -184,11 +185,6 @@ export default function Login() {
         {loading ? "Signing in…" : "Sign in"}
       </Button>
 
-      <p className="auth-reset">
-        <a href="#" onClick={(event) => { event.preventDefault(); alert("Password reset link sent!"); }}>
-          Reset password
-        </a>
-      </p>
 
       <hr className="auth-divider" />
       <span className="auth-divider-text">Or continue with</span>
@@ -204,7 +200,7 @@ export default function Login() {
 
       <p className="auth-footer">
         Need an account?{" "}
-        <a onClick={(e) => { e.preventDefault(); navigate("/signup", { state: { fromHome } }); }}>
+        <a href="/signup" onClick={(e) => { e.preventDefault(); navigate("/signup", { state: { fromHome } }); }}>
           Sign up
         </a>
       </p>

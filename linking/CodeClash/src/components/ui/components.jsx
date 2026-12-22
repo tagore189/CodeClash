@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useId, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 
 function trapDialogTab(event, dialog) {
@@ -11,8 +11,8 @@ function trapDialogTab(event, dialog) {
   else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
 }
 
-export function Button({ variant = "primary", size = "md", loading = false, children, disabled, ...props }) {
-  return <button type="button" className="ds-button" data-variant={variant} data-size={size} disabled={disabled || loading} {...props}>
+export function Button({ variant = "primary", size = "md", loading = false, children, className = "", disabled, ...props }) {
+  return <button type="button" className={`ds-button ${className}`.trim()} data-variant={variant} data-size={size} disabled={disabled || loading} {...props}>
     {loading && <Spinner decorative />}{children}
   </button>;
 }
@@ -30,8 +30,8 @@ export function Checkbox({ label, ...props }) { return <label className="ds-row"
 export function Card({ title, children, className = "", ...props }) {
   return <section className={`ds-card ${className}`.trim()} {...props}>{title && <h3>{title}</h3>}{children}</section>;
 }
-export function Badge({ children, ...props }) { return <span className="ds-badge" {...props}>{children}</span>; }
-export function Avatar({ name = "User", ...props }) { return <span className="ds-avatar" role="img" aria-label={`${name} avatar`} {...props}>{name.trim().slice(0, 1).toUpperCase()}</span>; }
+export function Badge({ children, className = "", ...props }) { return <span className={`ds-badge ${className}`.trim()} {...props}>{children}</span>; }
+export function Avatar({ name = "User", className = "", ...props }) { return <span className={`ds-avatar ${className}`.trim()} role="img" aria-label={`${name} avatar`} {...props}>{name.trim().slice(0, 1).toUpperCase()}</span>; }
 export function Separator(props) { return <hr className="ds-separator" {...props} />; }
 export function Tooltip({ label, children }) { return <span className="ds-tooltip" data-tooltip={label} tabIndex="0">{children}<span className="sr-only">{label}</span></span>; }
 export function Alert({ tone = "info", children, ...props }) { return <div className="ds-alert" data-tone={tone} role={tone === "error" ? "alert" : "status"} {...props}>{children}</div>; }
@@ -41,6 +41,7 @@ export function EmptyState({ title = "Nothing here yet", children }) { return <s
 export function ErrorState({ title = "Something went wrong", children }) { return <section className="ds-error" role="alert"><h3>{title}</h3>{children}</section>; }
 
 export function Dialog({ open, title, onClose, children }) {
+  const titleId = useId();
   const ref = useRef(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -51,8 +52,8 @@ export function Dialog({ open, title, onClose, children }) {
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);
-  return <dialog className="ds-dialog" ref={ref} aria-labelledby="ds-dialog-title" onKeyDown={(event) => trapDialogTab(event, ref.current)} onClose={onClose}>
-    <div className="ds-stack"><h2 id="ds-dialog-title">{title}</h2>{children}<Button variant="secondary" onClick={onClose}>Close</Button></div>
+  return <dialog className="ds-dialog" ref={ref} aria-labelledby={titleId} onKeyDown={(event) => trapDialogTab(event, ref.current)} onClose={onClose}>
+    <div className="ds-stack"><h2 id={titleId}>{title}</h2>{children}<Button variant="secondary" onClick={onClose}>Close</Button></div>
   </dialog>;
 }
 
@@ -93,8 +94,13 @@ export function DropdownMenu({ label = "Actions", items = [] }) {
 }
 
 export function ThemePicker() {
+  const id = useId();
   const [preference, setPreference] = useState(() => document.documentElement.dataset.themePreference || "dark");
-  useEffect(() => { document.documentElement.dataset.themePreference = preference; }, [preference]);
+  useEffect(() => {
+    const sync = event => setPreference(event.detail);
+    window.addEventListener("codeclash-theme", sync);
+    return () => window.removeEventListener("codeclash-theme", sync);
+  }, []);
   useEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: light)");
     if (!media) return undefined;
@@ -108,12 +114,13 @@ export function ThemePicker() {
   }, []);
   function changeTheme(value) {
     setPreference(value);
+    window.dispatchEvent(new CustomEvent("codeclash-theme", { detail: value }));
     document.documentElement.dataset.themePreference = value;
     try { localStorage.setItem("codeclash-theme", value); } catch { /* Theme remains active for this page. */ }
     const light = window.matchMedia?.("(prefers-color-scheme: light)").matches;
     document.documentElement.dataset.theme = value === "system" ? (light ? "light" : "dark") : value;
   }
-  return <div className="ds-field"><Label htmlFor="ds-theme">Theme</Label><Select id="ds-theme" value={preference} onChange={(event) => changeTheme(event.target.value)}>
+  return <div className="ds-field"><Label htmlFor={id}>Theme</Label><Select id={id} value={preference} onChange={(event) => changeTheme(event.target.value)}>
     <option value="dark">Dark</option><option value="light">Light</option><option value="system">System</option>
   </Select></div>;
 }

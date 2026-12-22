@@ -1,6 +1,6 @@
 .home-shell {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   color-scheme: var(--color-scheme);
   color: var(--color-text);
@@ -10,7 +10,6 @@
   line-height: 1.5;
 }
 
-html, body { overflow-x: hidden; }
 
 .home-main {
   display: grid;
@@ -22,7 +21,7 @@ html, body { overflow-x: hidden; }
   position: relative;
   padding: clamp(var(--space-6), 6vw, var(--space-12)) var(--space-4);
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(var(--space-6), 8vw, var(--space-12));
   align-items: center;
   min-height: 60vh;
@@ -48,7 +47,7 @@ html, body { overflow-x: hidden; }
 }
 
 .home-hero h1 {
-  font-size: clamp(var(--text-3xl), 6vw, var(--text-5xl));
+  font-size: clamp(var(--text-3xl), 6vw, 4.25rem);
   line-height: 1.1;
   letter-spacing: -0.03em;
   margin: 0 0 var(--space-4) 0;
@@ -295,4 +294,13 @@ html, body { overflow-x: hidden; }
   .home-capability-card:hover {
     transform: none;
   }
+}
+
+.home-shell > section, .home-hero-content { min-width: 0; }
+.home-shell .ds-card h3 { margin-top: 0; }
+.home-benefits { display: grid; gap: var(--space-6); }
+@media (min-width: 48rem) {
+  .home-hero { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 84rem; margin: auto; padding-inline: 2rem; }
+  .home-hero-actions { flex-flow: row wrap; }
+  .home-benefits { grid-template-columns: repeat(2, minmax(0,1fr)); padding-inline: max(2rem, (100vw - 80rem) / 2); }
 }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Button, Spinner } from "./ui/components";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API_BASES from "../api/apiConfig";
 import { csrfHeaders, setCsrfToken } from "../api/csrf";
@@ -8,9 +9,8 @@ export default function GitHubCallback() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
+  const ranRef = useRef(false);
   useEffect(() => {
-    // Guard against double-execution in React 18 Strict Mode (dev only)
-    const ranRef = (GitHubCallback.__ranRef ||= { current: false });
     if (ranRef.current) return;
     ranRef.current = true;
 
@@ -75,32 +75,6 @@ export default function GitHubCallback() {
     handleGithubCallback();
   }, [navigate]);
 
-  if (loading) {
-    return (
-      <div style={{
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        height: '100vh',
-        flexDirection: 'column',
-        gap: '20px'
-      }}>
-        <div style={{
-          width: '50px',
-          height: '50px',
-          border: '4px solid #f3f3f3',
-          borderTop: '4px solid #000',
-          borderRadius: '50%',
-          animation: 'spin 1s linear infinite'
-        }}></div>
-        <p>Completing GitHub authentication...</p>
-        <style>{`
-          @keyframes spin { 0% { transform: rotate(0deg);} 100% { transform: rotate(360deg);} }
-        `}</style>
-      </div>
-    );
-  }
-
-  // Never render an error screen on the callback route; failures are redirected to /login.
+  if (loading) return <main className="cc-route-status" role="status"><Spinner decorative />Completing GitHub sign in...</main>;
   return null;
 }

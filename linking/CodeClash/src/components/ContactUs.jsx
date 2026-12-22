@@ -11,6 +11,7 @@ export default function ContactPage() {
     phone: "",
     message: "",
   });
+  const [notice, setNotice] = useState(null);
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
@@ -20,6 +21,7 @@ export default function ContactPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setNotice(null);
     setLoading(true);
     try {
       await sendContact({
@@ -29,16 +31,17 @@ export default function ContactPage() {
         subject: formData.subject,
         phone: formData.phone,
       });
-      alert(`Thanks, ${formData.fullname}! We'll get back to you soon.`);
+      setNotice({ tone: "success", text: "Your message was sent." });
       setFormData({ fullname: "", email: "", subject: "", phone: "", message: "" });
     } catch {
-      alert("Something went wrong. Please try again.");
+      setNotice({ tone: "error", text: "Unable to send your message. Check your details and try again." });
     }
     setLoading(false);
   };
 
   return (
-    <form className="contact-form" onSubmit={handleSubmit} noValidate>
+    <form className="contact-form" onSubmit={handleSubmit}>
+      {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
       <header className="page-header">
         <h1>Say hello</h1>
         <p className="page-lead">We'll get back to you shortly.</p>
