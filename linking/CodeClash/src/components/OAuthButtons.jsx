@@ -1,3 +1,4 @@
+import { rememberOAuthDestination } from "../lib/authDestination";
 import { useState } from "react";
 import { useFeatureConfig } from "../featureConfig";
 import { csrfHeaders } from "../api/csrf";
@@ -22,6 +23,7 @@ export default function OAuthButtons({ disabled, onError }) {
       const url = new URL(authUrl);
       const expected = provider === "Google" ? "https://accounts.google.com" : "https://github.com";
       if (url.origin !== expected) throw new Error();
+      rememberOAuthDestination(provider, window.location.search);
       window.location.assign(url.href);
     } catch {
       onError(provider + " sign-in is unavailable. Try again later or use email and password.");

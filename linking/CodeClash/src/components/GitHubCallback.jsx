@@ -1,3 +1,4 @@
+import { authDestination } from "../lib/authDestination";
 import { Button, Spinner } from "./ui/components";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -48,15 +49,7 @@ export default function GitHubCallback() {
             localStorage.setItem("username", data.user.username || data.user.name);
           }
           notifyAuthDisplayChanged();
-          const postAuth = localStorage.getItem("postAuthRedirect");
-          if (postAuth) {
-            try { localStorage.removeItem("postAuthRedirect"); } catch {
-              // Storage cleanup is best-effort.
-            }
-            navigate(postAuth, { replace: true });
-          } else {
-            navigate(data.redirect, { replace: true });
-          }
+          navigate(authDestination(data.redirect, false, "GitHub"), { replace: true });
           return; // Ensure we don't briefly render the fallback UI
         } else {
           // Redirect to login on failure to avoid flashing an error UI on the callback route

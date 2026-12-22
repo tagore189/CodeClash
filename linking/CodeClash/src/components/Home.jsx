@@ -71,14 +71,7 @@ export default function Home() {
     navigate("/prompt");
   };
 
-  const handleHostContest = () => {
-    const loggedIn = localStorage.getItem("loggedIn") === "true";
-    if (loggedIn) {
-      navigate("/host");
-    } else {
-      navigate("/login", { state: { fromHome: true } });
-    }
-  };
+  const handleHostContest = () => navigate("/host");
 
   return (
     <main className="home-shell">

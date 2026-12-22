@@ -1,3 +1,4 @@
+import { hostQuery } from "../lib/authDestination";
 import { Component, Suspense, useState } from "react";
 import { Activity, Code2, LayoutDashboard, Menu, Trophy, UserRound } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -79,7 +80,7 @@ export function AuthLayout() {
   const location = useLocation();
   const isLogin = location.pathname === "/login";
   return <div className="cc-shell cc-auth-shell">
-    <header className="cc-auth-header"><a className="cc-skip-link" href="#cc-main-content">Skip to content</a><Link className="cc-brand" to="/" aria-label="CodeClash home"><img src="/Logochat.png" alt="" /><span>CodeClash</span></Link><nav aria-label="Account navigation"><Link to={isLogin ? "/signup" : "/login"}>{isLogin ? "Create account" : "Log in"}</Link></nav></header>
+    <header className="cc-auth-header"><a className="cc-skip-link" href="#cc-main-content">Skip to content</a><Link className="cc-brand" to="/" aria-label="CodeClash home"><img src="/Logochat.png" alt="" /><span>CodeClash</span></Link><nav aria-label="Account navigation"><Link to={(isLogin ? "/signup" : "/login") + hostQuery(location.search)}>{isLogin ? "Create account" : "Log in"}</Link></nav></header>
     <div className="cc-auth-content" id="cc-main-content" tabIndex="-1"><RouteContent /></div>
   </div>;
 }

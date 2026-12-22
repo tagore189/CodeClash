@@ -1,3 +1,5 @@
+import { hostQuery, authDestination } from "../lib/authDestination";
+import { useAuthDisplay } from "../context/authDisplay";
 import OAuthButtons from "./OAuthButtons";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -16,17 +18,14 @@ export default function Login() {
   const [errorMsg, setErrorMsg] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
-  const fromHome = location.state?.fromHome || false;
+  const intent = hostQuery(location.search);
+  const { status, user } = useAuthDisplay();
 
   useEffect(() => {
-    if (
-      window.location.pathname === "/login" &&
-      localStorage.getItem("loggedIn") === "true"
-    ) {
-      const userType = localStorage.getItem("userType");
-      navigate(userType === "host" ? "/host" : "/prompt");
+    if (status === "authenticated" && !loading) {
+      navigate(intent || user.role === "host" ? "/host" : "/prompt", { replace: true });
     }
-  }, [navigate]);
+  }, [navigate, status, user, intent, loading]);
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const hasErrors = !validEmail(email) || password.length < 8;
@@ -68,15 +67,7 @@ export default function Login() {
           localStorage.setItem("username", data.user.username || data.user.name);
         }
         notifyAuthDisplayChanged();
-        const postAuth = localStorage.getItem("postAuthRedirect");
-        if (postAuth) {
-          try { localStorage.removeItem("postAuthRedirect"); } catch {
-            // Storage cleanup is best-effort.
-          }
-          navigate(postAuth);
-        } else {
-          navigate(data.redirect);
-        }
+        navigate(authDestination(data.redirect, intent), { replace: true });
       } else {
         setErrorMsg(data.message || "Login failed. Please try again.");
       }
@@ -88,7 +79,8 @@ export default function Login() {
 
   return (
     <form className="auth-form" onSubmit={handleLogin} noValidate>
-      <h1>Sign in</h1>
+      <h1>{intent ? "Sign in to host" : "Sign in"}</h1>
+      {intent && <p className="auth-subtitle">Use an account with host access. New accounts start as participants.</p>}
       {errorMsg && <Alert tone="error">{errorMsg}</Alert>}
 
       <div className="auth-field-row">
@@ -152,7 +144,7 @@ export default function Login() {
 
       <p className="auth-footer">
         Need an account?{" "}
-        <a href="/signup" onClick={(e) => { e.preventDefault(); navigate("/signup", { state: { fromHome } }); }}>
+        <a href={"/signup" + intent} onClick={(e) => { e.preventDefault(); navigate("/signup" + intent); }}>
           Sign up
         </a>
       </p>

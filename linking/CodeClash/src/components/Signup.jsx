@@ -1,6 +1,7 @@
+import { hostQuery } from "../lib/authDestination";
 import OAuthButtons from "./OAuthButtons";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
 import API_BASES from "../api/apiConfig";
 import { csrfHeaders } from "../api/csrf";
@@ -16,6 +17,7 @@ export default function Signup() {
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const navigate = useNavigate();
+  const loginPath = "/login" + hostQuery(useLocation().search);
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
@@ -83,7 +85,7 @@ export default function Signup() {
     <section className="auth-form">
       <h1>Continue to login</h1>
       <p role="status">{successMsg}</p>
-      <Button type="button" onClick={() => navigate("/login")}>Log in</Button>
+      <Button type="button" onClick={() => navigate(loginPath)}>Log in</Button>
       <Button type="button" variant="secondary" onClick={() => setSuccessMsg("")}>Use a different email</Button>
     </section>
   );
@@ -171,7 +173,7 @@ export default function Signup() {
 
       <p className="auth-footer">
         Already have an account?{" "}
-        <a href="/login" onClick={(event) => { event.preventDefault(); navigate("/login"); }}>
+        <a href={loginPath} onClick={(event) => { event.preventDefault(); navigate(loginPath); }}>
           Log in
         </a>
       </p>
