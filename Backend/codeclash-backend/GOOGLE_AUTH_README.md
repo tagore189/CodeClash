@@ -8,16 +8,16 @@ This backend now supports Google OAuth authentication alongside the existing loc
 
 ```env
 # Database
-MONGO_URI=mongodb://127.0.0.1:27017/codeclash
+MONGO_URI=
 
 # JWT Secret
-JWT_SECRET=your_jwt_secret_key_change_this_in_production
+JWT_SECRET=
 
 # Google OAuth Configuration
-GOOGLE_CLIENT_ID=1028377250048-se9g6dt0jp9c1l1ti8bhsb9cvthve4vk.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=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
-GOOGLE_REDIRECT_URI=http://localhost:5173/auth/callback
-GOOGLE_PROJECT_ID=myauthapp-469910
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=
+GOOGLE_PROJECT_ID=
 
 # Server Configuration
 PORT=5004
