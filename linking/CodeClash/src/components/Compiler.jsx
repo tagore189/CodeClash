@@ -8,7 +8,7 @@ import { getChallengeById } from "../api/challenges";
 import { csrfHeaders } from "../api/csrf";
 import { createRealtimeSocket } from "../api/realtimeSocket";
 import {
-  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, selectCode,
+  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, selectCode, getSubmissionFiles,
   isCompetitionEnded,
   computeDraftState,
 } from "../lib/compiler";
@@ -47,6 +47,8 @@ function CompilerSession({ challengeId }) {
   const redirectTimer = useRef(null);
   const disposed = useRef(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [connectionEpoch, setConnectionEpoch] = useState(0);
+  const [hasEdits, setHasEdits] = useState(false);
   const [pasteWarning, setPasteWarning] = useState(false);
   const [submissionPending, setSubmissionPending] = useState(false);
   const [submissionDialogOpen, setSubmissionDialogOpen] = useState(false);
@@ -56,6 +58,7 @@ function CompilerSession({ challengeId }) {
   const [instructionsOpen, setInstructionsOpen] = useState(false);
 
   const autoSaveTimeoutRef = useRef(null);
+  const hasEditsRef = useRef(false);
   const previewTimeoutRef = useRef(null);
   const internalClipboardRef = useRef("");
   const pasteWarningTimeoutRef = useRef(null);
@@ -121,9 +124,21 @@ function CompilerSession({ challengeId }) {
       setRoomError("");
       setIsConnected(true);
       socket.emit("join-challenge", challengeId);
+      setConnectionEpoch(epoch => epoch + 1);
     }
-    function rejected(event) { setRoomError(event?.message || "Update rejected."); }
-    function disconnected() { setIsConnected(false); }
+    function rejected(event) {
+      setRoomError(event?.message || "Update rejected.");
+      if (hasEditsRef.current) setDraftState("Update unconfirmed");
+    }
+    function disconnected() {
+      clearTimeout(autoSaveTimeoutRef.current);
+      setIsConnected(false);
+      if (hasEditsRef.current) setDraftState("Local edits");
+    }
+    function connectionFailed() {
+      disconnected();
+      setRoomError("Unable to connect to live updates.");
+    }
     function invalidate() {
       socket.close();
       localStorage.removeItem("loggedIn");
@@ -137,6 +152,7 @@ function CompilerSession({ challengeId }) {
       socket.on("error-message", rejected);
       socket.on("connect", connected);
       socket.on("disconnect", disconnected);
+      socket.on("connect_error", connectionFailed);
       socket.on("session-invalid", invalidate);
       if (socket.connected) connected();
     }).catch(() => { if (!cancelled) disconnected(); });
@@ -146,6 +162,7 @@ function CompilerSession({ challengeId }) {
       socket?.off("error-message", rejected);
       socket?.off("connect", connected);
       socket?.off("disconnect", disconnected);
+      socket?.off("connect_error", connectionFailed);
       socket?.off("session-invalid", invalidate);
       socket?.close();
     };
@@ -274,24 +291,34 @@ function CompilerSession({ challengeId }) {
     return htmlContent;
   }, [files]);
 
-  // Keep the latest file snapshot, including structural changes while typing.
+  // Keep edits in memory across disconnections. On every reconnect, replay
+  // the latest edited snapshot (never the untouched initial challenge files).
+  // The protocol has no persistence acknowledgment, so this is best-effort.
   const updateFiles = (updatedFiles) => {
+    hasEditsRef.current = true;
+    setHasEdits(true);
     setFiles(updatedFiles);
     setDraftState("Local edits");
-    clearTimeout(autoSaveTimeoutRef.current);
-    autoSaveTimeoutRef.current = setTimeout(() => {
+  };
+
+  useEffect(() => {
+    if (!hasEdits || !isConnected || !challenge || expired || submitted || submissionPending) return;
+    const timer = setTimeout(() => {
       const socket = socketRef.current;
-      if (!socket?.connected || !challengeId) return;
+      if (!socket?.connected || isCompetitionEnded(challenge.end) || submitLock.current) return;
       socket.emit("code-update", {
         challengeId,
         userId: localStorage.getItem("userId"),
         username,
-        ...selectCode(updatedFiles),
+        ...selectCode(files),
         level: selectedLevel,
       });
-      setDraftState("Update sent");
+      setDraftState("Update sent (unconfirmed)");
     }, 1000);
-  };
+    autoSaveTimeoutRef.current = timer;
+    return () => clearTimeout(timer);
+  }, [hasEdits, isConnected, connectionEpoch, challenge, challengeId, files, username, selectedLevel,
+    expired, submitted, submissionPending]);
 
   // Submit
   const handleSubmit = () => {
@@ -318,20 +345,22 @@ function CompilerSession({ challengeId }) {
   };
 
   useEffect(() => {
-    if (!isConnected || !challenge) return;
+    if (!isConnected || !challenge || expired || submitted || submissionPending) return;
     previewTimeoutRef.current = setTimeout(() => {
       const socket = socketRef.current;
-      if (socket?.connected) socket.emit("preview-update", {
+      if (socket?.connected && !submitLock.current && !isCompetitionEnded(challenge.end)) socket.emit("preview-update", {
         challengeId, userId: localStorage.getItem("userId"), username, previewHtml: srcDoc,
       });
     }, 2000);
     return () => clearTimeout(previewTimeoutRef.current);
-  }, [isConnected, challenge, challengeId, username, srcDoc]);
+  }, [isConnected, connectionEpoch, challenge, challengeId, username, srcDoc, expired, submitted, submissionPending]);
 
   const handleConfirmSubmit = async () => {
     if (submitLock.current || isCompetitionEnded(challenge.end) ||
         localStorage.getItem("loggedIn") !== "true") return;
     submitLock.current = true;
+    clearTimeout(autoSaveTimeoutRef.current);
+    clearTimeout(previewTimeoutRef.current);
     setSubmissionResult(null);
     setSubmissionPending(true);
     const contestId = challenge._id || challenge.id;
@@ -382,6 +411,8 @@ function CompilerSession({ challengeId }) {
         errorMessage = "You do not have permission to submit this solution.";
       } else if (status === 404) {
         errorMessage = "This challenge is no longer available.";
+      } else if (status === 409) {
+        errorMessage = err.response?.data?.message || "Submission changed concurrently. Check your result or retry.";
       } else if (status === 429) {
         errorMessage = "Too many requests. Please wait before submitting again.";
       } else if (err.code === 'ECONNREFUSED') {
@@ -399,7 +430,7 @@ function CompilerSession({ challengeId }) {
   // Add file
   const handleAddFile = () => {
     const input = prompt(
-      "Enter filename with extension (e.g., index.html). Allowed: html, css, js"
+      "Enter filename with extension (e.g., index.html). Allowed: html, css, js. Only one primary file per language is submitted; additional files are not included."
     );
     if (!input) return;
     const { ok, error, baseName, fileType } = validateFileName(input.trim());
@@ -464,7 +495,7 @@ function CompilerSession({ challengeId }) {
   if (challengeLoadError) return <Alert tone="error">{challengeLoadError}</Alert>;
   if (!challenge) return <p className="cc-empty" role="status">Loading challenge...</p>;
 
-  const locked = submitted || submissionPending;
+  const locked = submitted || submissionPending || expired;
   const image = challenge.sampleImage || challenge.image;
   const selectFile = (name) => {
     setActiveTab(name);
@@ -529,6 +560,7 @@ function CompilerSession({ challengeId }) {
         error={submissionResult?.type === "error" ? submissionResult.message : null}
         isLoggedIn={localStorage.getItem("loggedIn") === "true"}
         challengeEnded={expired}
+        excludedFiles={getSubmissionFiles(files).excluded}
       />
       {pasteWarning && (
         <div className="cc-paste-warning-toast" role="alert">

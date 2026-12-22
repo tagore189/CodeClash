@@ -42,3 +42,8 @@ Final Vite build emitted 1275139 bytes. ESLint, 53 Node tests, 21 Chromium tests
 Changes cover frontend src/api, components, context, layouts, styles, compiler helper and tests, e2e specs, backend browser harness selection only, release and development docs and two screenshot folders. See [release report](FINAL_RELEASE_READINESS_REPORT.md). Verified cleanup of disposable replica sets, temporary archive, task-owned test uploads and listeners. No production service, package or schema changes. The unrelated root file is untouched.
 
 Next action after interruption is to inspect git status and review the uncommitted changes and screenshots. Repeat isolated real integration for the reviewed release candidate before promotion. No stage, commit, push or deploy without authorization.
+
+
+## Candidate audit — 22 December 2026
+
+The implementation checkpoint was committed and pushed as 9af54c56f6d9f9698547407632a7acb1b693c250. Independent audit and narrowly scoped fixes are isolated on fix/v2-release-audit. See [FINAL_CANDIDATE_AUDIT.md](FINAL_CANDIDATE_AUDIT.md) for actual verification, remaining database/hosted gates and the next action. Do not promote or deploy until the real isolated integration rerun and review are complete.

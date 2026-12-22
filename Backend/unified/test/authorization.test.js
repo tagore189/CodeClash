@@ -30,12 +30,14 @@ const [
 	{ default: submissionsRouter },
 	{ default: contactRouter },
 	{ default: profileRouter },
+	{ default: leaderboardRouter },
 ] = await Promise.all([
 	import("../src/routes/auth.js"),
 	import("../src/routes/challenges.js"),
 	import("../src/routes/submissions.js"),
 	import("../src/routes/contact.js"),
 	import("../src/routes/profile.js"),
+	import("../src/routes/leaderboard.js"),
 ]);
 
 const participantId = "64b000000000000000000001";
@@ -446,6 +448,7 @@ test("hosts can grade submissions only for their own challenges", async (t) => {
 	assert.deepEqual(submissionFilter, {
 		_id: "64b000000000000000000004",
 		contest: { $in: [challengeId] },
+		status: "Submitted",
 	});
 	assert.equal(res.statusCode, 404);
 });
@@ -510,6 +513,8 @@ test("submission creation ignores client identity fields", async (t) => {
 	assert.equal(res.statusCode, 201);
 	assert.equal(String(createDocument.user), participantId);
 	assert.equal(createDocument.username, "database-name");
+	assert.equal(createDocument.evaluated, false);
+	assert.equal(createDocument.score, null);
 });
 
 test("participant cannot grade submissions and unauthenticated contact listing is rejected", async (t) => {
@@ -553,4 +558,53 @@ test("public profile lookup excludes private profiles", async (t) => {
 
 	assert.deepEqual(profileFilter, { userId: participantId, privateAccount: false });
 	assert.equal(res.statusCode, 404);
+});
+
+test("a competing finalization returning no updated document is never reported as success", async (t) => {
+  override(t, User, "findById", async (id) => ({ _id: id, role: "participant", username: "participant" }));
+  override(t, Challenge, "findById", async () => ({ _id: challengeId }));
+  override(t, Submission, "findOne", async () => ({ _id: "64b000000000000000000004", status: "Draft" }));
+  override(t, Submission, "findOneAndUpdate", async (filter) => {
+    assert.deepEqual(filter.status, { $ne: "Submitted" });
+    return null;
+  });
+  const res = responseStub();
+  await invokeRoute(submissionsRouter, "post", "/", request({
+    token: signToken(participantId, "participant"),
+    body: { contestId: challengeId, htmlCode: "<p>sample</p>" },
+  }), res);
+  assert.equal(res.statusCode, 400);
+  assert.match(res.body.message, /already submitted/i);
+});
+
+test("a concurrent unique-key collision yields a retryable submission conflict", async (t) => {
+  override(t, User, "findById", async (id) => ({ _id: id, role: "participant", username: "participant" }));
+  override(t, Challenge, "findById", async () => ({ _id: challengeId }));
+  override(t, Submission, "findOne", async () => null);
+  override(t, Submission, "create", async () => { throw Object.assign(new Error("duplicate"), { code: 11000 }); });
+  const res = responseStub();
+  await invokeRoute(submissionsRouter, "post", "/", request({
+    token: signToken(participantId, "participant"),
+    body: { contestId: challengeId, htmlCode: "<p>sample</p>" },
+  }), res);
+  assert.equal(res.statusCode, 409);
+  assert.match(res.body.message, /concurrently/i);
+});
+
+test("public standings only query finalized and evaluated submissions", async (t) => {
+  const query = {
+    select() { return this; },
+    populate() { return this; },
+    sort() { return this; },
+    limit() { return this; },
+    lean: async () => [],
+  };
+  override(t, Submission, "find", (filter) => {
+    assert.deepEqual(filter, { evaluated: true, status: "Submitted" });
+    return query;
+  });
+  const res = responseStub();
+  await invokeRoute(leaderboardRouter, "get", "/", request(), res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.data, []);
 });

@@ -85,17 +85,24 @@ export function validateFileName(raw) {
 
 export { LEVELS };
 
-export function selectCode(updatedFiles) {
-  const htmlFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.html'));
-  const cssFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.css'));
-  const jsFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.js') || name.endsWith('.ts'));
+// The legacy API stores exactly one source per language. Resolve names before
+// values so an intentionally cleared primary file never falls back to another.
+export function getSubmissionFiles(files) {
+  const names = Object.keys(files || {});
+  const pick = (candidates, preferred) =>
+    candidates.find(name => preferred.some(part => name.includes(part))) ?? candidates[0];
+  const html = pick(names.filter(name => name.endsWith(".html")), ["index", "main"]);
+  const css = pick(names.filter(name => name.endsWith(".css")), ["index", "main", "style"]);
+  const js = pick(names.filter(name => name.endsWith(".js") || name.endsWith(".ts")), ["index", "main", "script"]);
+  const included = [html, css, js].filter(Boolean);
+  return { html, css, js, excluded: names.filter(name => !included.includes(name)) };
+}
 
-  const htmlCode = htmlFiles.find(([name]) => name.includes('index') || name.includes('main'))?.[1] ||
-                   htmlFiles[0]?.[1] || "";
-  const cssCode = cssFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('style'))?.[1] ||
-                  cssFiles[0]?.[1] || "";
-  const jsCode = jsFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('script'))?.[1] ||
-                 jsFiles[0]?.[1] || "";
-
-  return { htmlCode, cssCode, jsCode };
+export function selectCode(files = {}) {
+  const { html, css, js } = getSubmissionFiles(files);
+  return {
+    htmlCode: files[html] ?? "",
+    cssCode: files[css] ?? "",
+    jsCode: files[js] ?? "",
+  };
 }

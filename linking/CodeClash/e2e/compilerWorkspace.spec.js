@@ -210,3 +210,16 @@ test("missing and expired challenges cannot start", async ({ page }) => {
   await workspace(page, { challenge: { ...MOCK_CHALLENGE, end: "2020-01-01" } });
   await expect(page).toHaveURL(/\/prompt$/);
 });
+
+test("submission confirmation explicitly identifies files omitted by the legacy format", async ({ page }) => {
+  await workspace(page);
+  page.once("dialog", dialog => dialog.accept("extra.js"));
+  await button(page, "Add file").click();
+  await expect(editor(page)).toHaveAccessibleName("Edit extra.js");
+  await editor(page).fill("console.log('additional file');");
+  await button(page, "Submit code").click();
+  const confirmation = page.getByRole("dialog");
+  await expect(confirmation).toContainText("These additional files will not be submitted: extra.js");
+  await button(confirmation, "Cancel").click();
+  await expect(editor(page)).toHaveValue("console.log('additional file');");
+});

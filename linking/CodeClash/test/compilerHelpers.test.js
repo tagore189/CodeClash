@@ -9,6 +9,7 @@ import {
   getDefaultContent,
   validateFileName,
   selectCode,
+  getSubmissionFiles,
   LEVELS,
 } from "../src/lib/compiler.js";
 
@@ -86,4 +87,20 @@ test("draft and submission code use the same primary files including legacy TS",
   assert.deepEqual(selectCode({ "other.html": "a", "index.html": "b", "x.css": "c", "styles.css": "d", "main.ts": "e" }),
     { htmlCode: "b", cssCode: "d", jsCode: "e" });
   assert.deepEqual(selectCode({}), { htmlCode: "", cssCode: "", jsCode: "" });
+});
+
+test("clearing a primary source never substitutes an excluded file", () => {
+  const files = { "index.html": "", "other.html": "<p>extra</p>", "styles.css": "",
+    "extra.css": "body{}", "script.js": "", "extra.js": "alert(1)" };
+  assert.deepEqual(selectCode(files), { htmlCode: "", cssCode: "", jsCode: "" });
+  assert.deepEqual(getSubmissionFiles(files).excluded, ["other.html", "extra.css", "extra.js"]);
+});
+
+test("submission manifest reports all unrepresented files without modifying inputs", () => {
+  const files = Object.freeze({ "app.html": "one", "page.html": "two", "main.css": "css",
+    "main.ts": "js", "notes.txt": "notes" });
+  assert.deepEqual(getSubmissionFiles(files), {
+    html: "app.html", css: "main.css", js: "main.ts", excluded: ["page.html", "notes.txt"],
+  });
+  assert.deepEqual(getSubmissionFiles({}).excluded, []);
 });

@@ -112,9 +112,13 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await expect(connectionStatus).toHaveText("Connected");
   await participantContext.setOffline(true);
   await expect(connectionStatus).toHaveClass(/disconnected/, { timeout: 10000 });
+  await participant.locator("textarea.cc-code-editor").fill("<h1>Edited while offline</h1>");
   await participantContext.setOffline(false);
   await expect(connectionStatus).toHaveClass(/connected/, { timeout: 20000 });
   expect(participantSockets.length).toBeGreaterThanOrEqual(socketCountBeforeReconnect);
+  await expect.poll(() => monitorFrames.some(frame =>
+    frame.includes("participant-code-update") && frame.includes("Edited while offline")),
+    { timeout: 15000 }).toBe(true);
 
   const participantName = participantEmail.split("@")[0];
   participant.on("dialog", (dialog) => dialog.accept());

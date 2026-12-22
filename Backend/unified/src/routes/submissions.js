@@ -96,6 +96,8 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
       jsCode: jsCode || "",
       level: level || "Beginner",
       status: 'Submitted',
+      score: null,
+      evaluated: false,
       submittedAt: new Date(),
     };
 
@@ -118,8 +120,16 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
       submission = await Submission.create(submissionData);
     }
     
+    // A competing finalization can invalidate the conditional update after
+    // our initial read. Never acknowledge a write that did not occur.
+    if (!submission) {
+      return res.status(400).json({ message: "You have already submitted for this contest" });
+    }
     res.status(201).json({ success: true, data: submission });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({ message: "Submission changed concurrently. Check your result or retry." });
+    }
     return respondWithInternalError(req, res, error, {
       message: "Unable to submit work.",
       clientErrorMessage: "Invalid submission data.",
@@ -138,7 +148,7 @@ router.post("/:id/grade", authenticateToken, requireRole("host"), gradingLimiter
     const { score } = req.body;
     const ownedChallengeIds = await Challenge.distinct("_id", { createdBy: req.user._id });
     const updated = await Submission.findOneAndUpdate(
-      { _id: id, contest: { $in: ownedChallengeIds } },
+      { _id: id, contest: { $in: ownedChallengeIds }, status: "Submitted" },
       { $set: { score, evaluated: true } },
       { returnDocument: "after", runValidators: true }
     );
