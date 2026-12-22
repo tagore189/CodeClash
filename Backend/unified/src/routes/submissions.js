@@ -1,3 +1,4 @@
+import { submissionSources } from "../services/submissionSources.js";
 import express from "express";
 import Submission from "../models/Submission.js";
 import Challenge from "../models/Challenge.js";
@@ -58,22 +59,27 @@ router.get("/:id/files", authenticateToken, requireRole("host"), async (req, res
   }
 });
 
-// Preserve the primary sources expected by older clients without accepting
-// a second, potentially contradictory copy from the participant.
-function submissionSources(body) {
-  const { sourceFiles, htmlCode = "", cssCode = "", jsCode = "" } = body;
-  if (!sourceFiles) return { htmlCode, cssCode, jsCode };
-  function primary(pattern, preferred) {
-    const files = sourceFiles.filter(file => pattern.test(file.filename));
-    return (files.find(file => preferred.test(file.filename)) ?? files[0])?.content ?? "";
+// Only the participant can resume their own saved workspace.
+router.get("/draft/:contestId", authenticateToken, requireRole("participant"), async (req, res) => {
+  const { contestId } = req.params;
+  if (!isValidObjectId(contestId)) return res.status(400).json({ message: "Invalid challenge identifier" });
+  res.set("Cache-Control", "no-store");
+  try {
+    const row = await Submission.findOne(
+      { user: req.user._id, contest: contestId },
+      { status: 1, sourceFiles: 1, htmlCode: 1, cssCode: 1, jsCode: 1, _id: 0 },
+      { lean: true },
+    );
+    if (!row) return res.json({ data: null });
+    if (row.status !== "Draft") {
+      return res.status(409).json({ message: row.status === "Submitted"
+        ? "Already submitted." : "Unknown submission status. Contact the host." });
+    }
+    return res.json({ data: row.sourceFiles?.length ? { sourceFiles: row.sourceFiles } : row });
+  } catch (error) {
+    return respondWithInternalError(req, res, error, { message: "Unable to recover draft." });
   }
-  return {
-    sourceFiles,
-    htmlCode: primary(/\.html$/, /index|main/),
-    cssCode: primary(/\.css$/, /index|main|style/),
-    jsCode: primary(/\.(js|ts)$/, /index|main|script/),
-  };
-}
+});
 
 // Check if a user has already participated in a contest
 router.get("/check", authenticateToken, async (req, res) => {
@@ -145,7 +151,7 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
           contest: contestId,
           status: "Draft",
         },
-        { $set: submissionData },
+        { $set: submissionData, ...(!submissionData.sourceFiles && { $unset: { sourceFiles: 1 } }) },
         { returnDocument: "after", runValidators: true },
       );
     } else {

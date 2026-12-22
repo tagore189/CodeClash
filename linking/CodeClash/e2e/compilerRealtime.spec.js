@@ -39,12 +39,13 @@ test("compiler replays the latest local edit after a transport reconnect", async
         await route.abort().catch(() => {});
       }
     });
-    await page.route("**/api/**", route => {
+    await page.route("http://127.0.0.1:5173/api/**", route => {
       const path = new URL(route.request().url()).pathname;
       const responses = {
         "/api/config/features": { data: { authenticationMode: "legacy-bearer" } },
         "/api/auth/csrf": { csrfToken: "synthetic-token" },
         "/api/auth/me": { user: { id: "participant-fixture", role: "participant", username: "Ada" } },
+        ["/api/submissions/draft/" + challenge?._id]: { data: null },
         "/api/challenges": { data: [challenge] },
       };
       return route.fulfill({ json: responses[path] || { data: [] } });
@@ -61,7 +62,7 @@ test("compiler replays the latest local edit after a transport reconnect", async
     await expect.poll(() => received.filter(item => item.type === "join").length).toBe(1);
     expect(received.filter(item => item.type === "code")).toHaveLength(0);
     await input.fill("<h1>Before disconnect</h1>");
-    await expect.poll(() => received.some(item => item.payload?.htmlCode === "<h1>Before disconnect</h1>")).toBe(true);
+    await expect.poll(() => received.some(item => item.payload?.sourceFiles?.[0].content === "<h1>Before disconnect</h1>")).toBe(true);
 
     acceptConnections = false;
     connection.conn.close();
@@ -71,10 +72,10 @@ test("compiler replays the latest local edit after a transport reconnect", async
     await expect(page.getByLabel("Draft state")).toHaveText("Local edits");
     acceptConnections = true;
     await expect(indicator).toHaveText("Connected", { timeout: 20000 });
-    await expect.poll(() => received.some(item => item.payload?.htmlCode === "<h1>Latest offline edit</h1>"),
+    await expect.poll(() => received.some(item => item.payload?.sourceFiles?.[0].content === "<h1>Latest offline edit</h1>"),
       { timeout: 15000 }).toBe(true);
-    const offlineEvents = received.filter(item => item.payload?.htmlCode?.includes("offline edit"));
-    expect(offlineEvents.map(item => item.payload.htmlCode)).toEqual(["<h1>Latest offline edit</h1>"]);
+    const offlineEvents = received.filter(item => item.payload?.sourceFiles?.[0].content?.includes("offline edit"));
+    expect(offlineEvents.map(item => item.payload.sourceFiles[0].content)).toEqual(["<h1>Latest offline edit</h1>"]);
     await expect(page.getByLabel("Draft state")).toHaveText("Update sent (unconfirmed)");
   } finally {
     await page.goto("about:blank").catch(() => {});

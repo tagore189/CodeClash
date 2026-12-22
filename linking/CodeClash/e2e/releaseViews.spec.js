@@ -21,7 +21,7 @@ async function fixtures(page, theme, forceParticipant = false) {
     else Object.assign(localStorage, { loggedIn: "true", userType: forceParticipant ? "host" : "participant" });
     localStorage.setItem("codeclash-theme", theme);
   }, { theme, forceParticipant });
-  await page.route("**/api/**", route => {
+  await page.route("http://127.0.0.1:5173/api/**", route => {
     const path = new URL(route.request().url()).pathname;
     const host = !forceParticipant && /^\/(host|monitor|leaderboard\/)/.test(new URL(page.url()).pathname);
     const data = {

@@ -9,6 +9,7 @@ import {
   getDefaultContent,
   validateFileName,
   selectCode,
+  workspaceSnapshot, recoverWorkspace,
   getSubmissionFiles,
   LEVELS,
 } from "../src/lib/compiler.js";
@@ -127,4 +128,20 @@ test("workspace preview preserves inline code, extra files and literal replaceme
   }
   assert.ok(page.indexOf("color:red") < page.indexOf("color:blue"));
   assert.ok(page.indexOf("first()") < page.indexOf("second("));
+});
+
+test("draft snapshots preserve empty and extra files without resurrecting deleted templates", () => {
+  const files = { "main.html": "", "extra.js": "log()", "test.css": "" };
+  const draft = { sourceFiles: workspaceSnapshot(files) };
+  assert.deepEqual(workspaceSnapshot(recoverWorkspace({ "deleted.js": "" }, draft)), draft.sourceFiles);
+  assert.throws(() => recoverWorkspace({}, { sourceFiles: [draft.sourceFiles[0], draft.sourceFiles[0]] }));
+  assert.throws(() => recoverWorkspace({}, { sourceFiles: [{ filename: "missing.js" }] }));
+  assert.throws(() => recoverWorkspace({}, { status: "Submitted" }));
+});
+
+test("legacy recovery replaces only primary sources and keeps other templates", () => {
+  const template = { "alt.html": "other", "main.html": "start", "more.css": "css" };
+  assert.equal(recoverWorkspace(template, null), template);
+  assert.deepEqual(recoverWorkspace(template, { status: "Draft", htmlCode: "", jsCode: "work" }),
+    { "alt.html": "other", "main.html": "", "more.css": "css", "script.js": "work" });
 });

@@ -9,7 +9,7 @@ import { getChallengeById } from "../api/challenges";
 import { csrfHeaders } from "../api/csrf";
 import { createRealtimeSocket } from "../api/realtimeSocket";
 import {
-  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, selectCode,
+  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, recoverWorkspace, workspaceSnapshot,
   isCompetitionEnded,
   computeDraftState,
 } from "../lib/compiler";
@@ -59,6 +59,7 @@ function CompilerSession({ challengeId }) {
   const [instructionsOpen, setInstructionsOpen] = useState(false);
 
   const autoSaveTimeoutRef = useRef(null);
+  const pendingSave = useRef(null);
   const hasEditsRef = useRef(false);
   const previewTimeoutRef = useRef(null);
   const internalClipboardRef = useRef("");
@@ -195,25 +196,34 @@ function CompilerSession({ challengeId }) {
           return;
         }
 
-        setChallenge(challengeData);
+        let template;
         if (challengeData.files && challengeData.files.length > 0) {
           const initialFiles = Object.create(null);
           challengeData.files.forEach(
             (f) => (initialFiles[f.filename] = f.content ?? "")
           );
-          setFiles(initialFiles);
-          setActiveTab(Object.keys(initialFiles)[0]);
+          template = initialFiles;
         } else {
           const defaultFiles = {
             "index.html": challengeData.htmlTemplate || "<!DOCTYPE html>\n<html>\n<head>\n    <title>Challenge</title>\n</head>\n<body>\n    <h1>Your Solution</h1>\n</body>\n</html>",
             "styles.css": challengeData.cssTemplate || "/* Your CSS styles here */\nbody {\n    font-family: Arial, sans-serif;\n    margin: 0;\n    padding: 20px;\n}",
             "script.js": challengeData.jsTemplate || "// Your JavaScript code here\nconsole.log('Challenge started');"
           };
-          setFiles(defaultFiles);
-          setActiveTab("index.html");
+          template = defaultFiles;
         }
-      } catch {
-        if (!cancelled) setChallengeLoadError("Unable to load this challenge. Please refresh and try again.");
+        // Do not enable edits on a fresh template if draft recovery failed.
+        const response = await axios.get(LEADER_API + "/draft/" + encodeURIComponent(challengeId),
+          { withCredentials: true, timeout: 10000 });
+        if (cancelled) return;
+        const draft = response.data.data;
+        const workspace = recoverWorkspace(template, draft);
+        setFiles(workspace);
+        setActiveTab(Object.keys(workspace)[0]);
+        if (draft) setDraftState("Draft restored");
+        setChallenge(challengeData);
+      } catch (error) {
+        if (!cancelled) setChallengeLoadError(error.response?.status === 409
+          ? error.response.data.message : "Unable to load the challenge or saved draft. Refresh to retry.");
       }
     };
     fetchChallenge();
@@ -225,7 +235,7 @@ function CompilerSession({ challengeId }) {
 
   // Keep edits in memory across disconnections. On every reconnect, replay
   // the latest edited snapshot (never the untouched initial challenge files).
-  // The protocol has no persistence acknowledgment, so this is best-effort.
+  // Ignore late acknowledgments once the user edits again.
   const updateFiles = (updatedFiles) => {
     hasEditsRef.current = true;
     setHasEdits(true);
@@ -235,21 +245,34 @@ function CompilerSession({ challengeId }) {
 
   useEffect(() => {
     if (!hasEdits || !isConnected || !challenge || expired || submitted || submissionPending) return;
-    const timer = setTimeout(() => {
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      // Serialize sends and coalesce edits made during a slow write.
+      await pendingSave.current;
       const socket = socketRef.current;
-      if (!socket?.connected || isCompetitionEnded(challenge.end) || submitLock.current) return;
-      socket.emit("code-update", {
-        challengeId,
-        userId: localStorage.getItem("userId"),
-        username,
-        ...selectCode(files),
-        level: selectedLevel,
-      });
+      if (cancelled || !socket?.connected || isCompetitionEnded(challenge.end) || submitLock.current) return;
+      const sourceFiles = workspaceSnapshot(files);
+      if (new TextEncoder().encode(JSON.stringify(sourceFiles)).length > 1_500_000) {
+        setDraftState("Draft too large to save");
+        return;
+      }
       setDraftState("Update sent (unconfirmed)");
+      pendingSave.current = socket.timeout(8000).emitWithAck("code-update", {
+        challengeId, sourceFiles, level: selectedLevel,
+      }).catch(() => null);
+      const result = await pendingSave.current;
+      if (cancelled || submitLock.current || !socket.connected || disposed.current) return;
+      if (result?.saved === true) {
+        hasEditsRef.current = false;
+        setHasEdits(false);
+        setDraftState("Draft saved");
+      } else {
+        setDraftState("Update unconfirmed");
+      }
     }, 1000);
     autoSaveTimeoutRef.current = timer;
-    return () => clearTimeout(timer);
-  }, [hasEdits, isConnected, connectionEpoch, challenge, challengeId, files, username, selectedLevel,
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [hasEdits, isConnected, connectionEpoch, challenge, challengeId, files, selectedLevel,
     expired, submitted, submissionPending]);
 
   // Submit
@@ -304,7 +327,7 @@ function CompilerSession({ challengeId }) {
       username: username,
       email: email || null,
       contestId: contestId,
-      sourceFiles: Object.entries(files).map(([filename, content]) => ({ filename, content })),
+      sourceFiles: workspaceSnapshot(files),
       level: selectedLevel || "Beginner",
       startedAt: startedAt || new Date().toISOString(),
     };

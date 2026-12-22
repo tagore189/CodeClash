@@ -39,12 +39,13 @@ async function workspace(page, { theme = "dark", challenge = MOCK_CHALLENGE, rea
       contentType: script ? "text/javascript" : "text/html",
     });
   });
-  await page.route("**/api/**", (route) => {
+  await page.route("http://127.0.0.1:5173/api/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     const responses = {
       "/api/config/features": { data: { authenticationMode: realtime ? "legacy-bearer" : null, executablePreviewOrigin: runner } },
       "/api/auth/csrf": { csrfToken: "test-csrf" },
       "/api/auth/me": { user: { id: "p1", role: "participant", username: "Ada" } },
+      ["/api/submissions/draft/" + challenge?._id]: { data: null },
       "/api/challenges": { data: challenge ? [challenge] : [] },
     };
     return route.fulfill({ json: responses[path] || { data: [] } });

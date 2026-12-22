@@ -130,6 +130,12 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await participant.getByRole("button", { name: "Add file" }).click();
   const additionalCode = "document.querySelector('h1').textContent = 'Extra file executed';";
   await participant.getByRole("textbox", { name: "Edit extra.js" }).fill(additionalCode);
+  await expect(participant.getByLabel("Draft state")).toHaveText("Draft saved");
+  await participant.reload();
+  await expect(participant.getByLabel("Draft state")).toHaveText("Draft restored");
+  await expect(participant.locator("textarea.cc-code-editor")).toHaveValue("<h1>Edited while offline</h1>");
+  await participant.getByText("extra.js", { exact: true }).first().click();
+  await expect(participant.getByRole("textbox", { name: "Edit extra.js" })).toHaveValue(additionalCode);
   const participantName = participantEmail.split("@")[0];
   participant.on("dialog", (dialog) => dialog.accept());
   const submissionResponse = participant.waitForResponse((response) =>

@@ -684,3 +684,35 @@ test("records missing an explicit status cannot be finalized over HTTP", async t
   assert.equal(res.statusCode, 409);
   assert.match(res.body.message, /unknown/);
 });
+
+test("draft recovery only serves the authenticated participant and fails closed on unknown status", async t => {
+  let role = "participant";
+  let row = null;
+  const sourceFiles = [{ filename: "extra.js", content: "" }];
+  override(t, User, "findById", async id => ({ _id: id, role }));
+  override(t, Submission, "findOne", async (filter, projection, options) => {
+    assert.deepEqual(filter, { user: participantId, contest: challengeId });
+    assert.equal(projection._id, 0);
+    assert.equal(options.lean, true);
+    return row;
+  });
+  async function read() {
+    const res = responseStub();
+    res.set = (key, value) => { res[key] = value; };
+    await invokeRoute(submissionsRouter, "get", "/draft/:contestId", request({
+      token: signToken(participantId, role), params: { contestId: challengeId },
+    }), res);
+    return res;
+  }
+  assert.equal((await read()).body.data, null);
+  row = { status: "Draft", sourceFiles, htmlCode: "mirror" };
+  const response = await read();
+  assert.equal(response["Cache-Control"], "no-store");
+  assert.deepEqual(response.body.data, { sourceFiles });
+  row = { sourceFiles };
+  assert.equal((await read()).statusCode, 409);
+  row.status = "Submitted";
+  assert.equal((await read()).statusCode, 409);
+  role = "host";
+  assert.equal((await read()).statusCode, 403);
+});

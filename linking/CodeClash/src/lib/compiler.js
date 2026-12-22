@@ -88,7 +88,7 @@ export function validateFileName(raw) {
 
 export { LEVELS };
 
-// Live draft updates carry one primary source per language. Resolve names before
+// Legacy mirrors carry one primary source per language. Resolve names before
 // values so an intentionally cleared primary file never falls back to another.
 export function getSubmissionFiles(files) {
   const names = Object.keys(files || {});
@@ -108,4 +108,31 @@ export function selectCode(files = {}) {
     cssCode: files[css] ?? "",
     jsCode: files[js] ?? "",
   };
+}
+
+export function workspaceSnapshot(files) {
+  return Object.entries(files).map(([filename, content]) => ({ filename, content }));
+}
+
+export function recoverWorkspace(template, draft) {
+  if (draft === null) return template;
+  if (Array.isArray(draft?.sourceFiles) && draft.sourceFiles.length) {
+    const files = Object.create(null);
+    for (const file of draft.sourceFiles) {
+      if (!file?.filename || typeof file.filename !== "string" ||
+          typeof file.content !== "string" || Object.hasOwn(files, file.filename)) {
+        throw new Error("Incomplete draft");
+      }
+      files[file.filename] = file.content;
+    }
+    return files;
+  }
+  if (draft?.status !== "Draft" || draft.sourceFiles != null) throw new Error("Invalid draft");
+  const files = { ...template };
+  const primary = getSubmissionFiles(template);
+  for (const [type, fallback] of [["html", "index.html"], ["css", "styles.css"], ["js", "script.js"]]) {
+    const code = draft[type + "Code"];
+    if (typeof code === "string" && (primary[type] || code)) files[primary[type] || fallback] = code;
+  }
+  return files;
 }
