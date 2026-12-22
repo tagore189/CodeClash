@@ -75,6 +75,12 @@ function buildParticipantPreview(participant) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:20px;font-family:system-ui,sans-serif}${css}</style></head><body>${html}<script>${js}</script></body></html>`;
 }
 
+function reviewLabel(row) {
+  if (row.status === "Draft") return "Draft";
+  if (row.status !== "Submitted") return "Status unknown";
+  return row.score == null ? "Submitted" : row.score + " pts";
+}
+
 function ReviewDialog({ row, close, grade, grading }) {
   const dialog = useRef(null);
   const [tab, setTab] = useState("html");
@@ -89,7 +95,7 @@ function ReviewDialog({ row, close, grade, grading }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || row.status === "Draft") return;
+    if (busy || row.status !== "Submitted") return;
     setBusy(true);
     setError("");
     try {
@@ -115,7 +121,7 @@ function ReviewDialog({ row, close, grade, grading }) {
     </div>
     {tab === "preview" ? <PreviewPanel document={buildParticipantPreview(row)} /> :
       <pre tabIndex={0}><code>{row[tab + "Code"] || "No code in this file"}</code></pre>}
-    {row.status === "Draft" ? <Badge>Draft</Badge> :
+    {row.status !== "Submitted" ? <Badge>{reviewLabel(row)}</Badge> :
       <form className="ops-row" onSubmit={submit}>
         <label>Score (0–100)<Input name="score" type="number" min="0" max="100" step="any"
           defaultValue={row.score ?? ""} required disabled={busy} /></label>
@@ -130,13 +136,13 @@ const SubmissionRow = memo(function SubmissionRow({ row, rank, open }) {
     <div>
       <h3>{rank && <span className="ops-rank">#{rank} </span>}{row.username}</h3>
       <p>{row.challengeTitle} · {row.level}</p>
-      {row.status !== "Draft" && row.submittedAt && <small>{new Date(row.submittedAt).toLocaleString()}</small>}
+      {row.status === "Submitted" && row.submittedAt && <small>{new Date(row.submittedAt).toLocaleString()}</small>}
       {row.timestamp && <small>Last update {new Date(row.timestamp).toLocaleTimeString()}</small>}
     </div>
     <div className="ops-row">
-      <Badge>{row.status === "Draft" ? "Draft" : row.score == null ? "Submitted" : row.score + " pts"}</Badge>
+      <Badge>{reviewLabel(row)}</Badge>
       <Button variant="secondary" size="sm" onClick={() => open({ userId: row.userId, id: row._id })}><Code2 size={16} />Review</Button>
-      {row.status !== "Draft" &&
+      {row.status === "Submitted" &&
         <Button size="sm" onClick={() => open({ userId: row.userId, id: row._id, grading: true })}><Pencil size={15} />{row.score == null ? "Grade" : "Edit score"}</Button>}
     </div>
   </article>;
@@ -161,7 +167,7 @@ export default function ReviewWorkspace({ ranked, challengeId, level, search = "
       const list = await getSubmissions();
       if (version !== revision.current) return;
       setRows(list.filter(item => (!challengeId || item.challengeId === challengeId) &&
-        (!ranked || item.status !== "Draft")));
+        (!ranked || item.status === "Submitted")));
       setError("");
     } catch (err) {
       if (version !== revision.current) return;
@@ -216,7 +222,7 @@ export default function ReviewWorkspace({ ranked, challengeId, level, search = "
   const groups = ranked ? LEVELS.filter(name => !filter || name === filter).map(name => ({
     name, records: matches.filter(row => row.level === name).sort((a,b) => (b.score ?? 0) - (a.score ?? 0)),
   })) : [{ name: "Submissions", records: matches }];
-  const graded = submissions.filter(row => row.score != null && row.status !== "Draft");
+  const graded = submissions.filter(row => row.score != null && row.status === "Submitted");
   const average = graded.length ? (graded.reduce((sum, row) => sum + row.score, 0) / graded.length).toFixed(1) : null;
 
   return <main className="ops">

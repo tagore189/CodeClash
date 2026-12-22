@@ -60,7 +60,8 @@ export async function getSubmissions() {
       level: e.contest?.level || e.level || "Beginner",
       score: e.score ?? null,
       submittedAt: e.submittedAt || e.createdAt || null,
-      status: e.status === "Draft" ? "Draft" : e.evaluated === true ? "graded" : (typeof e.score === "number" ? "graded" : "submitted"),
+      // A score alone cannot establish that a legacy record was finalized.
+      status: e.status === "Submitted" || e.status === "Draft" ? e.status : "Unknown",
       challengeId: e.contest?._id || e.contestId || null,
       challengeTitle: e.contest?.title || e.challengeTitle || "Untitled",
       // Keep original code fields - these should match your MongoDB fields exactly

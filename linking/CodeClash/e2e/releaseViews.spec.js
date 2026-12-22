@@ -118,3 +118,19 @@ test("draft cannot be graded and review selection does not leak code", async ({ 
     await page.keyboard.press("Escape");
   }
 });
+
+test("legacy records remain reviewable but cannot be graded or ranked", async ({ page }) => {
+  await fixtures(page, "light");
+  const legacy = { ...rows[0], username: "Legacy", user: "legacy-id", status: undefined, evaluated: true };
+  await page.route("**/api/submissions", route => route.fulfill({ json: { data: [legacy, rows[1]] } }));
+  await page.goto("/monitor");
+  const record = page.getByRole("article").filter({ hasText: "Legacy" });
+  await expect(record).toContainText("Status unknown");
+  await expect(record.getByRole("button", { name: /Grade|Edit score/ })).toHaveCount(0);
+  await record.getByRole("button", { name: "Review" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Status unknown");
+  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+  await page.goto("/leaderboard/Beginner");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("Mira");
+});

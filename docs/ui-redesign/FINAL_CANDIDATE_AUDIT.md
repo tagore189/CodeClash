@@ -16,7 +16,24 @@ Reviewed base: `9af54c56f6d9f9698547407632a7acb1b693c250` (`feature/ui-redesign-
 
 The existing preview origin, sandbox and CSP are unchanged. Existing auth modes, feature configuration and schemas are unchanged; Product Arena remains disabled. The new conflict status is an intentional, documented error response, and the new finalized-only query is an intentional integrity constraint.
 
-## Evidence
+## Follow-up verification on 22 December 2026
+
+Starting from draft PR #1 at `8c3b1128`, the host monitor now requires an explicit `Submitted` status for grading, rankings and grade statistics. A score or evaluation flag alone cannot establish finalization. Hosts can still inspect records with missing or unrecognized statuses under **Status unknown**. No stored records changed.
+
+- Node 24.24.0, MongoDB 7.0.14, Chromium 158.0.8127.0. The MongoDB 8.0.12 binary failed its CPU detection check in this environment. MongoDB 7 ran with Unix sockets and diagnostic collection disabled. Chromium used a temporary executable override. No lockfile or launch configuration changes were retained.
+- Backend passed 295/295 with zero skips, including the MongoDB integration suites. Frontend passed 56/56, lint and the production build.
+- All 24 Chromium fixture tests passed, including the read-only legacy record case and viewport checks from 320 to 1440 pixels. The counts-only query below was tested on synthetic records.
+- Both legacy bearer and session cookie browser workflows passed against the real local backend and a disposable replica set. The test now waits for the exact connected state and a new socket, then reloads the host monitor after finalization and checks the offline edit in the grading dialog. Both synthetic browser databases were dropped.
+- These results supersede the database failures recorded below. They do not diagnose startup on a separate Windows installation or validate a hosted database.
+
+To repeat the integration checks, use a fresh disposable single-node replica set with a writable primary at `127.0.0.1:27018` named `rs0`. Use installed project dependencies and a Playwright-compatible Chromium. From `Backend/unified` in a POSIX shell with ports 5000, 5173 and 4174 free, run
+
+```sh
+NODE_ENV=test CODECLASH_INTEGRATION_MONGO_URI='mongodb://127.0.0.1:27018/?replicaSet=rs0' node --test
+node scripts/run-phase3b4-browser.mjs
+```
+
+## Initial audit evidence
 
 Dependencies were installed using the unchanged lockfiles; both lockfile Git blob hashes matched the audited base. The checkout was reconstructed from GitHub source and binary files because direct git clone failed certificate verification. No TLS checks were disabled. 220 unchanged source and asset blobs were hash-verified against the base tree; only intentional edits differed among retrieved tracked files.
 
@@ -45,6 +62,18 @@ node test/verifyDesignShowcase.mjs
 
 The Socket.IO fixture imports the already-pinned backend Socket.IO dependency. It is a transport-level regression, not a database or backend authorization test. Unacknowledged updates are best effort, may be rejected by server room/deadline checks, and cannot guarantee recovery after page reload or a lost browser tab. Final HTTP submission remains authoritative. Extra files are not included in the legacy submission even if they affect the preview: participants must consolidate required code into the primary sources before submission.
 
-Before merging, run the real MongoDB-backed tests and the existing `Backend/unified/scripts/run-phase3b4-browser.mjs` in both test authentication modes with a verified disposable rs0 on loopback 27018, including the updated offline-edit test. Confirm the source of the earlier MongoDB startup problem on the intended local machine; do not modify any existing database or persistent environment. Review actual existing legacy submission statuses without exposing user data. Re-run regression tests if code changes.
+Before merging, review existing legacy submission statuses with authorized read-only access and decide how to handle the single-file-per-language limitation. No live data was accessed. This aggregation reports counts only and keeps unknown values out of the output.
+
+```js
+db.submissions.aggregate([
+  { $group: {
+    _id: {
+      status: { $cond: [{ $in: ["$status", ["Draft", "Submitted"]] }, "$status", "Unknown"] },
+      evaluated: { $eq: [{ $ifNull: ["$evaluated", false] }, true] }
+    },
+    count: { $sum: 1 }
+  } }
+])
+```
 
 Before release, the hosting gates in [DEPLOYMENT.md](../../DEPLOYMENT.md) and the [previous release report](FINAL_RELEASE_READINESS_REPORT.md) remain required: hosted OAuth/Cloudinary, HTTPS/reverse proxy/CSP, isolated runner, Atlas capacity, encrypted backup and restore, cross-browser and manual assistive-technology review. No production-ready claim is made.

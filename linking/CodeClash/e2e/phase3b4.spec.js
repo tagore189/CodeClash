@@ -114,8 +114,8 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await expect(connectionStatus).toHaveClass(/disconnected/, { timeout: 10000 });
   await participant.locator("textarea.cc-code-editor").fill("<h1>Edited while offline</h1>");
   await participantContext.setOffline(false);
-  await expect(connectionStatus).toHaveClass(/connected/, { timeout: 20000 });
-  expect(participantSockets.length).toBeGreaterThanOrEqual(socketCountBeforeReconnect);
+  await expect(connectionStatus).toHaveText("Connected", { timeout: 20000 });
+  await expect.poll(() => participantSockets.length).toBeGreaterThan(socketCountBeforeReconnect);
   await expect.poll(() => monitorFrames.some(frame =>
     frame.includes("participant-code-update") && frame.includes("Edited while offline")),
     { timeout: 15000 }).toBe(true);
@@ -130,10 +130,12 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   expect((await submissionResponse).status()).toBe(201);
   await expect(participant).toHaveURL(/\/leaderboard$/);
 
-  await monitor.getByRole("button", { name: "Refresh" }).click();
+  // Discard live socket state so grading must read the finalized database record.
+  await monitor.reload();
   const participantRow = monitor.getByRole("article").filter({ hasText: participantName });
   await expect(participantRow).toBeVisible({ timeout: 15000 });
   await participantRow.getByRole("button", { name: "Grade" }).click();
+  await expect(monitor.locator("pre")).toContainText("Edited while offline");
   const scoreInput = monitor.locator('input[type="number"]');
   await scoreInput.fill("95");
   await scoreInput.press("Enter");
