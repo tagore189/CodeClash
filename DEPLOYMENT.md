@@ -1,5 +1,7 @@
 # CodeClash deployment preparation
 
+For the separate V2 pilot on the audit branch, follow [STAGING.md](STAGING.md). The production release instructions below remain separate.
+
 The [V2 checkpoint](docs/ui-redesign/FINAL_RELEASE_READINESS_REPORT.md) has local verification only. Keep release/core-production, manual deployment, production bearer authentication, disabled Product Arena and separate HTTPS preview hosting unchanged. Provider readiness, capacity and restore verification remain open.
 
 ## Status and architecture

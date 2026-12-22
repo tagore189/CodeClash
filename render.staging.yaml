@@ -1,0 +1,67 @@
+# Select this Blueprint path on fix/v2-release-audit. Keep the release Blueprint separate.
+services:
+  - type: web
+    name: codeclash-stage-189
+    runtime: node
+    region: singapore
+    plan: free
+    branch: fix/v2-release-audit
+    autoDeployTrigger: 'off'
+    buildCommand: npm ci --omit=dev --prefix Backend/unified && npm ci --include=dev --prefix linking/CodeClash && npm run build --prefix linking/CodeClash
+    startCommand: node Backend/unified/scripts/check-staging.mjs && npm start --prefix Backend/unified
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: '24.24.0'
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGINS
+        value: https://codeclash-stage-189.onrender.com
+      - key: EXECUTABLE_PREVIEW_ORIGIN
+        value: https://codeclash-runner-189.onrender.com
+      - key: IMAGE_STORAGE_PROVIDER
+        value: cloudinary
+      - key: PRODUCT_ARENA_ENABLED
+        value: 'false'
+      - key: HTTP_SESSION_AUTH_ENABLED
+        value: 'false'
+      - key: RATE_LIMIT_STORE
+        value: mongodb
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+  - type: web
+    runtime: static
+    name: codeclash-runner-189
+    branch: fix/v2-release-audit
+    autoDeployTrigger: 'off'
+    rootDir: preview-runner
+    buildCommand: node build.mjs
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: '24.24.0'
+      - key: PREVIEW_PARENT_ORIGIN
+        value: https://codeclash-stage-189.onrender.com
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: >-
+          default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors https://codeclash-stage-189.onrender.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data: blob:; frame-src blob: data:; worker-src 'none';
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=(), usb=()
