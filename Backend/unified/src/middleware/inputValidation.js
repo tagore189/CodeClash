@@ -14,6 +14,7 @@ const SUBMISSION_FIELDS = new Set([
   "userId",
   "username",
   "email",
+  "sourceFiles",
   "htmlCode",
   "cssCode",
   "jsCode",
@@ -129,6 +130,24 @@ export function validateLegacySubmissionBody(body) {
     !/^[a-f\d]{24}$/i.test(body.contestId)
   ) {
     return "contestId must be a valid identifier";
+  }
+  if (body.sourceFiles !== undefined) {
+    if (["htmlCode", "cssCode", "jsCode"].some(key => Object.hasOwn(body, key))) {
+      return "Send sourceFiles or individual code fields, not both";
+    }
+    if (!Array.isArray(body.sourceFiles) || !body.sourceFiles.length) {
+      return "sourceFiles must contain at least one file";
+    }
+    const { error } = parseChallengeFiles(body.sourceFiles);
+    if (error) return error;
+    const names = new Set();
+    for (const { filename } of body.sourceFiles) {
+      if (!filename.trim() || filename === "." || filename === ".." ||
+          /[\x00-\x1f\x7f]/.test(filename) || names.has(filename)) {
+        return "Use unique, non-empty filenames without control characters";
+      }
+      names.add(filename);
+    }
   }
   for (const field of ["htmlCode", "cssCode", "jsCode"]) {
     if (body[field] !== undefined && (typeof body[field] !== "string" || body[field].length > 100000)) {

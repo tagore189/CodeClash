@@ -104,3 +104,27 @@ test("submission manifest reports all unrepresented files without modifying inpu
   });
   assert.deepEqual(getSubmissionFiles({}).excluded, []);
 });
+
+test("file names cannot contain paths or control characters", () => {
+  for (const name of ["../x.js", "dir\\x.css", "bad\nname.html"]) {
+    assert.equal(validateFileName(name).ok, false);
+  }
+});
+
+test("workspace preview preserves inline code, extra files and literal replacement patterns", async () => {
+  const { buildWorkspacePreview } = await import("../src/lib/workspacePreview.js");
+  const page = buildWorkspacePreview({
+    "other.html": "secondary page",
+    "index.html": "<html><head><style>body{margin:0}</style></head><body><script>init()</script></body></html>",
+    "styles.css": "body{color:red}",
+    "extra.css": "body{color:blue}",
+    "script.js": "first()",
+    "extra.js": "second('$&')",
+  });
+  assert.ok(!page.includes("secondary page"));
+  for (const part of ["margin:0", "color:red", "color:blue", "init()", "first()", "second('$&')"]) {
+    assert.ok(page.includes(part), part);
+  }
+  assert.ok(page.indexOf("color:red") < page.indexOf("color:blue"));
+  assert.ok(page.indexOf("first()") < page.indexOf("second("));
+});

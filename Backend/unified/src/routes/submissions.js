@@ -29,7 +29,7 @@ router.get("/", authenticateToken, async (req, res) => {
     const filter = req.user.role === "host"
       ? { contest: { $in: await Challenge.distinct("_id", { createdBy: req.user._id }) } }
       : { user: req.user._id };
-    const rows = await Submission.find(filter)
+    const rows = await Submission.find(filter, { "sourceFiles.content": 0 })
       .populate("contest", "title level")
       .populate("user", "username")
       .sort({ submittedAt: -1 })
@@ -41,6 +41,39 @@ router.get("/", authenticateToken, async (req, res) => {
     return respondWithInternalError(req, res, error, { message: "Unable to list submissions." });
   }
 });
+
+// Fetch the complete snapshot only when an authorized host opens a review.
+router.get("/:id/files", authenticateToken, requireRole("host"), async (req, res) => {
+  if (!isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid submission identifier" });
+  try {
+    const owned = await Challenge.distinct("_id", { createdBy: req.user._id });
+    const row = await Submission.findOne({
+      _id: req.params.id, contest: { $in: owned }, status: "Submitted",
+    }, { sourceFiles: 1 }, { lean: true });
+    if (!row?.sourceFiles?.length) return res.status(404).json({ message: "Submission files unavailable" });
+    res.set("Cache-Control", "no-store");
+    return res.json({ data: row.sourceFiles });
+  } catch (error) {
+    return respondWithInternalError(req, res, error, { message: "Unable to read submission files." });
+  }
+});
+
+// Preserve the primary sources expected by older clients without accepting
+// a second, potentially contradictory copy from the participant.
+function submissionSources(body) {
+  const { sourceFiles, htmlCode = "", cssCode = "", jsCode = "" } = body;
+  if (!sourceFiles) return { htmlCode, cssCode, jsCode };
+  function primary(pattern, preferred) {
+    const files = sourceFiles.filter(file => pattern.test(file.filename));
+    return (files.find(file => preferred.test(file.filename)) ?? files[0])?.content ?? "";
+  }
+  return {
+    sourceFiles,
+    htmlCode: primary(/\.html$/, /index|main/),
+    cssCode: primary(/\.css$/, /index|main|style/),
+    jsCode: primary(/\.(js|ts)$/, /index|main|script/),
+  };
+}
 
 // Check if a user has already participated in a contest
 router.get("/check", authenticateToken, async (req, res) => {
@@ -63,7 +96,7 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
   try {
     const validationError = validateLegacySubmissionBody(req.body);
     if (validationError) return res.status(400).json({ message: validationError });
-    const { contestId, htmlCode, cssCode, jsCode, level } = req.body;
+    const { contestId, level } = req.body;
 
     // Check if contest exists
     const contest = await Challenge.findById(contestId);
@@ -77,11 +110,15 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
     // Check for existing submission
     const existingSubmission = await Submission.findOne({ 
       user: req.user._id,
-      contest: contestId 
-    });
+      contest: contestId
+    }, { status: 1 }, { lean: true });
     
     if (existingSubmission && existingSubmission.status === 'Submitted') {
       return res.status(400).json({ message: "You have already submitted for this contest" });
+    }
+
+    if (existingSubmission && existingSubmission.status !== "Draft") {
+      return res.status(409).json({ message: "Existing submission status is unknown. Contact the host before retrying." });
     }
 
     // Create or update submission with proper validation
@@ -91,9 +128,7 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
       "Participant";
     const submissionData = {
       username,
-      htmlCode: htmlCode || "",
-      cssCode: cssCode || "",
-      jsCode: jsCode || "",
+      ...submissionSources(req.body),
       level: level || "Beginner",
       status: 'Submitted',
       score: null,
@@ -108,7 +143,7 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
           _id: existingSubmission._id,
           user: req.user._id,
           contest: contestId,
-          status: { $ne: "Submitted" },
+          status: "Draft",
         },
         { $set: submissionData },
         { returnDocument: "after", runValidators: true },

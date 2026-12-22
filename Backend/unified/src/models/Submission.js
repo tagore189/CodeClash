@@ -16,6 +16,13 @@ const submissionSchema = new mongoose.Schema(
       ref: "Challenge",
       required: true
     },
+    sourceFiles: {
+      type: [new mongoose.Schema({
+        filename: { type: String, required: true, maxlength: 128 },
+        content: { type: String, maxlength: 100000 },
+      }, { _id: false })],
+      default: undefined,
+    },
     htmlCode: { type: String, default: "" },
     cssCode: { type: String, default: "" },
     jsCode: { type: String, default: "" },

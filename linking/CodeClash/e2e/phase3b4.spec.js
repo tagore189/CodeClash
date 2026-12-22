@@ -106,6 +106,12 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await expect(monitor.locator("pre")).toContainText("Live browser update");
   await monitor.getByRole("button", { name: "Preview", exact: true }).click();
   await expect(monitor.frameLocator("iframe").frameLocator("iframe").locator("h1")).toHaveText("Live browser update");
+  // A monitor poll replaces the temporary live ID with the stored draft ID.
+  // The open preview must survive that refresh without reverting to HTML.
+  await monitor.waitForResponse(response => response.url().endsWith("/api/submissions") &&
+    response.request().method() === "GET" && response.ok(), { timeout: 20000 });
+  await expect(monitor.getByRole("button", { name: "Preview", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(monitor.frameLocator("iframe").frameLocator("iframe").locator("h1")).toHaveText("Live browser update");
   await monitor.keyboard.press("Escape");
   const socketCountBeforeReconnect = participantSockets.length;
   const connectionStatus = participant.locator(".cc-connection-status");
@@ -120,6 +126,10 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
     frame.includes("participant-code-update") && frame.includes("Edited while offline")),
     { timeout: 15000 }).toBe(true);
 
+  participant.once("dialog", dialog => dialog.accept("extra.js"));
+  await participant.getByRole("button", { name: "Add file" }).click();
+  const additionalCode = "document.querySelector('h1').textContent = 'Extra file executed';";
+  await participant.getByRole("textbox", { name: "Edit extra.js" }).fill(additionalCode);
   const participantName = participantEmail.split("@")[0];
   participant.on("dialog", (dialog) => dialog.accept());
   const submissionResponse = participant.waitForResponse((response) =>
@@ -136,6 +146,10 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await expect(participantRow).toBeVisible({ timeout: 15000 });
   await participantRow.getByRole("button", { name: "Grade" }).click();
   await expect(monitor.locator("pre")).toContainText("Edited while offline");
+  await monitor.getByLabel("Submitted file").selectOption({ label: "extra.js" });
+  await expect(monitor.locator("pre")).toHaveText(additionalCode);
+  await monitor.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(monitor.frameLocator("iframe").frameLocator("iframe").locator("h1")).toHaveText("Extra file executed");
   const scoreInput = monitor.locator('input[type="number"]');
   await scoreInput.fill("95");
   await scoreInput.press("Enter");

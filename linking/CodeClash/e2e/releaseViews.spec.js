@@ -134,3 +134,25 @@ test("legacy records remain reviewable but cannot be graded or ranked", async ({
   await expect(page.getByRole("article")).toHaveCount(1);
   await expect(page.getByRole("article")).toContainText("Mira");
 });
+
+test("incomplete file reviews block grading and can be reopened", async ({ page }) => {
+  await fixtures(page, "light");
+  const sourceFiles = [{ filename: "index.html" }, { filename: "extra.js" }];
+  const record = { ...rows[3], sourceFiles };
+  await page.route("**/api/submissions", route => route.fulfill({ json: { data: [record] } }));
+  let complete = false;
+  await page.route("**/api/submissions/s3/files", route => route.fulfill({ json: {
+    data: sourceFiles.slice(0, complete ? 2 : 1).map(file => ({ ...file, content: "" })),
+  } }));
+  await page.goto("/monitor");
+  const grade = page.getByRole("button", { name: "Grade", exact: true });
+  await grade.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Could not load all files");
+  await expect(dialog.getByRole("spinbutton")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  complete = true;
+  await grade.click();
+  await expect(dialog.getByRole("spinbutton")).toBeFocused();
+  await expect(dialog.locator("pre")).toHaveText("Empty file");
+});

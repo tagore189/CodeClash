@@ -1,6 +1,7 @@
 // src/components/Compiler.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { buildWorkspacePreview } from "../lib/workspacePreview";
 import axios from "axios";
 import "../styles/CompilerWorkspace.css";
 import API_BASES from "../api/apiConfig";
@@ -8,7 +9,7 @@ import { getChallengeById } from "../api/challenges";
 import { csrfHeaders } from "../api/csrf";
 import { createRealtimeSocket } from "../api/realtimeSocket";
 import {
-  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, selectCode, getSubmissionFiles,
+  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, selectCode,
   isCompetitionEnded,
   computeDraftState,
 } from "../lib/compiler";
@@ -196,7 +197,7 @@ function CompilerSession({ challengeId }) {
 
         setChallenge(challengeData);
         if (challengeData.files && challengeData.files.length > 0) {
-          const initialFiles = {};
+          const initialFiles = Object.create(null);
           challengeData.files.forEach(
             (f) => (initialFiles[f.filename] = f.content ?? "")
           );
@@ -219,77 +220,8 @@ function CompilerSession({ challengeId }) {
     return () => { cancelled = true; };
   }, [challengeId, navigate]);
 
-  // Construct iframe srcDoc dynamically
-  const srcDoc = useMemo(() => {
-    const htmlFiles = Object.keys(files).filter(f => f.endsWith('.html'));
-    const cssFiles = Object.keys(files).filter(f => f.endsWith('.css'));
-    const jsFiles = Object.keys(files).filter(f => f.endsWith('.js') || f.endsWith('.ts'));
+  const srcDoc = useMemo(() => buildWorkspacePreview(files), [files]);
 
-    const mainHtmlFile = htmlFiles.find(f => f.includes('index') || f.includes('main')) || htmlFiles[0];
-
-    if (!mainHtmlFile) {
-      return `
-        <!DOCTYPE html>
-        <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Preview</title>
-            ${cssFiles.map(css => `<style>${files[css]}</style>`).join('\n')}
-          </head>
-          <body>
-            <div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: No Title</div>
-            <h1>No HTML file found</h1>
-            <p>Please create an HTML file to see the preview.</p>
-            ${jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n')}
-          </body>
-        </html>
-      `;
-    }
-
-    let htmlContent = files[mainHtmlFile];
-    const titleMatch = htmlContent.match(/<title[^>]*>(.*?)<\/title>/i);
-    const extractedTitle = titleMatch ? titleMatch[1].trim() : null;
-
-    if (!htmlContent.includes('<!DOCTYPE html>') && !htmlContent.includes('<html')) {
-      htmlContent = `
-        <!DOCTYPE html>
-        <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Preview</title>
-            ${cssFiles.map(css => `<style>${files[css]}</style>`).join('\n')}
-          </head>
-          <body>
-            <div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: ${extractedTitle || 'No Title'}</div>
-            ${htmlContent}
-            ${jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n')}
-          </body>
-        </html>
-      `;
-    } else {
-      const cssInjection = cssFiles.map(css => `<style>${files[css]}</style>`).join('\n');
-      const jsInjection = jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n');
-
-      if (cssInjection && !htmlContent.includes('<style>')) {
-        htmlContent = htmlContent.replace('</head>', `${cssInjection}\n</head>`);
-      }
-
-      if (jsInjection && !htmlContent.includes('<script>')) {
-        htmlContent = htmlContent.replace('</body>', `${jsInjection}\n</body>`);
-      }
-
-      const titleDisplay = `<div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: ${extractedTitle || 'No Title'}</div>`;
-      if (!htmlContent.includes('<body>')) {
-        htmlContent = htmlContent.replace(/(<html[^>]*>)/i, `$1\n  <body>\n    ${titleDisplay}\n`).replace(/(<\/html>)/i, `\n  </body>\n$1`);
-      } else {
-        htmlContent = htmlContent.replace(/(<body[^>]*>)/i, `$1\n    ${titleDisplay}`);
-      }
-    }
-
-    return htmlContent;
-  }, [files]);
 
   // Keep edits in memory across disconnections. On every reconnect, replay
   // the latest edited snapshot (never the untouched initial challenge files).
@@ -364,7 +296,7 @@ function CompilerSession({ challengeId }) {
     setSubmissionResult(null);
     setSubmissionPending(true);
     const contestId = challenge._id || challenge.id;
-    const { htmlCode, cssCode, jsCode } = selectCode(files);
+
     const startedAt = sessionStorage.getItem("compilerStartedAt");
 
     const submissionPayload = {
@@ -372,9 +304,7 @@ function CompilerSession({ challengeId }) {
       username: username,
       email: email || null,
       contestId: contestId,
-      htmlCode: htmlCode || "",
-      cssCode: cssCode || "",
-      jsCode: jsCode || "",
+      sourceFiles: Object.entries(files).map(([filename, content]) => ({ filename, content })),
       level: selectedLevel || "Beginner",
       startedAt: startedAt || new Date().toISOString(),
     };
@@ -401,6 +331,8 @@ function CompilerSession({ challengeId }) {
       let errorMessage = "Failed to submit code";
       if (status === 500) {
         errorMessage = "The server could not process your submission. Please try again.";
+      } else if (status === 413) {
+        errorMessage = "Submission too large. Reduce the total file size and try again.";
       } else if (status === 422) {
         errorMessage = "This competition has ended.";
       } else if (status === 400) {
@@ -429,8 +361,9 @@ function CompilerSession({ challengeId }) {
 
   // Add file
   const handleAddFile = () => {
+    if (Object.keys(files).length >= 20) return alert("A submission can contain up to 20 files.");
     const input = prompt(
-      "Enter filename with extension (e.g., index.html). Allowed: html, css, js. Only one primary file per language is submitted; additional files are not included."
+      "Enter filename with extension (e.g., index.html). Allowed: html, css, js. All files are included in your final submission."
     );
     if (!input) return;
     const { ok, error, baseName, fileType } = validateFileName(input.trim());
@@ -443,6 +376,7 @@ function CompilerSession({ challengeId }) {
       counter++;
     }
 
+    if (fileName.length > 128) return alert("Use a filename of 128 characters or fewer.");
     updateFiles({ ...files, [fileName]: getDefaultContent(fileType) });
     setActiveTab(fileName);
     setMobileTab("editor");
@@ -560,7 +494,7 @@ function CompilerSession({ challengeId }) {
         error={submissionResult?.type === "error" ? submissionResult.message : null}
         isLoggedIn={localStorage.getItem("loggedIn") === "true"}
         challengeEnded={expired}
-        excludedFiles={getSubmissionFiles(files).excluded}
+        fileNames={Object.keys(files)}
       />
       {pasteWarning && (
         <div className="cc-paste-warning-toast" role="alert">

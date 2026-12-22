@@ -2,7 +2,8 @@ import "../styles/CompilerWorkspace.css";
 import { memo, useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { RefreshCcw, Trophy, Activity, Code2, Pencil } from "lucide-react";
-import { getSubmissions, gradeSubmission } from "../api/leaderboard";
+import { buildWorkspacePreview } from "../lib/workspacePreview";
+import { getSubmissions, getSubmissionFiles, gradeSubmission } from "../api/leaderboard";
 import { getChallengeById } from "../api/challenges";
 import { createRealtimeSocket } from "../api/realtimeSocket";
 import { LEVELS } from "../lib/compiler";
@@ -84,18 +85,37 @@ function reviewLabel(row) {
 function ReviewDialog({ row, close, grade, grading }) {
   const dialog = useRef(null);
   const [tab, setTab] = useState("html");
+  const [snapshot, setSnapshot] = useState(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [fileIndex, setFileIndex] = useState(0);
+  const needsFiles = Boolean(row.sourceNames?.length);
+  const complete = snapshot && snapshot.length === row.sourceNames?.length &&
+    snapshot.every((file, index) => file.filename === row.sourceNames[index]);
+  const ready = !needsFiles || complete;
+  useEffect(() => {
+    if (!needsFiles) return;
+    const controller = new AbortController();
+    getSubmissionFiles(row._id, controller.signal).then(files => {
+      if (!controller.signal.aborted) setSnapshot(files);
+    }).catch(() => {
+      if (!controller.signal.aborted) setLoadFailed(true);
+    });
+    return () => controller.abort();
+  }, [needsFiles, row._id]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useLayoutEffect(() => {
     const node = dialog.current;
     node.showModal();
-    if (grading) node.querySelector("input")?.focus();
     return () => { if (node.open) node.close(); };
-  }, [grading]);
+  }, []);
+  useEffect(() => {
+    if (grading && ready) dialog.current.querySelector("input")?.focus();
+  }, [grading, ready]);
 
   async function submit(event) {
     event.preventDefault();
-    if (busy || row.status !== "Submitted") return;
+    if (!ready || busy || row.status !== "Submitted") return;
     setBusy(true);
     setError("");
     try {
@@ -114,19 +134,42 @@ function ReviewDialog({ row, close, grade, grading }) {
         <h2 id="ops-participant">{row.username}</h2></div>
       <Button variant="secondary" onClick={close} disabled={busy}>Close</Button>
     </div>
-    <div className="ops-row">
-      {["html", "css", "js", "preview"].map(name =>
-        <Button key={name} size="sm" variant={name === tab ? "primary" : "secondary"}
-          aria-pressed={tab === name} onClick={() => setTab(name)}>{name === "preview" ? "Preview" : name.toUpperCase()}</Button>)}
-    </div>
-    {tab === "preview" ? <PreviewPanel document={buildParticipantPreview(row)} /> :
-      <pre tabIndex={0}><code>{row[tab + "Code"] || "No code in this file"}</code></pre>}
-    {row.status !== "Submitted" ? <Badge>{reviewLabel(row)}</Badge> :
-      <form className="ops-row" onSubmit={submit}>
-        <label>Score (0–100)<Input name="score" type="number" min="0" max="100" step="any"
-          defaultValue={row.score ?? ""} required disabled={busy} /></label>
-        <Button type="submit" loading={busy}>{busy ? "Saving..." : "Save score"}</Button>
-      </form>}
+    {!ready && (loadFailed || snapshot
+      ? <Alert tone="error">Could not load all files. Close and reopen this review to retry.</Alert>
+      : <p role="status">Loading submission files…</p>)}
+    {ready && <>
+      {snapshot ? <>
+        <div className="ops-row">
+          <Select aria-label="Submitted file" value={fileIndex} style={{ minWidth: 0, maxWidth: "100%" }}
+            onChange={event => { setFileIndex(Number(event.target.value)); setTab("source"); }}>
+            {snapshot.map((file, index) =>
+              <option key={file.filename} value={index}>{file.filename}</option>)}
+          </Select>
+          <Button size="sm" variant="secondary" aria-pressed={tab === "preview"}
+            onClick={() => setTab(tab === "preview" ? "source" : "preview")}>
+            {tab === "preview" ? "View source" : "Preview"}
+          </Button>
+        </div>
+        {tab === "preview"
+          ? <PreviewPanel document={buildWorkspacePreview(Object.fromEntries(
+              snapshot.map(file => [file.filename, file.content])))} />
+          : <pre tabIndex={0}><code>{snapshot[fileIndex].content || "Empty file"}</code></pre>}
+      </> : <>
+        <div className="ops-row">
+          {["html", "css", "js", "preview"].map(name =>
+            <Button key={name} size="sm" variant={name === tab ? "primary" : "secondary"}
+              aria-pressed={tab === name} onClick={() => setTab(name)}>{name === "preview" ? "Preview" : name.toUpperCase()}</Button>)}
+        </div>
+        {tab === "preview" ? <PreviewPanel document={buildParticipantPreview(row)} /> :
+          <pre tabIndex={0}><code>{row[tab + "Code"] || "No code in this file"}</code></pre>}
+      </>}
+      {row.status !== "Submitted" ? <Badge>{reviewLabel(row)}</Badge> :
+        <form className="ops-row" onSubmit={submit}>
+          <label>Score (0–100)<Input name="score" type="number" min="0" max="100" step="any"
+            defaultValue={row.score ?? ""} required disabled={busy} /></label>
+          <Button type="submit" loading={busy}>{busy ? "Saving..." : "Save score"}</Button>
+        </form>}
+    </>}
     {error && <Alert tone="error">{error}</Alert>}
   </dialog>;
 }
@@ -258,6 +301,8 @@ export default function ReviewWorkspace({ ranked, challengeId, level, search = "
         <SubmissionRow key={row._id} row={row} rank={ranked ? index + 1 : null} open={setSelected} />)}</div> :
         <EmptyState title={term ? "No matching participants" : "No submissions yet"} />}
     </section>)}
-    {active && <ReviewDialog key={selected.id} row={active} grading={selected.grading} close={() => setSelected(null)} grade={grade} />}
+    {/* A live draft gains a database ID during polling. Keep the host's tab
+        until finalization, then mount a fresh review for the saved files. */}
+    {active && <ReviewDialog key={active.status === "Draft" ? "draft:" + selected.id : active.status + ":" + active._id} row={active} grading={selected.grading} close={() => setSelected(null)} grade={grade} />}
   </main>;
 }

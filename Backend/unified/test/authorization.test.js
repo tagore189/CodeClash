@@ -565,7 +565,7 @@ test("a competing finalization returning no updated document is never reported a
   override(t, Challenge, "findById", async () => ({ _id: challengeId }));
   override(t, Submission, "findOne", async () => ({ _id: "64b000000000000000000004", status: "Draft" }));
   override(t, Submission, "findOneAndUpdate", async (filter) => {
-    assert.deepEqual(filter.status, { $ne: "Submitted" });
+    assert.equal(filter.status, "Draft");
     return null;
   });
   const res = responseStub();
@@ -607,4 +607,80 @@ test("public standings only query finalized and evaluated submissions", async (t
   await invokeRoute(leaderboardRouter, "get", "/", request(), res);
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.body.data, []);
+});
+
+test("snapshot submission preserves order, empty primary files and legacy mirrors", async t => {
+  override(t, User, "findById", async id => ({ _id: id, role: "participant" }));
+  override(t, Challenge, "findById", async () => ({ _id: challengeId }));
+  override(t, Submission, "findOne", async () => null);
+  override(t, Submission, "create", async document => new Submission(document).toObject());
+  const sourceFiles = [
+    { filename: "other.html", content: "secondary" },
+    { filename: "index.html", content: "" },
+    { filename: "styles.css", content: "body{}" },
+    { filename: "script.js", content: "start()" },
+    { filename: "additional.js", content: "finish()" },
+  ];
+  const res = responseStub();
+  await invokeRoute(submissionsRouter, "post", "/", request({
+    token: signToken(participantId, "participant"), body: { contestId: challengeId, sourceFiles },
+  }), res);
+  assert.equal(res.statusCode, 201);
+  assert.deepEqual(res.body.data.sourceFiles, sourceFiles);
+  assert.equal(res.body.data.htmlCode, "");
+  assert.equal(res.body.data.cssCode, "body{}");
+  assert.equal(res.body.data.jsCode, "start()");
+});
+
+test("malformed snapshots and ambiguous primary sources are rejected before writes", async t => {
+  override(t, User, "findById", async id => ({ _id: id, role: "participant" }));
+  const file = { filename: "index.html", content: "" };
+  for (const sourceFiles of [[], "[]", [file, file], [null], [{ ...file, filename: "../bad.js" }],
+    [{ ...file, filename: "a\nb.js" }], [{ ...file, content: 1 }], [{ ...file, score: 100 }],
+    [{ ...file, content: "x".repeat(100001) }], Array.from({length:21}, (_,i) => ({...file, filename:i+".js"})),
+    Array.from({length:6}, (_,i) => ({ filename:i+".js", content:"界".repeat(100000) })), [file]]) {
+    const res = responseStub();
+    const body = { contestId: challengeId, sourceFiles };
+    if (sourceFiles.length === 1 && sourceFiles[0] === file) body.htmlCode = "conflict";
+    await invokeRoute(submissionsRouter, "post", "/", request({
+      token: signToken(participantId, "participant"), body,
+    }), res);
+    assert.equal(res.statusCode, 400);
+  }
+});
+
+test("file review requires a host and is scoped to finalized work on owned challenges", async t => {
+  let role = "participant";
+  override(t, User, "findById", async id => ({ _id: id, role }));
+  override(t, Challenge, "distinct", async (field, filter) => {
+    assert.deepEqual(filter, { createdBy: participantId });
+    return [challengeId];
+  });
+  const id = "64b000000000000000000004";
+  override(t, Submission, "findOne", async filter => {
+    assert.deepEqual(filter, { _id: id, contest: { $in: [challengeId] }, status: "Submitted" });
+    return null;
+  });
+  for (role of ["participant", "host"]) {
+    const res = responseStub();
+    await invokeRoute(submissionsRouter, "get", "/:id/files", request({
+      token: signToken(participantId, role), params: { id },
+    }), res);
+    assert.equal(res.statusCode, role === "participant" ? 403 : 404);
+  }
+});
+
+test("records missing an explicit status cannot be finalized over HTTP", async t => {
+  override(t, User, "findById", async id => ({ _id: id, role: "participant" }));
+  override(t, Challenge, "findById", async () => ({ _id: challengeId }));
+  override(t, Submission, "findOne", async (_, projection, options) => {
+    assert.equal(options.lean, true);
+    return { _id: "64b000000000000000000004" };
+  });
+  const res = responseStub();
+  await invokeRoute(submissionsRouter, "post", "/", request({
+    token: signToken(participantId, "participant"), body: { contestId: challengeId },
+  }), res);
+  assert.equal(res.statusCode, 409);
+  assert.match(res.body.message, /unknown/);
 });

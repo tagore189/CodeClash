@@ -982,17 +982,19 @@ export function createUnifiedServer({
           return;
         }
 
-        const existing = await SubmissionModel.findOne({ user: userId, contest: challengeId });
-        if (existing && existing.status === "Submitted") {
-          socket.emit("error-message", { message: "Submission is already finalized and cannot be modified" });
+        const existing = await SubmissionModel.findOne({ user: userId, contest: challengeId }, { status: 1 }, { lean: true });
+        if (existing && existing.status !== "Draft") {
+          socket.emit("error-message", { message: existing.status === "Submitted"
+            ? "Submission is already finalized and cannot be modified"
+            : "Unknown submission status. Contact the host." });
           return;
         }
 
         const username = resolveDisplayName(user, userId);
 
-        // Atomically ensure we never overwrite a Submitted record
+        // Only explicit drafts are writable. A concurrent insert is guarded by the unique index.
         await SubmissionModel.findOneAndUpdate(
-          { user: userId, contest: challengeId, status: { $ne: "Submitted" } },
+          { user: userId, contest: challengeId, status: "Draft" },
           {
             username,
             htmlCode,

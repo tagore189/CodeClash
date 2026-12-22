@@ -67,6 +67,9 @@ export function getDefaultContent(type) {
 }
 
 export function validateFileName(raw) {
+  if (/[\\/\p{Cc}]/u.test(raw)) {
+    return { ok: false, error: "Use a filename without folders or control characters." };
+  }
   const lastDot = raw.lastIndexOf(".");
   if (lastDot <= 0 || lastDot === raw.length - 1) {
     return { ok: false, error: "Include a valid extension like .html or .js" };
@@ -85,7 +88,7 @@ export function validateFileName(raw) {
 
 export { LEVELS };
 
-// The legacy API stores exactly one source per language. Resolve names before
+// Live draft updates carry one primary source per language. Resolve names before
 // values so an intentionally cleared primary file never falls back to another.
 export function getSubmissionFiles(files) {
   const names = Object.keys(files || {});

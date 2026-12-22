@@ -195,8 +195,7 @@ test("confirmation, error retry, single pending POST, success and redirect", asy
   expect(requests[1].headers()["x-csrf-token"]).toBe("test-csrf");
   expect(requests[1].postDataJSON()).toEqual({
     userId: null, username: "Ada", email: "ada@example.test", contestId: MOCK_CHALLENGE._id,
-    htmlCode: MOCK_CHALLENGE.files[0].content, cssCode: MOCK_CHALLENGE.files[1].content,
-    jsCode: MOCK_CHALLENGE.files[2].content, level: "Advanced", startedAt: expect.any(String),
+    sourceFiles: MOCK_CHALLENGE.files, level: "Advanced", startedAt: expect.any(String),
   });
   finish();
   await expect(page.getByText("Code submitted successfully!")).toBeVisible();
@@ -211,7 +210,7 @@ test("missing and expired challenges cannot start", async ({ page }) => {
   await expect(page).toHaveURL(/\/prompt$/);
 });
 
-test("submission confirmation explicitly identifies files omitted by the legacy format", async ({ page }) => {
+test("submission confirmation includes additional source files", async ({ page }) => {
   await workspace(page);
   page.once("dialog", dialog => dialog.accept("extra.js"));
   await button(page, "Add file").click();
@@ -219,7 +218,7 @@ test("submission confirmation explicitly identifies files omitted by the legacy 
   await editor(page).fill("console.log('additional file');");
   await button(page, "Submit code").click();
   const confirmation = page.getByRole("dialog");
-  await expect(confirmation).toContainText("These additional files will not be submitted: extra.js");
+  await expect(confirmation).toContainText("Included files (4) — index.html, styles.css, script.js, extra.js");
   await button(confirmation, "Cancel").click();
   await expect(editor(page)).toHaveValue("console.log('additional file');");
 });
