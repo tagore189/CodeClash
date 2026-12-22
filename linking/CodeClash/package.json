@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "axios": "^1.11.0",
-    "baseline-browser-mapping": "^2.8.15",
+    "baseline-browser-mapping": "^2.11.46",
     "lucide-react": "^0.525.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
