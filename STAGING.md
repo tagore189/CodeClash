@@ -21,7 +21,7 @@ Use `render.staging.yaml` on `fix/v2-release-audit`. The existing `render.yaml` 
 From the repository root, substitute the confirmed origins and run with Node 24.
 
 ```sh
-node Backend/unified/scripts/verify-staging.mjs https://codeclash-stage-189.onrender.com https://codeclash-runner-189.onrender.com
+node Backend/unified/scripts/verify-staging.mjs https://codeclash-stage-189-yco2.onrender.com https://codeclash-runner-189-yco2.onrender.com
 ```
 
 This read-only check covers health, authentication mode, disabled Product Arena, API routing, a frontend deep link, bundle delivery and enforced preview policies. Then verify live login/logout, isolated preview execution, signed image upload/delete, draft recovery, host grading and WebSocket reconnect with synthetic accounts. Check HTTPS redirects, proxy behavior, database indexes, usage quotas and an encrypted restore to a separate database before inviting participants. A local rehearsal cannot establish hosted capacity.

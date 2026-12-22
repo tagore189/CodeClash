@@ -16,9 +16,9 @@ services:
       - key: NODE_ENV
         value: production
       - key: CORS_ORIGINS
-        value: https://codeclash-stage-189.onrender.com
+        value: https://codeclash-stage-189-yco2.onrender.com
       - key: EXECUTABLE_PREVIEW_ORIGIN
-        value: https://codeclash-runner-189.onrender.com
+        value: https://codeclash-runner-189-yco2.onrender.com
       - key: IMAGE_STORAGE_PROVIDER
         value: cloudinary
       - key: PRODUCT_ARENA_ENABLED
@@ -50,12 +50,12 @@ services:
       - key: NODE_VERSION
         value: '24.24.0'
       - key: PREVIEW_PARENT_ORIGIN
-        value: https://codeclash-stage-189.onrender.com
+        value: https://codeclash-stage-189-yco2.onrender.com
     headers:
       - path: /*
         name: Content-Security-Policy
         value: >-
-          default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors https://codeclash-stage-189.onrender.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data: blob:; frame-src blob: data:; worker-src 'none';
+          default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors https://codeclash-stage-189-yco2.onrender.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data: blob:; frame-src blob: data:; worker-src 'none';
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
