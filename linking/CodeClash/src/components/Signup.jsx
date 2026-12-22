@@ -1,3 +1,4 @@
+import OAuthButtons from "./OAuthButtons";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
@@ -28,27 +29,6 @@ export default function Signup() {
     if (strength === "Weak") return "Weak — use a mix of cases and numbers.";
     if (strength === "Medium") return "Medium — add uppercase letters and numbers.";
     return "Strong — good password strength.";
-  };
-
-  const handleSignupProvider = async (provider) => {
-    setErrorMsg("");
-    setSuccessMsg("");
-    try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/${provider}`, {
-        method: "POST",
-        credentials: "include",
-        headers: await csrfHeaders(),
-      });
-      const data = await res.json();
-
-      if (res.ok) {
-        window.location.href = data.authUrl;
-      } else {
-        setErrorMsg("Sign up failed. Please try again.");
-      }
-    } catch {
-      setErrorMsg("Server error. Please try again later.");
-    }
   };
 
   const handleSignup = async (event) => {
@@ -84,7 +64,7 @@ export default function Signup() {
       const data = await res.json();
 
       if (res.ok) {
-        setSuccessMsg(data.message || "If the account can be created, you can continue by logging in.");
+        setSuccessMsg("Signup request received. Log in with your email and password to continue.");
         setEmail("");
         setPassword("");
         setPasswordStrength("");
@@ -99,11 +79,19 @@ export default function Signup() {
 
   const hasErrors = !validEmail(email) || password.length < 8;
 
+  if (successMsg) return (
+    <section className="auth-form">
+      <h1>Continue to login</h1>
+      <p role="status">{successMsg}</p>
+      <Button type="button" onClick={() => navigate("/login")}>Log in</Button>
+      <Button type="button" variant="secondary" onClick={() => setSuccessMsg("")}>Use a different email</Button>
+    </section>
+  );
+
   return (
     <form className="auth-form" onSubmit={handleSignup} noValidate>
       <h1>Create an account</h1>
       {errorMsg && <Alert tone="error">{errorMsg}</Alert>}
-      {successMsg && <Alert tone="success">{successMsg}</Alert>}
 
       <p className="auth-subtitle">Create a participant account. Host access is provisioned by an administrator.</p>
 
@@ -179,17 +167,7 @@ export default function Signup() {
         <a href="/terms">Terms & Conditions</a>.
       </p>
 
-      <hr className="auth-divider" />
-      <span className="auth-divider-text">Or continue with</span>
-
-      <div className="auth-social">
-        <Button variant="secondary" size="lg" onClick={() => handleSignupProvider("google")} disabled={loading} className="auth-social-button">
-          <img src="/google.webp" height="20" alt="Google" /> Google
-        </Button>
-        <Button variant="secondary" size="lg" onClick={() => handleSignupProvider("github")} disabled={loading} className="auth-social-button">
-          <img src="/github.png" height="20" alt="GitHub" /> GitHub
-        </Button>
-      </div>
+      <OAuthButtons disabled={loading} onError={setErrorMsg} />
 
       <p className="auth-footer">
         Already have an account?{" "}

@@ -40,6 +40,8 @@ test("disabled Product Arena blocks direct API access and exposes only an allowl
       productArenaEnabled: false,
       httpSessionAuthEnabled: false,
       authenticationMode: "legacy-bearer",
+      googleEnabled: false,
+      githubEnabled: false,
       executablePreviewOrigin: null,
     },
   });

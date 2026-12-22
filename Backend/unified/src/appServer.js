@@ -408,6 +408,8 @@ export function createUnifiedServer({
       res.json({
         success: true,
         data: {
+          googleEnabled: config?.googleOAuth?.enabled === true,
+          githubEnabled: config?.githubOAuth?.enabled === true,
           productArenaEnabled: config?.productArenaEnabled === true,
           httpSessionAuthEnabled: cookieMode,
           authenticationMode: cookieMode ? "session-cookie" : "legacy-bearer",

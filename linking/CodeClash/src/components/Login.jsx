@@ -1,3 +1,4 @@
+import OAuthButtons from "./OAuthButtons";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
@@ -29,45 +30,6 @@ export default function Login() {
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const hasErrors = !validEmail(email) || password.length < 8;
-
-  const handleGoogleLogin = async () => {
-    setErrorMsg("");
-    try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/google`, {
-        method: "POST",
-        credentials: "include",
-        headers: await csrfHeaders(),
-      });
-      const data = await res.json();
-
-      if (res.ok) {
-        window.location.href = data.authUrl;
-      } else {
-        setErrorMsg("Google login failed. Please try again.");
-      }
-    } catch {
-      setErrorMsg("Server error. Please try again later.");
-    }
-  };
-
-  const handleGithubLogin = async () => {
-    setErrorMsg("");
-    try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/github`, {
-        method: "POST",
-        credentials: "include",
-        headers: await csrfHeaders(),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        window.location.href = data.authUrl;
-      } else {
-        setErrorMsg(data.message || "GitHub login failed. Please try again.");
-      }
-    } catch {
-      setErrorMsg("Server error. Please try again later.");
-    }
-  };
 
   const handleLogin = async (event) => {
     event?.preventDefault();
@@ -186,17 +148,7 @@ export default function Login() {
       </Button>
 
 
-      <hr className="auth-divider" />
-      <span className="auth-divider-text">Or continue with</span>
-
-      <div className="auth-social">
-        <Button variant="secondary" size="lg" onClick={handleGoogleLogin} disabled={loading} className="auth-social-button">
-          <img src="/google.webp" height="20" alt="Google" /> Google
-        </Button>
-        <Button variant="secondary" size="lg" onClick={handleGithubLogin} disabled={loading} className="auth-social-button">
-          <img src="/github.png" height="20" alt="GitHub" /> GitHub
-        </Button>
-      </div>
+      <OAuthButtons disabled={loading} onError={setErrorMsg} />
 
       <p className="auth-footer">
         Need an account?{" "}

@@ -35,6 +35,8 @@ test("configuration failure leaves Product Arena disabled", async () => {
     productArenaEnabled: false,
     httpSessionAuthEnabled: false,
     authenticationMode: null,
+    googleEnabled: false,
+    githubEnabled: false,
     executablePreviewOrigin: null,
   });
 });
@@ -61,4 +63,14 @@ test("disabled runtime configuration does not make Product Arena API requests", 
     () => getProductChallenges(),
     /Product Arena is unavailable/,
   );
+});
+
+test("OAuth providers require individual, explicit boolean flags", async () => {
+  for (const [googleEnabled, githubEnabled] of [[true, false], [false, true], ["true", 1]]) {
+    const result = await loadFeatureConfig({ fetchImpl: async () => ({
+      ok: true, json: async () => ({ data: { googleEnabled, githubEnabled } }),
+    }) });
+    assert.equal(result.googleEnabled, googleEnabled === true);
+    assert.equal(result.githubEnabled, githubEnabled === true);
+  }
 });

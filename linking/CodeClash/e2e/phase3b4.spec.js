@@ -67,8 +67,8 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await participant.locator("#signup-email").fill(participantEmail);
   await participant.locator("input[type=password]").fill(participantPassword);
   await participant.getByRole("button", { name: "Sign up for free" }).click();
-  await expect(participant.getByRole("status")).toContainText("continue by logging in");
-  await participant.goto("/login");
+  await expect(participant.getByRole("status")).toContainText("Signup request received");
+  await participant.getByRole("button", { name: "Log in", exact: true }).click();
   await participant.locator("#auth-email").fill(participantEmail);
   await participant.locator("input[type=password]").fill(participantPassword);
   await participant.getByRole("button", { name: "Sign in", exact: true }).click();
