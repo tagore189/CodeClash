@@ -59,3 +59,28 @@ for (const provider of ["Google", "GitHub"]) {
     await expect(page.getByRole("button", { name: "New challenge" })).toBeVisible();
   });
 }
+
+test("hosts have three difficulty choices and can edit legacy contests", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("token", "fixture"));
+  await page.route("**/api/**", route => {
+    const responses = {
+      "/api/config/features": { data: { authenticationMode: "legacy-bearer" } },
+      "/api/auth/me": { user: { id: "owner", role: "host" } },
+      "/api/challenges": { data: ["Easy", "Medium", "Hard"].map((difficulty, i) => ({
+        _id: String(i + 1), createdBy: "owner", title: "Contest " + i, difficulty,
+      })) },
+    };
+    return route.fulfill({ json: responses[new URL(route.request().url()).pathname] || {} });
+  });
+  await page.goto("/host");
+  await page.getByRole("button", { name: "New challenge" }).click();
+  const select = page.locator('select[name="difficulty"]');
+  const levels = ["Beginner", "Intermediate", "Advanced"];
+  await expect(select.locator("option:enabled")).toHaveText(levels);
+  await page.getByRole("button", { name: "Cancel" }).click();
+  for (const [index, level] of levels.entries()) {
+    await page.getByRole("article").filter({ hasText: "Contest " + index }).getByRole("button", { name: "Edit" }).click();
+    await expect(select).toHaveValue(level);
+    await page.getByRole("button", { name: "Cancel" }).click();
+  }
+});

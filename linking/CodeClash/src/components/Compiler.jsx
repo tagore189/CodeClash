@@ -1,3 +1,4 @@
+import { difficultyLabel } from "../lib/difficulty";
 // src/components/Compiler.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
@@ -462,7 +463,7 @@ function CompilerSession({ challengeId }) {
       <WorkspaceToolbar
         draftState={draftState && !submitted ? computeDraftState({ submitted, draftState }) : ""}
         title={challenge.title || "Challenge"}
-        difficulty={challenge.difficulty || selectedLevel}
+        difficulty={difficultyLabel(challenge.difficulty || selectedLevel)}
         endTime={challenge.end}
         isConnected={isConnected}
         isEnded={expired}

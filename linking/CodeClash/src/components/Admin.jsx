@@ -1,3 +1,4 @@
+import { difficultyLabel } from "../lib/difficulty";
 import { createElement, useEffect, useState } from "react";
 import { Activity, Inbox, ShieldCheck, Trophy, Users } from "lucide-react";
 import { useAuthDisplay } from "../context/authDisplay";
@@ -68,7 +69,7 @@ export default function Admin() {
   function rowContent(row) {
     if (view === "contests") return <>
       <div><strong>{row.title}</strong><small>{row.createdBy?.email || "Unassigned"}</small></div>
-      <span>{row.difficulty}</span><span>{row.end ? "Ends " + when(row.end) : "No deadline"}</span>
+      <span>{difficultyLabel(row.difficulty)}</span><span>{row.end ? "Ends " + when(row.end) : "No deadline"}</span>
     </>;
     if (view === "activity") return <>
       <div><strong>{labels[row.action]}</strong><small>{row.email}</small></div>

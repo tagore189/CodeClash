@@ -1,3 +1,4 @@
+import { difficulties, difficultyLabel } from "../lib/difficulty";
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Activity, Pencil, Trash2, CalendarClock } from "lucide-react";
@@ -7,7 +8,6 @@ import { ChallengeDeadline } from "./challenges/ChallengeDeadline";
 import { isCompetitionEnded } from "../lib/compiler";
 import HostAccess from "./HostAccess";
 
-const difficulties = ["Easy", "Medium", "Hard", "Beginner", "Intermediate", "Advanced"];
 
 function localDate(value) {
   if (!value) return "";
@@ -44,7 +44,7 @@ function ChallengeForm({ challenge, busy, save, cancel }) {
     <label>Challenge title<Input name="title" autoFocus required maxLength={120} pattern=".*\S.*" placeholder="Challenge title" defaultValue={challenge?.title} /></label>
     <label>Description and instructions<Textarea name="description" rows={4} defaultValue={challenge?.description} maxLength={20000} placeholder="Description" /></label>
     <div className="ops-fields">
-      <label>Difficulty<Select name="difficulty" required defaultValue={challenge?.difficulty || ""}>
+      <label>Difficulty<Select name="difficulty" required defaultValue={difficultyLabel(challenge?.difficulty) || ""}>
         <option disabled value="">Select difficulty</option>
         {difficulties.map(value => <option key={value}>{value}</option>)}
       </Select></label>
@@ -143,7 +143,7 @@ function ControlCenter({ owner }) {
         <div className="ops-list">
           {visible.map(item => <article key={item._id} className="ops-item">
             <div className="ops-row"><Badge>{isCompetitionEnded(item.end) ? "Ended" : "Active"}</Badge>
-              <Badge>{item.difficulty}</Badge><ChallengeDeadline endTime={item.end} /></div>
+              <Badge>{difficultyLabel(item.difficulty)}</Badge><ChallengeDeadline endTime={item.end} /></div>
             <h3>{item.title}</h3>
             {item.description && <p className="ops-description">{item.description}</p>}
             {item.image && <img loading="lazy" src={item.image} alt={item.title + " reference"} />}

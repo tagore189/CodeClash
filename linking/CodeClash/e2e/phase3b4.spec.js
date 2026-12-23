@@ -33,7 +33,7 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await page.getByPlaceholder("Challenge title").fill(challengeTitle);
   await page.getByLabel("Description and instructions").fill("Synthetic Phase 3B.4 browser verification challenge.");
   await page.locator('select[name="duration"]').selectOption("30");
-  await page.locator('select[name="difficulty"]').selectOption("Easy");
+  await page.locator('select[name="difficulty"]').selectOption("Beginner");
   const createChallengeResponse = page.waitForResponse((response) =>
     response.url().includes("/api/challenges") && response.request().method() === "POST",
   );

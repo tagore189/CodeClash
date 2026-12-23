@@ -1,7 +1,8 @@
+import { difficulties, difficultyLabel } from "../../lib/difficulty";
 import { useEffect, useCallback, useMemo, useState } from "react";
 import { Input, Label, Select } from "../ui/components";
 
-const LEVELS = ["All", "Easy", "Medium", "Hard", "Beginner", "Intermediate", "Advanced"];
+const LEVELS = ["All", ...difficulties];
 
 // Search, difficulty and level filters over challenge data provided by the API.
 export function ChallengeFilters({ challenges, onFilterChange }) {
@@ -15,7 +16,7 @@ export function ChallengeFilters({ challenges, onFilterChange }) {
         !term ||
         String(challenge.title || "").toLowerCase().includes(term) ||
         String(challenge.description || "").toLowerCase().includes(term);
-      const matchLevel = level === "All" || String(challenge.difficulty || challenge.level || "") === level;
+      const matchLevel = level === "All" || difficultyLabel(challenge.difficulty || challenge.level) === level;
       return matchSearch && matchLevel;
     });
   }, [challenges, search, level]);
