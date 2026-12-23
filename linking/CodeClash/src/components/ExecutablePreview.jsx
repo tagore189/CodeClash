@@ -110,7 +110,6 @@ export default function ExecutablePreview({ document, title, className = "", sty
         sandbox="allow-scripts"
         referrerPolicy="no-referrer"
         allow=""
-        style={{ width: "100%", height: "100%", minHeight: 280, border: 0 }}
       />
       {error && <p role="status">{error}</p>}
       <button type="button" onClick={() => { setReady(false); setError(""); setChannelId(createChannelId()); setGeneration((value) => value + 1); }}>

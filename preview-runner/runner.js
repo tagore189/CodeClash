@@ -17,7 +17,7 @@ function resetPreview() {
   preview.setAttribute("title", "Participant code preview");
   preview.setAttribute("sandbox", "allow-scripts");
   preview.referrerPolicy = "no-referrer";
-  preview.style.cssText = "display:block;width:100%;height:100%;border:0";
+  preview.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0";
   document.body.replaceChildren(preview);
 }
 

@@ -188,7 +188,8 @@ body:has(.cc-workspace) { margin: 0; }
 
 .cc-preview-panel { background: var(--color-surface); overflow: auto; }
 .cc-preview-panel > [role=status] { margin: auto; padding: 1rem; color: var(--color-text-muted); }
-.cc-workspace .codeclash-executable-preview { min-height: 20rem; background: var(--color-surface); }
+.cc-workspace .codeclash-executable-preview { flex: 1 1 0; min-height: 0; background: var(--color-surface); }
+.cc-workspace .codeclash-executable-preview > iframe { flex: 1 1 0; min-height: 0; }
 .cc-workspace .codeclash-executable-preview > button {
   margin: .375rem .75rem;
   color: var(--color-text);
@@ -207,14 +208,8 @@ body:has(.cc-workspace) { margin: 0; }
   color: var(--color-text);
   background: var(--color-canvas);
 }
-.cc-workspace footer.cc-workspace-statusbar {
-  padding: var(--space-2) clamp(var(--space-4), 3vw, var(--space-6));
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  flex-shrink: 0;
-}
+.cc-draft-state { color: var(--color-text-muted); font-size: var(--text-xs); }
+.cc-draft-state:empty { display: none; }
 
 /* --- Connection status --- */
 .cc-connection-status {
@@ -266,22 +261,6 @@ body:has(.cc-workspace) { margin: 0; }
 
 .cc-deadline-badge .cc-time {
   font-variant-numeric: tabular-nums;
-}
-
-/* --- Status bar --- */
-.cc-statusbar-row {
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  flex-wrap: wrap;
-  justify-content: space-between;
-}
-
-.cc-statusbar-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-code);
 }
 
 /* --- Empty / states --- */
@@ -339,7 +318,6 @@ body:has(.cc-workspace) { margin: 0; }
   .cc-workspace[data-view=editor] .cc-preview-panel,
   .cc-workspace[data-view=preview] :is(.cc-editor-panel,.cc-file-explorer) { display: none; }
   .cc-code-editor { font-size: 1rem; padding: .875rem; }
-  .cc-statusbar-row { gap: .5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cc-workspace *,

@@ -22,7 +22,6 @@ import {
   CodeEditor,
   PreviewPanel,
   SubmissionDialog,
-  WorkspaceStatusBar,
 } from "./compiler/index.js";
 
 import { Alert } from "./ui/components";
@@ -38,7 +37,6 @@ function CompilerSession({ challengeId }) {
   const [files, setFiles] = useState({});
   const [roomError, setRoomError] = useState("");
   const [draftState, setDraftState] = useState("");
-  const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const [expired, setExpired] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [challenge, setChallenge] = useState(null);
@@ -462,6 +460,7 @@ function CompilerSession({ challengeId }) {
   return (
     <main className="cc-workspace" data-view={mobileTab}>
       <WorkspaceToolbar
+        draftState={draftState && !submitted ? computeDraftState({ submitted, draftState }) : ""}
         title={challenge.title || "Challenge"}
         difficulty={challenge.difficulty || selectedLevel}
         endTime={challenge.end}
@@ -491,7 +490,7 @@ function CompilerSession({ challengeId }) {
         <div className="cc-editor-preview">
           <section className="cc-editor-panel" aria-label="Editor">
             <EditorTabs files={files} activeTab={activeTab} onSelectFile={selectFile} />
-            <CodeEditor key={activeTab} onCursor={setCursor}
+            <CodeEditor key={activeTab}
               value={files[activeTab] || ""}
               onChange={(value) => updateFiles({ ...files, [activeTab]: value })}
               activeTab={activeTab}
@@ -507,8 +506,6 @@ function CompilerSession({ challengeId }) {
           <PreviewPanel document={srcDoc} />
         </div>
       </div>
-      <WorkspaceStatusBar activeTab={activeTab} cursor={cursor} level={selectedLevel} fileCount={Object.keys(files).length}
-        draftState={computeDraftState({ submitted, draftState })} />
       <SubmissionDialog
         open={submissionDialogOpen}
         onClose={() => setSubmissionDialogOpen(false)}

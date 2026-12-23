@@ -31,6 +31,18 @@ const editor = (page) => page.getByRole("textbox");
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const output = (page) => page.frameLocator('iframe[title="Live preview"]').frameLocator("iframe");
 
+async function checkPreviewSize(page) {
+  const frame = page.locator('iframe[title="Live preview"]');
+  const outer = await frame.boundingBox();
+  const inner = await output(page).locator("html").evaluate(() => [window.innerWidth, window.innerHeight]);
+  expect(Math.abs(inner[0] - outer.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(inner[1] - outer.height)).toBeLessThanOrEqual(1);
+  const header = await page.locator(".cc-panel-header:visible").last().boundingBox();
+  const reset = await button(page, "Reset preview").boundingBox();
+  expect(Math.abs(outer.y - header.y - header.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(reset.y - outer.y - outer.height)).toBeLessThanOrEqual(9);
+}
+
 async function workspace(page, { theme = "dark", challenge = MOCK_CHALLENGE, realtime = false } = {}) {
   await page.route(runner + "/**", (route) => {
     const script = route.request().url().endsWith("runner.js");
@@ -82,7 +94,7 @@ for (const viewport of viewports) {
       await workspace(page, { theme });
       await expect(page.getByRole("heading", { name: MOCK_CHALLENGE.title })).toBeVisible();
       await expect(page.getByText("Intermediate")).toBeVisible();
-      await expect(page.getByText("Advanced")).toBeVisible();
+      await expect(page.getByLabel("Workspace status")).toHaveCount(0);
       await expect(button(page, "Submit code")).toBeEnabled();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(editor(page)).toBeVisible();
@@ -107,6 +119,7 @@ for (const viewport of viewports) {
       }
       await expect(button(page, "Fullscreen preview")).toBeVisible();
       await expect(button(page, "Reset preview")).toBeVisible();
+      await checkPreviewSize(page);
     });
   }
 }
@@ -126,6 +139,7 @@ test("system theme, reduced motion, instructions, reference and fullscreen focus
     await expect(page.getByRole("dialog")).toBeVisible();
     if (label.startsWith("Full")) {
       await expect(output(page).locator("h1")).toHaveText("Your Solution");
+      await checkPreviewSize(page);
       await expect(page.locator("iframe")).toHaveCount(1);
       await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
     } else {
