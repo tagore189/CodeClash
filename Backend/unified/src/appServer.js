@@ -425,6 +425,7 @@ export function createUnifiedServer({
     app.post("/api/auth/github/callback", oauthCallbackRateLimiter);
     app.post("/api/auth/google", oauthStartRateLimiter);
     app.post("/api/auth/github", oauthStartRateLimiter);
+    app.post("/api/auth/github/link", oauthStartRateLimiter);
     app.post("/api/contact", contactIpRateLimiter, contactEmailRateLimiter);
     app.post("/api/profile/upload-profile-pic", uploadIpRateLimiter);
     app.use("/api/challenges", challengesRouter);

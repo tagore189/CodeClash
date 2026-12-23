@@ -144,12 +144,13 @@ function clearBindingCookie(res, provider) {
 	}));
 }
 
-async function createOAuthTransaction(res, provider) {
+async function createOAuthTransaction(res, provider, linkUserId) {
 	const state = generateOAuthSecret();
 	const bindingSecret = generateOAuthSecret();
 	const expiresAt = new Date(Date.now() + OAUTH_TRANSACTION_TTL_SECONDS * 1000);
 
 	await OAuthTransaction.create({
+		...(linkUserId ? { linkUserId } : {}),
 		stateHash: hashOAuthSecret(state),
 		provider,
 		browserBindingHash: hashOAuthSecret(bindingSecret),
@@ -385,13 +386,13 @@ router.post("/google/callback", async (req, res) => {
 	}
 });
 
-router.post("/github", requirePreAuthCsrf, async (_req, res) => {
+async function startGitHub(_req, res, linkUserId) {
 	if (!isAuthPayload(_req, res, new Set())) return;
 	if (!config.githubOAuth.enabled) {
 		return oauthError(res, 503, "GitHub OAuth is not configured");
 	}
 	try {
-		const state = await createOAuthTransaction(res, "github");
+		const state = await createOAuthTransaction(res, "github", linkUserId);
 		const params = new URLSearchParams({
 			client_id: config.githubOAuth.clientId,
 			redirect_uri: config.githubOAuth.redirectUri,
@@ -403,6 +404,12 @@ router.post("/github", requirePreAuthCsrf, async (_req, res) => {
 		logSafeError(_req, error, "github_oauth_start_failed");
 		return oauthError(res, 500, "Failed to start GitHub authentication");
 	}
+}
+
+router.post("/github", requirePreAuthCsrf, (req, res) => startGitHub(req, res));
+router.post("/github/link", authenticateToken, (req, res) => {
+	if (req.user.githubId) return oauthError(res, 409, "GitHub is already connected.");
+	return startGitHub(req, res, req.user._id);
 });
 
 router.post("/github/callback", async (req, res) => {
@@ -419,6 +426,16 @@ router.post("/github/callback", async (req, res) => {
 	}
 	if (typeof code !== "string" || code.length === 0 || code.length > 2048) {
 		return oauthError(res, 400, "Invalid GitHub authorization response");
+	}
+
+	const { linkUserId } = consumed.transaction;
+	if (linkUserId) {
+		let authenticated = false;
+		await authenticateToken(req, res, () => { authenticated = true; });
+		if (!authenticated) return;
+		if (!isAccountActive(req.user) || String(req.user._id) !== String(linkUserId)) {
+			return oauthError(res, 403, "Sign in to the original account and reconnect GitHub from your profile.");
+		}
 	}
 
 	try {
@@ -445,7 +462,7 @@ router.post("/github/callback", async (req, res) => {
 			},
 		});
 		const githubUser = await userRes.json();
-		if (!userRes.ok) {
+		if (!userRes.ok || !Number.isSafeInteger(githubUser.id) || githubUser.id <= 0) {
 			return oauthError(res, 400, "GitHub authentication failed");
 		}
 
@@ -456,12 +473,26 @@ router.post("/github/callback", async (req, res) => {
 				"User-Agent": "codeclash-app",
 			},
 		});
-		const emails = emailsRes.ok ? await emailsRes.json() : [];
+		if (!emailsRes.ok) return oauthError(res, 502, "Unable to read GitHub emails. Check email access and retry.");
+		const emails = await emailsRes.json();
 		const primaryEmail = emails.find((entry) => entry.primary && entry.verified)
 			|| emails.find((entry) => entry.verified);
-		const email = primaryEmail?.email || null;
+		const email = normalizeEmail(primaryEmail?.email);
 		if (!email) {
 			return oauthError(res, 400, "A verified GitHub email is required");
+		}
+
+		if (linkUserId) {
+			const accountEmail = normalizeEmail(req.user.email);
+			if (!accountEmail || !emails.some(entry => entry.verified === true && normalizeEmail(entry.email) === accountEmail)) {
+				return oauthError(res, 403, "Verify your CodeClash email in GitHub settings, then reconnect from your profile.");
+			}
+			const result = await User.updateOne(
+				{ _id: linkUserId, email: req.user.email, githubId: { $exists: false }, tokenVersion: req.user.tokenVersion },
+				{ $set: { githubId: String(githubUser.id) } },
+			);
+			if (result.modifiedCount !== 1) return oauthError(res, 409, "Account changed. Check your profile and retry.");
+			return res.json({ linked: true });
 		}
 
 		const user = await findOrCreateOAuthUser(User, {
@@ -488,6 +519,12 @@ router.post("/github/callback", async (req, res) => {
 			user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 		});
 	} catch (error) {
+		if (error.code === 11000 && error.keyPattern?.email && !linkUserId) {
+			return oauthError(res, 409, "This email already has a CodeClash account. Sign in with your original method, open Profile and choose Connect GitHub.");
+		}
+		if (error.code === 11000 && error.keyPattern?.githubId) {
+			return oauthError(res, 409, "This GitHub account is already connected. Try signing in with GitHub.");
+		}
 		logSafeError(req, error, "github_oauth_callback_failed");
 		return oauthError(res, 400, "GitHub authentication failed");
 	}
@@ -501,6 +538,7 @@ router.get("/me", authenticateToken, async (req, res) => {
 			email: user.email,
 			role: user.role,
 			username: user.username,
+			githubLinked: Boolean(user.githubId),
 			profile: user.profile
 				? { fullName: user.profile.fullName, avatar: user.profile.avatar }
 				: null,

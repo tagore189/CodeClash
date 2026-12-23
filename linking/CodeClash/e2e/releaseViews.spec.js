@@ -60,8 +60,7 @@ for (const [width, theme] of [[320,"light"],[390,"dark"],[768,"system"],[1024,"l
       await page.goto(path);
       await expect(page.locator("h1").first(), path).toBeVisible();
       if (name === "gate") await expect(page.locator("h1")).toHaveText("Product Arena unavailable");
-      if (name === "github") await expect(page).toHaveURL(/\/login$/);
-      if (["callback", "google"].includes(name)) await expect(page.getByRole("alert")).toBeVisible();
+      if (["callback", "google", "github"].includes(name)) await expect(page.getByRole("alert")).toBeVisible();
       if (["results", "level", "monitor", "monitor-all"].includes(name)) await expect(page.getByRole("article").first()).toBeVisible();
       if (["participant","host"].includes(name)) await expect(page.getByText(challenge.title, { exact: true })).toBeVisible();
       if (name === "leaderboard") await expect(page.locator("tbody tr")).toHaveCount(1);
