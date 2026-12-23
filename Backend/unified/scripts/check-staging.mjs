@@ -4,7 +4,7 @@ import { createConfig } from "../src/config.js";
 // Validate before the server connects or synchronizes indexes. Never print connection details.
 const config = createConfig();
 const app = process.env.RENDER_EXTERNAL_URL;
-if (!config.isProduction || config.productArenaEnabled || config.httpSessionAuthEnabled ||
+if (!config.isProduction || config.productArenaEnabled || !config.httpSessionAuthEnabled ||
     config.rateLimitStore !== "mongodb" || config.imageStorage.provider !== "cloudinary") {
   throw new Error("Unexpected staging mode. Check the staging Blueprint.");
 }

@@ -336,3 +336,4 @@ body:has(.cc-workspace) { margin: 0; }
 .cc-panel-header h2 svg { color: var(--color-accent); }
 .cc-file-explorer-header svg { color: var(--color-primary-action); }
 .cc-code-editor::selection { background: color-mix(in srgb, var(--color-primary-action) 32%, transparent); }
+.cc-visibility-notice { color: var(--color-text-muted); align-self: center; margin-inline: .5rem; order: 1; }

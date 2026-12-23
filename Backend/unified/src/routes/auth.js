@@ -1,3 +1,5 @@
+import Session from "../models/Session.js";
+import { installAccountMail, issueLink, mailEnabled, securityNotice } from "../security/accountMail.js";
 import { isSuperAdmin } from "../security/admin.js";
 import express from "express";
 import bcrypt from "bcryptjs";
@@ -39,7 +41,7 @@ const AUTH_FIELDS = new Set(["email", "password", "role", "userType"]);
 const REGISTRATION_ACCEPTED_MESSAGE = "If the account can be created, you can continue by logging in.";
 
 function respondWithRegistrationAccepted(res) {
-	return res.status(202).json({ message: REGISTRATION_ACCEPTED_MESSAGE });
+	return res.status(202).json({ message: REGISTRATION_ACCEPTED_MESSAGE, ...(mailEnabled() ? { verificationRequired: true } : {}) });
 }
 
 function isAuthPayload(req, res, allowedFields = AUTH_FIELDS) {
@@ -210,6 +212,8 @@ router.get("/csrf", async (req, res) => {
 			const { lookupSession } = await import("../security/sessionService.js");
 			const result = await lookupSession(existingSessionToken);
 			if (result?.session) {
+				const current = cookies.get(CSRF_COOKIE_NAME);
+				if (csrfUtilities.verify(current, result.session.sessionIdHash, Date.now() + 120000)) return res.json({ csrfToken: current });
 				const csrfToken = csrfUtilities.sign(result.session.sessionIdHash);
 				res.append("Set-Cookie", csrfCookieValue(csrfToken));
 				return res.json({ csrfToken });
@@ -224,10 +228,38 @@ router.get("/csrf", async (req, res) => {
 		context = randomBytes(32).toString("base64url");
 	}
 	const contextHash = createHash("sha256").update(context).digest("hex");
+	const current = cookies.get(CSRF_COOKIE_NAME);
+	if (csrfUtilities.verify(current, contextHash, Date.now() + 120000)) return res.json({ csrfToken: current });
 	const csrfToken = csrfUtilities.sign(contextHash);
 	res.append("Set-Cookie", preAuthCookieValue(context));
 	res.append("Set-Cookie", csrfCookieValue(csrfToken));
 	return res.json({ csrfToken });
+});
+
+installAccountMail(router, (req, res, next) => {
+	try {
+		if (config.httpSessionAuthEnabled && sessionCookies.read(req)) return authenticateSession(req, res, next);
+	} catch { return res.sendStatus(400); }
+	return requirePreAuthCsrf(req, res, next);
+});
+
+router.get("/sessions", authenticateToken, async (req, res) => {
+	try {
+		const sessions = await Session.find({ user: req.user._id, revokedAt: null, expiresAt: { $gt: new Date() } })
+			.select("createdAt expiresAt loginMethod").sort({ createdAt: -1 }).limit(50).lean();
+		res.json({ sessions: sessions.map(row => ({ ...row, current: String(row._id) === String(req.authSession?._id) })) });
+	} catch { res.sendStatus(503); }
+});
+
+router.post("/sessions/revoke-others", authenticateToken, async (req, res) => {
+	if (!req.authSession) return res.sendStatus(403);
+	try {
+		const filter = { user: req.user._id, _id: { $ne: req.authSession._id }, revokedAt: null };
+		const others = await Session.find(filter).select("sessionIdHash");
+		await Session.updateMany(filter, { $set: { revokedAt: new Date() } });
+		for (const row of others) socketSessionRegistry.disconnectSession(row.sessionIdHash);
+		res.json({ success: true });
+	} catch { res.sendStatus(503); }
 });
 
 router.post("/signup", requirePreAuthCsrf, async (req, res) => {
@@ -246,7 +278,8 @@ router.post("/signup", requirePreAuthCsrf, async (req, res) => {
 			return respondWithRegistrationAccepted(res);
 		}
 		const hashed = await bcrypt.hash(password, 10);
-		await User.create({ email, password: hashed, role: "participant" });
+		const account = await User.create({ email, password: hashed, role: "participant" });
+		if (mailEnabled()) void issueLink(account).catch(error => logSafeError(req, error, "verification_delivery_failed"));
 		return respondWithRegistrationAccepted(res);
 	} catch (error) {
 		if (error?.code === 11000) return respondWithRegistrationAccepted(res);
@@ -271,6 +304,9 @@ router.post("/login", requirePreAuthCsrf, async (req, res) => {
 		if (!user || !ok || !isAccountActive(user)) {
 			return res.status(401).json({ message: "Invalid email or password." });
 		}
+		if (mailEnabled() && user.authProvider === "local" && !user.emailVerifiedAt) {
+			return res.status(403).json({ message: "Verify your email first. Use the password reset or verification link below." });
+		}
 		if (!config.httpSessionAuthEnabled) {
 			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			const redirect = user.role === "host" ? "/host" : "/prompt";
@@ -278,6 +314,7 @@ router.post("/login", requirePreAuthCsrf, async (req, res) => {
 		}
 		const sessionResult = await createSession(String(user._id));
 		const csrfToken = issueAuthenticatedSession(res, sessionResult);
+		securityNotice(user, "A new sign-in occurred at " + new Date().toISOString());
 		const redirect = user.role === "host" ? "/host" : "/prompt";
 		return res.status(200).json({
 			redirect,
@@ -375,8 +412,9 @@ router.post("/google/callback", async (req, res) => {
 				user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 			});
 		}
-		const sessionResult = await createSession(String(user._id));
+		const sessionResult = await createSession(String(user._id), "google");
 		const csrfToken = issueAuthenticatedSession(res, sessionResult);
+		securityNotice(user, "A new sign-in occurred at " + new Date().toISOString());
 		return res.status(200).json({
 			redirect: user.role === "host" ? "/host" : "/prompt",
 			csrfToken,
@@ -494,6 +532,7 @@ router.post("/github/callback", async (req, res) => {
 				{ $set: { githubId: String(githubUser.id) } },
 			);
 			if (result.modifiedCount !== 1) return oauthError(res, 409, "Account changed. Check your profile and retry.");
+			securityNotice(req.user, "GitHub sign-in was connected to your account.");
 			return res.json({ linked: true });
 		}
 
@@ -514,8 +553,9 @@ router.post("/github/callback", async (req, res) => {
 				user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 			});
 		}
-		const sessionResult = await createSession(String(user._id));
+		const sessionResult = await createSession(String(user._id), "github");
 		const csrfToken = issueAuthenticatedSession(res, sessionResult);
+		securityNotice(user, "A new sign-in occurred at " + new Date().toISOString());
 		return res.status(200).json({
 			redirect: user.role === "host" ? "/host" : "/prompt",
 			csrfToken,

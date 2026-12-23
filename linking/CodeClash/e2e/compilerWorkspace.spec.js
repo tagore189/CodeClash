@@ -209,7 +209,7 @@ test("confirmation, error retry, single pending POST, success and redirect", asy
   await expect.poll(() => requests.length).toBe(2);
   expect(requests[1].headers()["x-csrf-token"]).toBe("test-csrf");
   expect(requests[1].postDataJSON()).toEqual({
-    userId: null, username: "Ada", email: "ada@example.test", contestId: MOCK_CHALLENGE._id,
+    userId: null, hiddenCount: 0, username: "Ada", email: "ada@example.test", contestId: MOCK_CHALLENGE._id,
     sourceFiles: MOCK_CHALLENGE.files, level: "Advanced", startedAt: expect.any(String),
   });
   finish();

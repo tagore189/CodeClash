@@ -1,3 +1,5 @@
+import { securityNotice } from "../security/accountMail.js";
+import { installPasskey } from "../security/passkey.js";
 import express from "express";
 import mongoose from "mongoose";
 import User from "../models/User.js";
@@ -37,6 +39,7 @@ export function adminRouter(io) {
       "Request submitted for review." : "Request already pending or account changed." });
   }));
   router.use((req, res, next) => isSuperAdmin(req.user) ? next() : res.sendStatus(403));
+  installPasskey(router, wrap);
 
   router.get("/:view", wrap(async (req, res) => {
     const { view } = req.params;
@@ -86,6 +89,7 @@ export function adminRouter(io) {
         if (socket.data.userId === id) socket.disconnect(true);
       }
     }
+    securityNotice(req.user, "Admin action " + action + " completed for account " + id + ".");
     res.json({ success: true });
   }));
   router.use((error, req, res, next) => {

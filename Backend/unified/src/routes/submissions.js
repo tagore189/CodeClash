@@ -135,6 +135,7 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
     const submissionData = {
       username,
       ...submissionSources(req.body),
+      ...(req.body.hiddenCount !== undefined ? { hiddenCount: req.body.hiddenCount } : {}),
       level: level || "Beginner",
       status: 'Submitted',
       score: null,

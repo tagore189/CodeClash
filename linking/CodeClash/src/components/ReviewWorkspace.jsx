@@ -1,3 +1,4 @@
+import { compareEntries } from "../lib/similarity.js";
 import "../styles/CompilerWorkspace.css";
 import { memo, useLayoutEffect, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -82,7 +83,8 @@ function reviewLabel(row) {
   return row.score == null ? "Submitted" : row.score + " pts";
 }
 
-function ReviewDialog({ row, close, grade, grading }) {
+function ReviewDialog({ row, rows, close, grade, grading }) {
+  const [comparison, setComparison] = useState("");
   const dialog = useRef(null);
   const [tab, setTab] = useState("html");
   const [snapshot, setSnapshot] = useState(null);
@@ -138,6 +140,11 @@ function ReviewDialog({ row, close, grade, grading }) {
       ? <Alert tone="error">Could not load all files. Close and reopen this review to retry.</Alert>
       : <p role="status">Loading submission files…</p>)}
     {ready && <>
+      {row.status === "Submitted" && <details><summary>Integrity review</summary>
+        <p>Tab hides reported in the final editor session: {row.hiddenCount ?? "Unknown"}. These counts are self-reported and reset on reload.</p>
+        <Button variant="secondary" onClick={() => setComparison(compareEntries(row, rows))}>Compare primary files</Button>
+        <p role="status">{comparison}</p><small>Sampled code includes shared templates. Review the source before drawing conclusions.</small>
+      </details>}
       {snapshot ? <>
         <div className="ops-row">
           <Select id="review-submitted-file" aria-label="Submitted file" value={fileIndex} style={{ minWidth: 0, maxWidth: "100%" }}
@@ -303,6 +310,6 @@ export default function ReviewWorkspace({ ranked, challengeId, level, search = "
     </section>)}
     {/* A live draft gains a database ID during polling. Keep the host's tab
         until finalization, then mount a fresh review for the saved files. */}
-    {active && <ReviewDialog key={active.status === "Draft" ? "draft:" + selected.id : active.status + ":" + active._id} row={active} grading={selected.grading} close={() => setSelected(null)} grade={grade} />}
+    {active && <ReviewDialog rows={rows} key={active.status === "Draft" ? "draft:" + selected.id : active.status + ":" + active._id} row={active} grading={selected.grading} close={() => setSelected(null)} grade={grade} />}
   </main>;
 }

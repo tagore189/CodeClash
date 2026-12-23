@@ -4,6 +4,11 @@ const sessionSchema = new mongoose.Schema(
 	{
 		sessionIdHash: { type: String, required: true, match: /^[a-f\d]{64}$/i },
 		user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+		loginMethod: String,
+		tokenVersion: Number,
+		adminUntil: Date,
+		adminChallenge: String,
+		adminExpires: Date,
 		expiresAt: { type: Date, required: true },
 		revokedAt: { type: Date, default: null },
 	},

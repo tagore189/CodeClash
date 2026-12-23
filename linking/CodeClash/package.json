@@ -12,6 +12,7 @@
     "test:preview-isolation": "node e2e/preview-isolation.mjs"
   },
   "dependencies": {
+    "@simplewebauthn/browser": "13.3.0",
     "axios": "^1.22.0",
     "baseline-browser-mapping": "^2.11.44",
     "lucide-react": "^0.525.0",

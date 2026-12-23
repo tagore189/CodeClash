@@ -58,7 +58,7 @@ export function ChallengeCard({
       </div>
       <footer className="cc-challenge-card-footer">
         <div className="cc-level-picker">
-          <span className="cc-level-label">Level</span>
+          <span className="cc-level-label">Your entry level</span>
           {["Beginner", "Intermediate", "Advanced"].map((option) => {
             const active = level === option;
             return (

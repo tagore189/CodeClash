@@ -107,7 +107,7 @@ function ProfileMenu() {
   if (status !== "authenticated") return <Link className="cc-topbar-login" to="/login">Log in</Link>;
   return <DropdownMenu label={`${name} profile menu`} items={[
     { label: "Profile", onSelect: () => navigate("/profile") },
-    { label: "Log out", onSelect: async () => { await logout(); navigate("/", { replace: true }); } },
+    { label: "Log out", onSelect: async () => { if (await logout()) navigate("/", { replace: true }); } },
   ]} />;
 }
 

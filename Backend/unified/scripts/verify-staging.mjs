@@ -24,13 +24,14 @@ function checkPolicy(response, directives) {
 const health = await get(app + "/healthz");
 assert.deepEqual(await health.json(), { status: "ok" });
 const { data } = await (await get(app + "/api/config/features")).json();
-assert.equal(data.authenticationMode, "legacy-bearer");
-assert.equal(data.httpSessionAuthEnabled, false);
+assert.equal(data.authenticationMode, "session-cookie");
+assert.equal(data.httpSessionAuthEnabled, true);
 assert.equal(data.productArenaEnabled, false);
 assert.equal(data.executablePreviewOrigin, runner);
 await get(app + "/api/unknown-staging-check", 404);
 
 const page = await get(app + "/login");
+assert.match(page.headers.get("strict-transport-security") || "", /max-age=31536000/);
 checkPolicy(page, ["frame-src " + runner, "frame-ancestors 'none'", "script-src 'self'"]);
 const html = await page.text();
 assert.match(html, /id="root"/);

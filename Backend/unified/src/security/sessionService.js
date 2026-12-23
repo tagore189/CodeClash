@@ -72,7 +72,7 @@ export function createSessionService({
 	}
 	const jwtService = tokenService || createSessionJwtService(config.jwtSecret);
 
-	async function createSession(userId) {
+	async function createSession(userId, loginMethod = "password") {
 		if (typeof userId !== "string" || !mongoose.isValidObjectId(userId)) {
 			throw new TypeError("A valid user identifier is required to create a session");
 		}
@@ -102,6 +102,7 @@ export function createSessionService({
 				const session = await sessionModel.create({
 					sessionIdHash: hashSessionId(sessionId),
 					user: user._id,
+					loginMethod, tokenVersion: user.tokenVersion ?? 0,
 					createdAt,
 					expiresAt,
 					revokedAt: null,
@@ -136,7 +137,7 @@ export function createSessionService({
 		}
 
 		const user = await userModel.findById(claims.sub);
-		if (!isAccountActive(user)) return null;
+		if (!isAccountActive(user, session)) return null;
 		return {
 			session,
 			user,
@@ -173,8 +174,8 @@ function getDefaultSessionService() {
 	return defaultSessionService;
 }
 
-export function createSession(userId) {
-	return getDefaultSessionService().createSession(userId);
+export function createSession(userId, loginMethod = "password") {
+	return getDefaultSessionService().createSession(userId, loginMethod);
 }
 
 export function lookupSession(token) {

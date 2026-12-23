@@ -1,3 +1,5 @@
+import { Navigate } from "react-router-dom";
+import { useAuthDisplay } from "../context/authDisplay";
 import { difficultyLabel } from "../lib/difficulty";
 // src/components/Compiler.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -30,7 +32,11 @@ const LEADER_API = `${API_BASES.leader}/submissions`;
 
 export default function Compiler() {
   const { challengeId } = useParams();
-  return <CompilerSession key={challengeId} challengeId={challengeId} />;
+  const { status, user } = useAuthDisplay();
+  if (status === "loading") return <p role="status">Verifying account…</p>;
+  if (status === "unavailable") return <p role="alert">Cannot verify account. Please reload.</p>;
+  if (status !== "authenticated") return <Navigate to="/login" replace />;
+  return <CompilerSession key={challengeId + user.id} challengeId={challengeId} />;
 }
 
 function CompilerSession({ challengeId }) {
@@ -61,6 +67,12 @@ function CompilerSession({ challengeId }) {
   const pendingSave = useRef(null);
   const hasEditsRef = useRef(false);
   const previewTimeoutRef = useRef(null);
+  const hiddenCount = useRef(0);
+  useEffect(() => {
+    const track = () => { if (document.hidden) hiddenCount.current = Math.min(10000, hiddenCount.current + 1); };
+    document.addEventListener("visibilitychange", track);
+    return () => document.removeEventListener("visibilitychange", track);
+  }, []);
   const internalClipboardRef = useRef("");
   const pasteWarningTimeoutRef = useRef(null);
 
@@ -70,15 +82,6 @@ function CompilerSession({ challengeId }) {
     location.state?.level ||
     localStorage.getItem(`level_${challengeId}`) ||
     "Beginner";
-
-  // Auth guard: require login to access the compiler
-  useEffect(() => {
-    const loggedIn = localStorage.getItem("loggedIn") === "true";
-    if (!loggedIn) {
-      alert("Please log in or sign up to join a challenge.");
-      navigate("/login", { replace: true });
-    }
-  }, [navigate]);
 
   useEffect(() => {
     disposed.current = false;
@@ -171,7 +174,6 @@ function CompilerSession({ challengeId }) {
 
   // Fetch challenge
   useEffect(() => {
-    if (localStorage.getItem("loggedIn") !== "true") return;
     let cancelled = false;
     if (!sessionStorage.getItem("compilerStartedAt")) {
       sessionStorage.setItem("compilerStartedAt", new Date().toISOString());
@@ -310,8 +312,7 @@ function CompilerSession({ challengeId }) {
   }, [isConnected, connectionEpoch, challenge, challengeId, username, srcDoc, expired, submitted, submissionPending]);
 
   const handleConfirmSubmit = async () => {
-    if (submitLock.current || isCompetitionEnded(challenge.end) ||
-        localStorage.getItem("loggedIn") !== "true") return;
+    if (submitLock.current || isCompetitionEnded(challenge.end)) return;
     submitLock.current = true;
     clearTimeout(autoSaveTimeoutRef.current);
     clearTimeout(previewTimeoutRef.current);
@@ -323,6 +324,7 @@ function CompilerSession({ challengeId }) {
 
     const submissionPayload = {
       userId: null,
+      hiddenCount: hiddenCount.current,
       username: username,
       email: email || null,
       contestId: contestId,
@@ -474,6 +476,7 @@ function CompilerSession({ challengeId }) {
       {roomError && !submitted && <Alert tone="error">{roomError}</Alert>}
       {submitted && <Alert tone="success">{submissionResult.message}</Alert>}
       <div className="cc-workspace-actions">
+        <small className="cc-visibility-notice">Tab hides are counted for host review.</small>
         <ChallengeInstructions description={challenge.description} isOpen={instructionsOpen}
           onToggle={() => setInstructionsOpen(!instructionsOpen)} />
         {image && <ChallengeReferencePanel imageUrl={image} title={challenge.title} />}
@@ -513,7 +516,7 @@ function CompilerSession({ challengeId }) {
         onConfirm={handleConfirmSubmit}
         pending={submissionPending}
         error={submissionResult?.type === "error" ? submissionResult.message : null}
-        isLoggedIn={localStorage.getItem("loggedIn") === "true"}
+        isLoggedIn
         challengeEnded={expired}
         fileNames={Object.keys(files)}
       />

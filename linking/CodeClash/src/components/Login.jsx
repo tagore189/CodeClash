@@ -12,6 +12,8 @@ import "../styles/auth.css";
 
 export default function Login() {
   const [email, setEmail] = useState("");
+  const [mail, setMail] = useState(false);
+  useEffect(() => { fetch("/api/auth/mail-status").then(r => r.json()).then(data => setMail(data.enabled === true)).catch(() => {}); }, []);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -140,6 +142,7 @@ export default function Login() {
       </Button>
 
 
+      {mail && <a href="/account-access">Verify email or reset password</a>}
       <OAuthButtons disabled={loading} onError={setErrorMsg} />
 
       <p className="auth-footer">

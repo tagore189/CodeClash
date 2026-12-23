@@ -28,7 +28,7 @@ export default function HostAccess({ children }) {
       }}>Request host access</Button>}
       <div className="ops-row">
         <Button onClick={async () => {
-          await logout();
+          if (!await logout()) return;
           navigate("/login?host=1", { replace: true });
         }}>Switch account</Button>
         <Link to="/prompt">Continue as participant</Link>

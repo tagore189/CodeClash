@@ -64,6 +64,7 @@ export async function getSubmissions() {
       status: e.status === "Submitted" || e.status === "Draft" ? e.status : "Unknown",
       challengeId: e.contest?._id || e.contestId || null,
       challengeTitle: e.contest?.title || e.challengeTitle || "Untitled",
+      hiddenCount: e.hiddenCount,
       sourceNames: e.status === "Submitted" ? e.sourceFiles?.map(file => file.filename) : undefined,
       // Keep original code fields - these should match your MongoDB fields exactly
       htmlCode: e.htmlCode || "",

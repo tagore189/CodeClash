@@ -10,7 +10,7 @@ export function ChallengeFilters({ challenges, onFilterChange }) {
   const [level, setLevel] = useState("All");
 
   const filtered = useMemo(() => {
-    const term = search.toLowerCase();
+    const term = search.trim().toLowerCase();
     return challenges.filter((challenge) => {
       const matchSearch =
         !term ||
@@ -38,7 +38,7 @@ export function ChallengeFilters({ challenges, onFilterChange }) {
         />
       </div>
       <div className="cc-filter-group">
-        <Label htmlFor="cc-challenge-level">Difficulty</Label>
+        <Label htmlFor="cc-challenge-level">Contest difficulty</Label>
         <Select id="cc-challenge-level" value={level} onChange={handleLevel}>
           {LEVELS.map((option) => (
             <option key={option} value={option}>

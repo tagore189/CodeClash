@@ -1,3 +1,4 @@
+import AccountSessions from "./AccountSessions";
 import { useFeatureConfig } from "../featureConfig";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuthDisplay } from "../context/authDisplay";
@@ -33,7 +34,7 @@ function keyFor(base, email) {
 
 export default function ProfilePage() {
   const { status, user } = useAuthDisplay();
-  const { githubEnabled } = useFeatureConfig();
+  const { githubEnabled, httpSessionAuthEnabled } = useFeatureConfig();
   const [connecting, setConnecting] = useState(false);
   const [connectionError, setConnectionError] = useState("");
 
@@ -369,6 +370,7 @@ export default function ProfilePage() {
             </form>
           </section>
 
+          {httpSessionAuthEnabled && status === "authenticated" && <AccountSessions />}
           {githubEnabled && status === "authenticated" && (
             <section id="github" className="profile-card card-section">
               <h2 className="form-section-title">GitHub sign-in</h2>

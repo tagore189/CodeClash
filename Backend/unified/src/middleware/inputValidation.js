@@ -20,6 +20,7 @@ const SUBMISSION_FIELDS = new Set([
   "jsCode",
   "level",
   "startedAt",
+  "hiddenCount",
 ]);
 const PROFILE_FIELDS = new Set([
   "username",
@@ -131,6 +132,7 @@ export function validateLegacySubmissionBody(body) {
   ) {
     return "contestId must be a valid identifier";
   }
+  if (body.hiddenCount !== undefined && (!Number.isInteger(body.hiddenCount) || body.hiddenCount < 0 || body.hiddenCount > 10000)) return "Invalid visibility count";
   if (body.sourceFiles !== undefined) {
     if (["htmlCode", "cssCode", "jsCode"].some(key => Object.hasOwn(body, key))) {
       return "Send sourceFiles or individual code fields, not both";

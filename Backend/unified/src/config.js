@@ -302,11 +302,8 @@ function parseHttpSessionAuthEnabled(env, nodeEnv) {
   if (value !== "true" && value !== "false") {
     configurationError("HTTP_SESSION_AUTH_ENABLED", "must be exactly true or false");
   }
-  if (value === "true" && nodeEnv === "production") {
-    configurationError("HTTP_SESSION_AUTH_ENABLED", "may not be enabled in production");
-  }
-  if (value === "true" && !["development", "test"].includes(nodeEnv)) {
-    configurationError("HTTP_SESSION_AUTH_ENABLED", "may be enabled only in development or test");
+  if (value === "true" && !["development", "test", "production"].includes(nodeEnv)) {
+    configurationError("HTTP_SESSION_AUTH_ENABLED", "unsupported environment");
   }
   return value === "true";
 }

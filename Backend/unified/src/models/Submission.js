@@ -30,6 +30,7 @@ const submissionSchema = new mongoose.Schema(
     score: { type: Number, default: null },
     evaluated: { type: Boolean, default: false },
     status: { type: String, enum: ['Draft', 'Submitted'], default: 'Draft' },
+    hiddenCount: { type: Number, min: 0, max: 10000 },
     submittedAt: { type: Date, default: null },
     startedAt: { type: Date },
   },

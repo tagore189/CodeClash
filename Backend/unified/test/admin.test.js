@@ -8,7 +8,7 @@ import Session from "../src/models/Session.js";
 
 process.env.NODE_ENV = "test";
 process.env.HTTP_SESSION_AUTH_ENABLED = "false";
-process.env.JWT_SECRET = randomBytes(40).toString("hex");
+process.env.JWT_SECRET = randomBytes(40).toString("base64url");
 const { adminRouter } = await import("../src/routes/admin.js");
 const { signToken } = await import("../src/security/jwt.js");
 

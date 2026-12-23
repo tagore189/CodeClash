@@ -66,7 +66,7 @@ export default function Signup() {
       const data = await res.json();
 
       if (res.ok) {
-        setSuccessMsg("Signup request received. Log in with your email and password to continue.");
+        setSuccessMsg(data.verificationRequired ? "Check your inbox to verify your email and set your password. If needed, request a fresh link from Login." : "Signup request received. Log in with your email and password to continue.");
         setEmail("");
         setPassword("");
         setPasswordStrength("");

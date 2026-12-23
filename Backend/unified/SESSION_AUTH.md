@@ -1,10 +1,16 @@
-# Session authentication foundation
+# Staging account security
 
-## Current authentication remains active
+Staging requires HTTP_SESSION_AUTH_ENABLED=true and the separate HTTPS preview origin. A change from bearer mode requires a new login. Production cookies require HTTPS. Admin access additionally requires a passkey on the configured account. Enroll within ten minutes of a new Google sign-in. The server grants fifteen minutes of administration per successful verification. A lost passkey requires operator identity verification, revocation of owner sessions and removal of that owner's passkey record before re-enrollment. Do not grant access based on an email address alone.
 
-The active API continues to issue and accept the existing HS256 bearer JWTs. Password signup/login and Google/GitHub callback routes return tokens, and the React app stores them in `localStorage` and sends `Authorization: Bearer ...`. `/api/profile/me` is the current-user profile endpoint. The current logout behavior only clears browser storage; there is no server logout route. Socket.IO continues to authenticate its handshake bearer token.
+Set RESEND_API_KEY and EMAIL_FROM only in Render after verifying the sending domain. Once both are present, password accounts need mailbox verification. Existing local users can use Verify email or reset password on Login. Each request replaces the previous link. Links last fifteen minutes. Password changes invalidate older sessions. OAuth-only accounts continue to use the original provider. Review security_notice_failed and verification_delivery_failed events and rate_limit_reached counts in Render. Rotate exposed provider secrets at the issuing provider and remove their old versions.
 
-The session model, service, cookie helpers, and prepared session middleware are not mounted by `appServer.js` and are not used by signup, login, OAuth callbacks, profile routes, or Socket.IO. No cookie-only authentication path is active. Existing token consumers remain unchanged.
+Run node scripts/verify-admin-passkey.mjs and node scripts/check-local-concurrency.mjs for loopback checks with simulated persistence. Validate storage and Socket.IO against a disposable replica set separately.
+
+## Backup operations
+
+Use a trusted machine with MongoDB Database Tools and age. Supply DUMP_CONFIG as the path to an owner-only JSON file containing a uri field with a read-only staging Atlas URI. JSON is accepted as YAML by the Database Tools. Set AGE_RECIPIENT to the public age recipient. Run node scripts/staging-backup.mjs backup with a new archive path outside the repo during a quiet window. The script streams directly into age and excludes session, OAuth transaction and rate-limit collections. Backups contain personal data and credential hashes. Keep the private identity separately and restrict access.
+
+For a rehearsal, use an isolated encrypted machine and an empty disposable loopback replica set on port 27018. Set AGE_IDENTITY to the private key file path and run node scripts/staging-backup.mjs restore-local with the archive path. Check reported counts against the source, validate sample records and indexes, and dispose of the isolated environment. Schedule backups only with approved encrypted storage, retention and recovery ownership. Cloudinary assets need separate recovery arrangements.
 
 ## Session records and tokens
 

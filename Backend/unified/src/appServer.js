@@ -243,7 +243,7 @@ export function createUnifiedServer({
   }
   app.use((req, res, next) => {
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-    if (config?.isProduction && req.secure) {
+    if (config?.isProduction) {
       res.setHeader("Strict-Transport-Security", "max-age=31536000");
     }
     if (req.path.startsWith("/api/auth/")) {
@@ -420,6 +420,8 @@ export function createUnifiedServer({
     });
 
     app.get("/api/auth/csrf", csrfRateLimiter);
+    app.post("/api/auth/request-link", registrationIpRateLimiter, registrationRateLimiter);
+    app.post("/api/auth/complete-link", loginIpRateLimiter);
     app.post("/api/auth/login", loginIpRateLimiter, loginRateLimiter);
     app.post("/api/auth/signup", registrationIpRateLimiter, registrationRateLimiter);
     app.post("/api/auth/google/callback", oauthCallbackRateLimiter);

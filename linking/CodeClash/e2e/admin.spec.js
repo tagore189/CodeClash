@@ -11,6 +11,7 @@ test("admin reviews a request and confirms only the selected user", async ({ pag
     const responses = {
       "/api/config/features": { data: { authenticationMode: "legacy-bearer" } },
       "/api/auth/me": { user },
+      "/api/admin/passkey/status": { enrolled: true, until: new Date(Date.now() + 900000) },
       "/api/admin/users": { items: [row], total: 1, pending: 1 },
       "/api/admin/requests": { items: approved ? [] : [row], total: approved ? 0 : 1 },
     };

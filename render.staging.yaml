@@ -24,7 +24,7 @@ services:
       - key: PRODUCT_ARENA_ENABLED
         value: 'false'
       - key: HTTP_SESSION_AUTH_ENABLED
-        value: 'false'
+        value: 'true'
       - key: RATE_LIMIT_STORE
         value: mongodb
       - key: MONGO_URI

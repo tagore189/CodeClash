@@ -1,3 +1,4 @@
+import { useAuthDisplay } from "../context/authDisplay";
 import "../styles/challenges.css";
 // src/pages/PromptPage.jsx
 import React, { useCallback, useEffect, useState } from "react";
@@ -19,7 +20,7 @@ export default function PromptPage() {
   const [filteredChallenges, setFilteredChallenges] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
-  const isLoggedIn = localStorage.getItem("loggedIn") === "true";
+  const isLoggedIn = useAuthDisplay().status === "authenticated";
 
   const fetchChallenges = useCallback(async () => {
     try {
@@ -97,7 +98,7 @@ export default function PromptPage() {
 
             {filteredChallenges.length === 0 ? (
               <EmptyState title="No challenges matched">
-                <p>Try adjusting the search or level filter.</p>
+                <p>Try All difficulties. The filter uses the host’s contest difficulty, independent of your entry level.</p>
               </EmptyState>
             ) : (
               <section className="cc-challenge-list" aria-label="Available challenges">
