@@ -87,6 +87,8 @@ export function AuthLayout() {
 
 function SidebarNavigation({ role, onNavigate }) {
   const links = getDashboardNavigation(role);
+  const { user } = useAuthDisplay();
+  if (user?.isSuperAdmin) links.unshift({ label: "Administration", to: "/admin", icon: "activity" });
   if (!links.length) return <p className="cc-sidebar-message">Sign in to see your workspace links.</p>;
   return <nav className="cc-sidebar-nav" aria-label="Workspace navigation">
     {links.map((item) => {
@@ -115,7 +117,7 @@ function Breadcrumbs({ pathname }) {
       : pathname === "/host" ? "Host dashboard"
         : pathname.startsWith("/leaderboard") ? "Leaderboard"
           : pathname === "/prompt" ? "Challenges"
-            : pathname === "/profile" ? "Profile" : "Workspace";
+            : pathname === "/admin" ? "Administration" : pathname === "/profile" ? "Profile" : "Workspace";
   if (pathname.startsWith("/compiler/") || pathname.startsWith("/monitor")) return <span className="cc-breadcrumbs">{title}</span>;
   return <nav className="cc-breadcrumbs" aria-label="Breadcrumb"><Link to="/">CodeClash</Link><span aria-hidden="true">/</span><span aria-current="page">{title}</span></nav>;
 }

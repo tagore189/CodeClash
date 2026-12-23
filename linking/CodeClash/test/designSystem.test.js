@@ -20,22 +20,19 @@ test("design system defines complete light and dark token sets with accessible t
       assert.match(css, new RegExp(`--color-${token}:`));
     }
   }
-  for (const token of [
-    "--color-canvas: #09090b", "--color-surface: #18181b", "--color-surface-raised: #27272a", "--color-border: #3f3f46",
-    "--color-text: #fafafa", "--color-text-muted: #a1a1aa", "--color-primary: #6366f1", "--color-primary-action: #818cf8",
-    "--color-canvas: #fafafa", "--color-surface: #fff", "--color-text: #18181b", "--color-text-muted: #52525b", "--color-primary: #4f46e5",
-    "--color-success: #10b981", "--color-warning: #f59e0b", "--color-error: #ef4444", "--color-info: #3b82f6",
-  ]) assert.ok(css.includes(token), `missing token ${token}`);
-  const pairs = [
-    ["#fafafa", "#09090b"], ["#a1a1aa", "#18181b"], ["#09090b", "#818cf8"],
-    ["#18181b", "#fafafa"], ["#52525b", "#fafafa"], ["#ffffff", "#4f46e5"],
-    ["#052e24", "#10b981"], ["#271800", "#f59e0b"], ["#09090b", "#ef4444"],
-    ["#09090b", "#3b82f6"], ["#ffffff", "#b91c1c"], ["#ffffff", "#92400e"],
-    ["#ffffff", "#047857"], ["#ffffff", "#1d4ed8"],
-  ];
-  for (const [foreground, background] of pairs) assert.ok(contrast(foreground, background) >= 4.5, `${foreground} on ${background} fails 4.5:1`);
-  for (const [foreground, background] of [["#71717a", "#18181b"], ["#71717a", "#27272a"], ["#71717a", "#ffffff"], ["#71717a", "#f4f4f5"], ["#a5b4fc", "#18181b"], ["#4338ca", "#ffffff"]]) {
-    assert.ok(contrast(foreground, background) >= 3, `${foreground} on ${background} fails 3:1`);
+  for (const theme of ["light", "dark"]) {
+    const block = css.split(`:root[data-theme="${theme}"] {`)[1].split("}")[0];
+    const values = Object.fromEntries([...block.matchAll(/--color-([a-z-]+): (#[a-f0-9]+);/g)]
+      .map(([, key, value]) => [key, value === "#fff" ? "#ffffff" : value]));
+    function check(a, b, minimum = 4.5) {
+      assert.ok(contrast(values[a], values[b]) >= minimum, `${theme} ${a} on ${b} fails ${minimum}:1`);
+    }
+    for (const surface of ["canvas", "surface", "surface-raised"]) {
+      for (const text of ["text", "text-muted", "primary-action", "accent", "violet"]) check(text, surface);
+      for (const control of ["control-border", "focus"]) check(control, surface, 3);
+    }
+    for (const key of ["primary", "success", "warning", "error", "info"]) check("on-" + key, key);
+    check("on-primary", "primary-action");
   }
 });
 

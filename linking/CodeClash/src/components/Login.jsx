@@ -23,7 +23,7 @@ export default function Login() {
 
   useEffect(() => {
     if (status === "authenticated" && !loading) {
-      navigate(intent || user.role === "host" ? "/host" : "/prompt", { replace: true });
+      navigate(authDestination(user.role === "host" ? "/host" : "/prompt", intent), { replace: true });
     }
   }, [navigate, status, user, intent, loading]);
 

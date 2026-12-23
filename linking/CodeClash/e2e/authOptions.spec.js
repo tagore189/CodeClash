@@ -39,7 +39,7 @@ test("GitHub conflict stays visible and profile linking preserves the session", 
       return route.fulfill({ json: { authUrl: "https://github.com/fixture" } });
     }
     if (path === "/api/auth/github/callback") {
-      if (!connecting) return route.fulfill({ status: 409, json: { message: "Choose Connect GitHub" } });
+      if (!connecting) return route.fulfill({ status: 409, json: { code: "GITHUB_LINK_REQUIRED", message: "Choose Connect GitHub" } });
       linked = route.request().headers().authorization === "Bearer fixture";
       return route.fulfill({ json: { linked } });
     }
@@ -48,7 +48,8 @@ test("GitHub conflict stays visible and profile linking preserves the session", 
   await page.goto("/auth/github/callback?code=test&state=fixture");
   await expect(page.getByRole("alert")).toContainText("Choose Connect GitHub");
   await expect(page).toHaveURL(/\/callback$/);
-  await page.goto("/profile");
+  await page.getByRole("button", { name: "Sign in to connect GitHub" }).click();
+  await expect(page).toHaveURL(/\/profile#github$/);
   await page.getByRole("button", { name: "Connect GitHub" }).click();
   await expect(page).toHaveURL("https://github.com/fixture");
   await page.goto("/auth/github/callback?code=test&state=fixture2");

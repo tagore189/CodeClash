@@ -35,6 +35,7 @@ import challengesRouter from "./routes/challenges.js";
 import submissionsRouter from "./routes/submissions.js";
 import leaderboardRouter from "./routes/leaderboard.js";
 import authRouter from "./routes/auth.js";
+import { adminRouter } from "./routes/admin.js";
 import User from "./models/User.js";
 import Challenge from "./models/Challenge.js";
 import Submission from "./models/Submission.js";
@@ -432,6 +433,7 @@ export function createUnifiedServer({
     app.use("/api/submissions", submissionsRouter);
     app.use("/api/leaderboard", leaderboardRouter);
     app.use("/api/auth", authRouter);
+    app.use("/api/admin", adminRouter(io));
     app.use("/api/profile", profileRouter);
     app.use("/api/contact", contactRouter);
     if (config?.productArenaEnabled === true) {

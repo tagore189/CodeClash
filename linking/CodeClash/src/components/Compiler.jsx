@@ -423,7 +423,7 @@ function CompilerSession({ challengeId }) {
   const handleEditorPaste = (e) => {
     const pastedText = e.clipboardData.getData("text/plain");
 
-    if (pastedText && pastedText !== internalClipboardRef.current) {
+    if (pastedText && pastedText.replace(/\r\n?/g, "\n") !== internalClipboardRef.current) {
       e.preventDefault();
       setPasteWarning(true);
       if (pasteWarningTimeoutRef.current) {

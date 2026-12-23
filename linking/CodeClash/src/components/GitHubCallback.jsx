@@ -8,6 +8,7 @@ import { notifyAuthDisplayChanged } from "../context/authDisplay";
 
 export default function GitHubCallback() {
   const [loading, setLoading] = useState(true);
+  const [needsLink, setNeedsLink] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
 
@@ -58,6 +59,7 @@ export default function GitHubCallback() {
           navigate(authDestination(data.redirect, false, "GitHub"), { replace: true });
           return;
         }
+        setNeedsLink(data.code === "GITHUB_LINK_REQUIRED");
         setError(data.message || "GitHub sign-in failed. Please try again.");
       } catch {
         setError("Unable to complete GitHub sign-in. Check your connection and try again.");
@@ -75,7 +77,11 @@ export default function GitHubCallback() {
     <main className="cc-route-failure" role="alert">
       <h1>GitHub sign-in failed</h1>
       <p>{error}</p>
-      <Button onClick={() => navigate("/login", { replace: true })}>Back to login</Button>
+      {needsLink ? <Button onClick={() => {
+        sessionStorage.setItem("githubProfile", String(Date.now() + 600000));
+        navigate("/login", { replace: true });
+      }}>Sign in to connect GitHub</Button> :
+        <Button onClick={() => navigate("/login", { replace: true })}>Back to login</Button>}
       {localStorage.getItem("loggedIn") === "true" && (
         <Button onClick={() => navigate("/profile", { replace: true })}>Back to profile</Button>
       )}

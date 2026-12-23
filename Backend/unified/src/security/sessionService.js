@@ -1,3 +1,4 @@
+import { isAccountActive } from "./account.js";
 import { createHash, randomBytes } from "node:crypto";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
@@ -135,7 +136,7 @@ export function createSessionService({
 		}
 
 		const user = await userModel.findById(claims.sub);
-		if (!user) return null;
+		if (!isAccountActive(user)) return null;
 		return {
 			session,
 			user,

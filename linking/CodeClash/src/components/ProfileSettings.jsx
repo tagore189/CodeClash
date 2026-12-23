@@ -37,6 +37,12 @@ export default function ProfilePage() {
   const [connecting, setConnecting] = useState(false);
   const [connectionError, setConnectionError] = useState("");
 
+  useEffect(() => {
+    if (githubEnabled && status === "authenticated" && window.location.hash === "#github") {
+      document.getElementById("github")?.scrollIntoView({ block: "center" });
+    }
+  }, [githubEnabled, status]);
+
   async function connectGitHub() {
     setConnecting(true);
     setConnectionError("");
@@ -364,7 +370,7 @@ export default function ProfilePage() {
           </section>
 
           {githubEnabled && status === "authenticated" && (
-            <section className="profile-card card-section">
+            <section id="github" className="profile-card card-section">
               <h2 className="form-section-title">GitHub sign-in</h2>
               {user?.githubLinked ? <p role="status">GitHub connected</p> : (
                 <>

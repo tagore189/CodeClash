@@ -569,6 +569,7 @@ test("GitHub callback uses verified email and creates only participant after val
 	await callback(req, conflict);
 	assert.equal(conflict.statusCode, 409);
 	assert.match(conflict.body.message, /Connect GitHub/);
+	assert.equal(conflict.body.code, "GITHUB_LINK_REQUIRED");
 
 	t.mock.method(Session, "findOne", async () => session);
 	const update = t.mock.method(User, "updateOne", async () => ({ modifiedCount: 1 }));
@@ -593,4 +594,15 @@ test("GitHub callback uses verified email and creates only participant after val
 		{ _id: account._id, email: account.email, githubId: { $exists: false }, tokenVersion: 0 },
 		{ $set: { githubId: "123" } },
 	]);
+
+	linkUserId = undefined;
+	User.findOne = async ({ githubId }) => githubId === "123" ? account : null;
+	const login = mockResponse();
+	await callback(req, login);
+	assert.equal(login.body.redirect, "/host");
+	account.status = "suspended";
+	const blocked = mockResponse();
+	await callback(req, blocked);
+	assert.equal(blocked.statusCode, 403);
+	assert.equal(blocked.body.token, undefined);
 });

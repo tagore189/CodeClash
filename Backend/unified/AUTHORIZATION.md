@@ -2,11 +2,15 @@
 
 ## Roles and public signup
 
-Public password signup and new OAuth accounts create `participant` users. The API does not provide a host-request or host-promotion endpoint. Protected requests validate the bearer token and reload the user from MongoDB, so the current database role—not a browser value or JWT role claim—controls access.
+Public password signup and new OAuth accounts create `participant` users. Participants can request access on the Host page. Only the designated super admin may approve. Protected requests validate the bearer token and reload the user from MongoDB, so the current database role—not a browser value or JWT role claim—controls access.
 
 ## Host provisioning
 
-Host privileges require an out-of-band operator decision. Do not provision hosts from a public API, signup form, email parameter, or client-supplied role. After an operator verifies the account and approves access, use a restricted MongoDB administration session and the exact database selected for the deployment:
+Set SUPER_ADMIN_USER_ID in the backend environment to the exact MongoDB ObjectId of the verified active Google-linked host who owns the deployment. Leave it unset to disable administration. The owner signs in and opens /admin. This capability is separate from the contest role. New hosts do not inherit it.
+
+Use Host requests to approve or decline an application, or Users to grant or revoke a role after verifying the account. Verify local account ownership independently because password signup does not check mailbox ownership. Suspensions block access until restored. Revocation and suspension invalidate sessions and disconnect local sockets. Successful administrative changes and their activity records are committed together and require a MongoDB replica set. Administrators cannot change their own access. Review Activity for the actor, target and time.
+
+For initial provisioning only, an operator must verify the owner. Do not provision hosts from a public API, signup form, email parameter, or client-supplied role. After an operator verifies the account and approves access, use a restricted MongoDB administration session and the exact database selected for the deployment:
 
 ```javascript
 db.users.updateOne(

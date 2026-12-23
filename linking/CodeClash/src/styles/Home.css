@@ -304,3 +304,14 @@
   .home-hero-actions { flex-flow: row wrap; }
   .home-benefits { grid-template-columns: repeat(2, minmax(0,1fr)); padding-inline: max(2rem, (100vw - 80rem) / 2); }
 }
+
+.home-hero {
+  background: radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 55%),
+              radial-gradient(ellipse at 12% 45%, color-mix(in srgb, var(--color-primary-action) 10%, transparent), transparent 60%);
+}
+.home-hero-kicker, .home-capability-card:nth-child(3n+2) .home-capability-icon { color: var(--color-accent); }
+.home-capability-card:nth-child(3n) .home-capability-icon { color: var(--color-violet); }
+.home-capability-icon, .home-hero-kicker {
+  background: color-mix(in srgb, currentColor 9%, var(--color-surface));
+  border-color: color-mix(in srgb, currentColor 30%, var(--color-surface));
+}

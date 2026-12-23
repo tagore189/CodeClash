@@ -1,3 +1,4 @@
+import { isSuperAdmin } from "../security/admin.js";
 import express from "express";
 import bcrypt from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
@@ -365,6 +366,7 @@ router.post("/google/callback", async (req, res) => {
 			avatar: payload.picture,
 		});
 
+		if (!isAccountActive(user)) return oauthError(res, 403, "Account unavailable.");
 		if (!config.httpSessionAuthEnabled) {
 			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			return res.status(200).json({
@@ -503,6 +505,7 @@ router.post("/github/callback", async (req, res) => {
 			avatar: githubUser.avatar_url,
 		});
 
+		if (!isAccountActive(user)) return oauthError(res, 403, "Account unavailable.");
 		if (!config.httpSessionAuthEnabled) {
 			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			return res.status(200).json({
@@ -520,7 +523,10 @@ router.post("/github/callback", async (req, res) => {
 		});
 	} catch (error) {
 		if (error.code === 11000 && error.keyPattern?.email && !linkUserId) {
-			return oauthError(res, 409, "This email already has a CodeClash account. Sign in with your original method, open Profile and choose Connect GitHub.");
+			return res.status(409).json({
+				code: "GITHUB_LINK_REQUIRED",
+				message: "This email already has a CodeClash account. Sign in with your original method, then choose Connect GitHub in Profile.",
+			});
 		}
 		if (error.code === 11000 && error.keyPattern?.githubId) {
 			return oauthError(res, 409, "This GitHub account is already connected. Try signing in with GitHub.");
@@ -539,6 +545,8 @@ router.get("/me", authenticateToken, async (req, res) => {
 			role: user.role,
 			username: user.username,
 			githubLinked: Boolean(user.githubId),
+			isSuperAdmin: isSuperAdmin(user),
+			hostRequestPending: Boolean(user.hostRequestedAt),
 			profile: user.profile
 				? { fullName: user.profile.fullName, avatar: user.profile.avatar }
 				: null,

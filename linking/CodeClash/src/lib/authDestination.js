@@ -18,6 +18,9 @@ export function authDestination(redirect, hostIntent, provider) {
     sessionStorage.removeItem("oauthHost");
     joining = localStorage.getItem("postAuthRedirect") === "/prompt";
     localStorage.removeItem("postAuthRedirect");
+    const connectUntil = Number(sessionStorage.getItem("githubProfile"));
+    sessionStorage.removeItem("githubProfile");
+    if (provider !== "GitHub" && connectUntil > Date.now()) return "/profile#github";
   } catch {
     // Only fixed application paths can be returned.
   }

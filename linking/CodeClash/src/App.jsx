@@ -15,7 +15,7 @@ import { loadFeatureConfig, useFeatureConfig } from "./featureConfig";
 import DesignSystemShowcase from "./components/ui/DesignSystemShowcase";
 
 const {
-  Home, Login, Signup, Host, PromptPage, Compiler, Leaderboard, ContactPage,
+  Admin, Home, Login, Signup, Host, PromptPage, Compiler, Leaderboard, ContactPage,
   TermsAndConditions, AboutPage, ProfilePage, LeaderboardHost, Monitor,
   GoogleCallback, GitHubCallback, ProductArenaLanding, ProductChallengeDetail,
   ProductArenaHost, ProductChallengeForm, ProductSubmission, ProductArenaHostSubmissions,
@@ -56,6 +56,7 @@ export default function App() {
     </Route>
 
     <Route element={<DashboardLayout />}>
+      <Route path="/admin" element={<Admin />} />
       <Route path="/host" element={<Host />} />
       <Route path="/prompt" element={<PromptPage />} />
       <Route path="/leaderboard" element={<Leaderboard />} />

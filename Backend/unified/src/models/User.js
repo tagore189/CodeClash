@@ -6,6 +6,7 @@ const userSchema = new mongoose.Schema(
 		email: { type: String, unique: true, sparse: true },
 		password: { type: String, required: function() { return !this.googleId && !this.githubId; } },
 		role: { type: String, enum: ["host", "participant"], default: "participant" },
+		hostRequestedAt: Date,
 		disabled: { type: Boolean, default: false },
 		isActive: { type: Boolean, default: true },
 		status: { type: String, enum: ["active", "disabled", "suspended"], default: "active" },

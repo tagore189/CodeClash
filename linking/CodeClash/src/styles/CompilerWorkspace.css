@@ -333,3 +333,6 @@ body:has(.cc-workspace) { margin: 0; }
   .cc-workspace-topbar .cc-brand span { display: none; }
   .cc-workspace-topbar .ds-menu { max-width: 75%; }
 }
+.cc-panel-header h2 svg { color: var(--color-accent); }
+.cc-file-explorer-header svg { color: var(--color-primary-action); }
+.cc-code-editor::selection { background: color-mix(in srgb, var(--color-primary-action) 32%, transparent); }

@@ -1,6 +1,7 @@
 import { lazy } from "react";
 
 export const lazyPages = {
+  Admin: lazy(() => import("../components/Admin")),
   Home: lazy(() => import("../components/Home")),
   Login: lazy(() => import("../components/Login")),
   Signup: lazy(() => import("../components/Signup")),

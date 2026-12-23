@@ -237,3 +237,26 @@ test("submission confirmation includes additional source files", async ({ page }
   await button(confirmation, "Cancel").click();
   await expect(editor(page)).toHaveValue("console.log('additional file');");
 });
+
+test("compiler keyboard copy, cut, paste and undo work across files", async ({ page }) => {
+  await workspace(page);
+  const input = editor(page);
+  await input.fill("first\nsecond");
+  await input.press("Control+a");
+  await input.press("Control+c");
+  await page.getByRole("tab", { name: "styles.css" }).click();
+  await input.press("Control+a");
+  await input.press("Control+v");
+  await expect(input).toHaveValue("first\nsecond");
+  await input.press("Control+a");
+  await input.press("Control+x");
+  await expect(input).toHaveValue("");
+  await input.press("Control+v");
+  await expect(input).toHaveValue("first\nsecond");
+  await input.press("Control+z");
+  await expect(input).toHaveValue("");
+  await input.press("Control+Shift+z");
+  await expect(input).toHaveValue("first\nsecond");
+  await input.press("Tab");
+  await expect(input).toHaveValue("first\nsecond  ");
+});
