@@ -26,7 +26,8 @@ export default function Admin() {
   const [term, setTerm] = useState("");
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
-  const [data, setData] = useState(null);
+  const [response, setResponse] = useState(null);
+  const data = response?.view === view ? response.data : null;
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [choice, setChoice] = useState(null);
@@ -36,11 +37,11 @@ export default function Admin() {
   useEffect(() => {
     if (!allowed) return;
     let current = true;
-    setData(null);
+    setResponse(null);
     setError("");
     const timer = setTimeout(() => {
       adminRequest(view + "?" + new URLSearchParams({ page, q: term.trim() }))
-        .then(result => { if (current) setData(result); })
+        .then(result => { if (current) setResponse({ view, data: result }); })
         .catch(err => { if (current) setError(err.message); });
     }, 200);
     return () => { current = false; clearTimeout(timer); };
@@ -73,7 +74,7 @@ export default function Admin() {
     </>;
     if (view === "activity") return <>
       <div><strong>{labels[row.action]}</strong><small>{row.email}</small></div>
-      <span>Admin · {row.actor.slice(-6)}</span><time>{when(row.at)}</time>
+      <span>{typeof row.actor === "string" && row.actor ? "Admin · " + row.actor.slice(-6) : "Unknown admin"}</span><time>{when(row.at)}</time>
     </>;
     const self = row._id === user.id;
     const suspended = row.status === "suspended";

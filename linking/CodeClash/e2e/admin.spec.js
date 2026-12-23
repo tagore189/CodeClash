@@ -13,6 +13,10 @@ test("admin reviews a request and confirms only the selected user", async ({ pag
       "/api/auth/me": { user },
       "/api/admin/passkey/status": { enrolled: true, until: new Date(Date.now() + 900000) },
       "/api/admin/users": { items: [row], total: 1, pending: 1 },
+      "/api/admin/activity": { items: [
+        { _id: "event1", actor: "1234567890abcdef12345678", action: "approve", email: row.email, at: new Date().toISOString() },
+        { _id: "event2", action: "grant", email: row.email, at: new Date().toISOString() },
+      ], total: 2 },
       "/api/admin/requests": { items: approved ? [] : [row], total: approved ? 0 : 1 },
     };
     return route.fulfill({ json: responses[path] || {} });
@@ -29,4 +33,10 @@ test("admin reviews a request and confirms only the selected user", async ({ pag
   await page.getByRole("button", { name: "Users" }).click();
   await expect(page.getByText(row.email, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Activity" }).click();
+  await expect(page.getByText("Admin · 345678")).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "Admin · 345678" })).toContainText("Approve");
+  await expect(page.getByText("Unknown admin")).toBeVisible();
+  await page.getByRole("button", { name: "Users" }).click();
+  await expect(page.getByRole("button", { name: "Suspend" })).toBeVisible();
 });
