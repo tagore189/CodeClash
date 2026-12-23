@@ -153,5 +153,6 @@ test("incomplete file reviews block grading and can be reopened", async ({ page 
   complete = true;
   await grade.click();
   await expect(dialog.getByRole("spinbutton")).toBeFocused();
+  await expect(page.locator(":is(input, select, textarea):not([id]):not([name])")).toHaveCount(0);
   await expect(dialog.locator("pre")).toHaveText("Empty file");
 });

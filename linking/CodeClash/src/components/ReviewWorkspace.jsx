@@ -140,7 +140,7 @@ function ReviewDialog({ row, close, grade, grading }) {
     {ready && <>
       {snapshot ? <>
         <div className="ops-row">
-          <Select aria-label="Submitted file" value={fileIndex} style={{ minWidth: 0, maxWidth: "100%" }}
+          <Select id="review-submitted-file" aria-label="Submitted file" value={fileIndex} style={{ minWidth: 0, maxWidth: "100%" }}
             onChange={event => { setFileIndex(Number(event.target.value)); setTab("source"); }}>
             {snapshot.map((file, index) =>
               <option key={file.filename} value={index}>{file.filename}</option>)}
@@ -289,8 +289,8 @@ export default function ReviewWorkspace({ ranked, challengeId, level, search = "
     {(error || room.error) && <Alert tone="error">{error || room.error}</Alert>}
     {notice && <Alert tone="success">{notice}</Alert>}
     <div className="ops-fields">
-      <label>Find a participant<Input type="search" placeholder="Username" value={term} onChange={e => setTerm(e.target.value)} /></label>
-      <label>Level<Select value={filter} onChange={e => setFilter(e.target.value)}>
+      <label>Find a participant<Input id="review-participant-search" type="search" placeholder="Username" value={term} onChange={e => setTerm(e.target.value)} /></label>
+      <label>Level<Select id="review-level" value={filter} onChange={e => setFilter(e.target.value)}>
         <option value="">All levels</option>{LEVELS.map(name => <option key={name}>{name}</option>)}
       </Select></label>
     </div>

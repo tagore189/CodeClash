@@ -96,7 +96,7 @@ export default function Admin() {
         setView(key); setTerm(""); setPage(1); setNotice("");
       }}>{createElement(Icon, { size: 17 })}{label}{key === "requests" && data?.pending > 0 && <b>{data.pending}</b>}</button>)}</nav>
     <section>
-      <div className="admin-tools"><Input type="search" aria-label={search} placeholder={search} maxLength={254}
+      <div className="admin-tools"><Input id="admin-search" type="search" aria-label={search} placeholder={search} maxLength={254}
         value={term} onChange={e => { setTerm(e.target.value); setPage(1); setNotice(""); }} />
         <Button variant="secondary" onClick={() => setRevision(n => n + 1)}>Refresh</Button></div>
       {error && <p role="alert">{error}</p>}

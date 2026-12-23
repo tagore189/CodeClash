@@ -77,6 +77,7 @@ test("hosts have three difficulty choices and can edit legacy contests", async (
   const select = page.locator('select[name="difficulty"]');
   const levels = ["Beginner", "Intermediate", "Advanced"];
   await expect(select.locator("option:enabled")).toHaveText(levels);
+  await expect(page.locator(":is(input, select, textarea):not([id]):not([name])")).toHaveCount(0);
   await page.getByRole("button", { name: "Cancel" }).click();
   for (const [index, level] of levels.entries()) {
     await page.getByRole("article").filter({ hasText: "Contest " + index }).getByRole("button", { name: "Edit" }).click();

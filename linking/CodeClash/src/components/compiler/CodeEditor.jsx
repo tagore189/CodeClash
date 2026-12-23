@@ -28,6 +28,7 @@ export function CodeEditor({
   return (
     <div className="cc-code-editor-wrap" role="tabpanel" id="cc-editor" aria-label={activeTab}>
       <textarea
+        id="compiler-source"
         aria-description="Tab inserts two spaces. Press Escape then Tab to leave the editor."
         aria-label={`Edit ${activeTab}`}
         className="cc-code-editor"

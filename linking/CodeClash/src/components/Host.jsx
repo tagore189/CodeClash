@@ -56,7 +56,7 @@ function ChallengeForm({ challenge, busy, save, cancel }) {
         </Select></label>}
     </div>
     <label>Reference image (optional, up to 5 MiB)
-      <Input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={event => {
+      <Input id="challenge-reference-image" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={event => {
         const file = event.target.files[0];
         event.target.setCustomValidity(file?.size > 5242880 ? "Choose an image up to 5 MiB." : "");
         setImage(file);
@@ -133,8 +133,8 @@ function ControlCenter({ owner }) {
     {!items ? notice ? <Button onClick={load}>Retry</Button> : <p role="status">Loading challenges...</p> :
       <>
         <div className="ops-fields">
-          <label>Search challenges<Input type="search" placeholder="Title or description" value={search} onChange={e => setSearch(e.target.value)} /></label>
-          <label>Status<Select value={filter} onChange={e => setFilter(e.target.value)}>
+          <label>Search challenges<Input id="host-challenge-search" type="search" placeholder="Title or description" value={search} onChange={e => setSearch(e.target.value)} /></label>
+          <label>Status<Select id="host-status-filter" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="">All statuses</option><option>Active</option><option>Ended</option>
           </Select></label>
         </div>
