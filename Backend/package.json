@@ -7,9 +7,6 @@
     "dev": "npm run dev --prefix unified",
     "start": "npm run start --prefix unified"
   },
-  "devDependencies": {
-    "concurrently": "^3.5.1"
-  },
   "dependencies": {
     "chalk": "^5.3.0"
   }
