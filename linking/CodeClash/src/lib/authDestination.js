@@ -21,6 +21,17 @@ export function authDestination(redirect, hostIntent, provider) {
     const connectUntil = Number(sessionStorage.getItem("githubProfile"));
     sessionStorage.removeItem("githubProfile");
     if (provider !== "GitHub" && connectUntil > Date.now()) return "/profile#github";
+    const pending = sessionStorage.getItem("arenaIntent");
+    sessionStorage.removeItem("arenaIntent");
+    if (pending && !hostIntent && redirect !== "/host") {
+      const { invite, expires } = JSON.parse(pending);
+      if (
+        expires > Date.now() &&
+        typeof invite === "string" &&
+        /^(?:[A-Z2-9]{6}|[A-F0-9]{12})?$/.test(invite)
+      )
+        return invite ? "/arena#join=" + invite : "/arena";
+    }
   } catch {
     // Only fixed application paths can be returned.
   }

@@ -1,3 +1,5 @@
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { PrivateLobby, Invite, Players, DuelResult } from "./Duel";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuthDisplay } from "../context/authDisplay";
 import { member } from "../api/member";
@@ -7,12 +9,39 @@ import { difficulties } from "../lib/difficulty";
 
 export default function Arena() {
   const { status, user } = useAuthDisplay();
+  const { hash } = useLocation();
+  const invite = hash.match(/^#join=([A-Z2-9]{6}|[A-F0-9]{12})$/i)?.[1].toUpperCase() || "";
+  if (status === "loading") return <p>Loading…</p>;
   if (status !== "authenticated")
-    return <p>{status === "loading" ? "Loading…" : "Sign in to enter Battle Arena."}</p>;
-  return <Lobby key={user.id} owner={user.role === "host"} />;
+    return (
+      <main className="cc-report">
+        <section>
+          <h1>{invite ? "You’re invited to battle" : "Battle Arena"}</h1>
+          <p>Sign in with a participant account to create or join a room.</p>
+          <Link
+            to="/login"
+            onClick={() => {
+              try {
+                sessionStorage.setItem(
+                  "arenaIntent",
+                  JSON.stringify({ invite, expires: Date.now() + 600000 }),
+                );
+              } catch {
+                /* manual code entry remains available */
+              }
+            }}
+          >
+            Sign in to continue
+          </Link>
+          {invite && <p>Room code · {invite}</p>}
+        </section>
+      </main>
+    );
+  return <Lobby key={user.id} owner={user.role === "host"} invite={invite} />;
 }
 
-function Lobby({ owner }) {
+function Lobby({ owner, invite }) {
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,6 +70,7 @@ function Lobby({ owner }) {
     setError("");
     try {
       await member("arena/" + path, body);
+      if (invite && path === "play") navigate("/arena", { replace: true });
       await load();
       return true;
     } catch (e) {
@@ -51,6 +81,7 @@ function Lobby({ owner }) {
     }
   }
   const history = data?.rooms.filter((r) => r.state === "Complete");
+  const featured = !owner && !active && !invite && history?.[0]?.mode === "duel" ? history[0] : null;
   return (
     <main className="cc-report">
       <small>{owner ? "HOST / MATCH CONTROL" : "COMPETE / 1V1"}</small>
@@ -60,35 +91,13 @@ function Lobby({ owner }) {
         <p>Connecting…</p>
       ) : (
         <>
-          {!owner && (
-            <section>
-              <h2>Rating · {data.rating}</h2>
-              <p>
-                Quick matches are ranked. Private matches are friendly. Ranked play is limited to unseen
-                tasks. Both players get the same prompt after a five-second countdown. The host grades each
-                entry out of 100.
-              </p>
-              {!active && (
-                <form
-                  className="cc-row"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    act("play", { mode: "join", code: e.target.elements.code.value.trim().toUpperCase() });
-                  }}
-                >
-                  <Input
-                    name="code"
-                    required
-                    aria-label="Invitation code"
-                    maxLength={12}
-                    placeholder="12-character invite code"
-                  />
-                  <Button type="submit" disabled={busy}>
-                    Join a friend
-                  </Button>
-                </form>
-              )}
-            </section>
+          {owner && invite && (
+            <p role="alert">Join with a participant account. Hosts can manage published battles here.</p>
+          )}
+          {featured && <DuelResult key={featured.id} room={featured} act={act} busy={busy} featured />}
+          {!owner && !active && <PrivateLobby act={act} busy={busy} invite={invite} />}
+          {!owner && active && invite && (
+            <p>Finish or leave your existing room before using an invitation.</p>
           )}
           {owner && (
             <section>
@@ -141,8 +150,14 @@ function Lobby({ owner }) {
             ))}
           {(owner || !active) && (
             <section>
-              <h2>Open battles</h2>
-              {!data.briefs.length && <p>No battles are open. A host can publish one here.</p>}
+              <h2>Host-led battles</h2>
+              {!owner && (
+                <p>
+                  Rating · {data.rating}. Quick matches are ranked. Invitations are friendly. The host grades
+                  these rounds.
+                </p>
+              )}
+              {!data.briefs.length && <p>No host-led rounds are open.</p>}
               {data.briefs.map((b) => (
                 <article key={b._id}>
                   <div>
@@ -173,35 +188,39 @@ function Lobby({ owner }) {
               ))}
             </section>
           )}
-          <section>
+          <section hidden={!!featured && history.length === 1}>
             <h2>Battle history</h2>
             {!history.length && <p>No completed battles yet.</p>}
-            {history.map((r) => {
-              const [a, b] = r.scores;
-              const result =
-                a === b
-                  ? "Draw"
-                  : owner
-                    ? a > b
-                      ? "A wins"
-                      : "B wins"
-                    : r.scores[r.seat] > r.scores[1 - r.seat]
-                      ? "Win"
-                      : "Loss";
-              const change = r.changes?.[r.seat];
-              return (
-                <article key={r.id}>
-                  <strong>{r.title}</strong>
-                  <span>
-                    {result} · {owner ? a + " – " + b : r.scores[r.seat] + " – " + r.scores[1 - r.seat]}
-                  </span>
-                  <small>
-                    {r.mode} · {new Date(r.deadline).toLocaleDateString()}{" "}
-                    {change != null && " · " + (change > 0 ? "+" : "") + change + " rating"}
-                  </small>
-                </article>
-              );
-            })}
+            {history
+              .filter((r) => r !== featured)
+              .map((r) => {
+                if (r.mode === "duel")
+                  return <DuelResult key={r.id} room={r} busy={busy || !!active} act={act} />;
+                const [a, b] = r.scores;
+                const result =
+                  a === b
+                    ? "Draw"
+                    : owner
+                      ? a > b
+                        ? "A wins"
+                        : "B wins"
+                      : r.scores[r.seat] > r.scores[1 - r.seat]
+                        ? "Win"
+                        : "Loss";
+                const change = r.changes?.[r.seat];
+                return (
+                  <article key={r.id}>
+                    <strong>{r.title}</strong>
+                    <span>
+                      {result} · {owner ? a + " – " + b : r.scores[r.seat] + " – " + r.scores[1 - r.seat]}
+                    </span>
+                    <small>
+                      {r.mode} · {new Date(r.deadline).toLocaleDateString()}{" "}
+                      {change != null && " · " + (change > 0 ? "+" : "") + change + " rating"}
+                    </small>
+                  </article>
+                );
+              })}
           </section>
         </>
       )}
@@ -235,10 +254,29 @@ function Room({ room: r, owner, offset, act, busy }) {
         {r.state !== "Grading" &&
           " · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")}
       </p>
-      {r.code && (
-        <h2>
-          Invite code · <code>{r.code}</code>
-        </h2>
+      {r.mode === "duel" && (
+        <>
+          <p>
+            {r.difficulty} · {r.minutes} min · Unranked
+          </p>
+          <Players room={r} />
+        </>
+      )}
+      {r.code && <Invite code={r.code} />}
+      {r.state === "Countdown" && <h2 role="status">Starting in {seconds}…</h2>}
+      {r.rules && (
+        <>
+          <h3>Build {r.title}</h3>
+          <p>
+            Five checks worth 20 points each. Only static HTML and CSS are scored. Equal totals draw. A
+            missing submission scores zero. Limit 30,000 characters and 750 less-than signs.
+          </p>
+          <ol>
+            {r.rules.map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ol>
+        </>
       )}
       {!owner && ["Ready", "Waiting"].includes(r.state) && (
         <div className="cc-row">
@@ -269,7 +307,7 @@ function Room({ room: r, owner, offset, act, busy }) {
               aria-label="Battle code"
               name="source"
               required
-              maxLength={100000}
+              maxLength={r.mode === "duel" ? 30000 : 100000}
               spellCheck={false}
               style={{ fontFamily: "monospace", minHeight: "21rem" }}
               value={source}
@@ -287,7 +325,13 @@ function Room({ room: r, owner, offset, act, busy }) {
           </div>
         </form>
       )}
-      {!owner && r.submitted && <p>Submission received. Awaiting host grades.</p>}
+      {!owner && r.submitted && (
+        <p role="status">
+          {r.mode === "duel"
+            ? "Submitted. Results appear when your opponent submits or time runs out."
+            : "Submission received. Awaiting host grades."}
+        </p>
+      )}
       {failed && <p role="alert">{failed}</p>}
       {owner && r.state === "Grading" && !sources && (
         <Button

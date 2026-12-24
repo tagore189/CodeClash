@@ -1,6 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
-import { randomBytes } from "node:crypto";
+import { chooseTask, describeTask, scoreTask, result } from "../services/duels.js";
+import { randomBytes, randomInt } from "node:crypto";
 import User from "../models/User.js";
 import { authenticateToken, requireRole } from "../middleware/auth.js";
 import { createRateLimiter, authenticatedUserKey } from "../middleware/rateLimit.js";
@@ -29,12 +30,19 @@ const schema = new mongoose.Schema(
     ready: [id],
     code: String,
     mode: String,
+    difficulty: String,
+    minutes: Number,
+    taskKey: String,
+    names: [String],
+    rematchOf: id,
+    invited: id,
+    revision: Number,
     expires: Date,
     start: Date,
     end: Date,
     closed: Boolean,
     rating: Number,
-    entries: [{ player: id, source: String, at: Date }],
+    entries: [{ player: id, source: String, at: Date, checks: [Boolean] }],
     scores: [Number],
     changes: [Number],
   },
@@ -45,6 +53,16 @@ schema.index({ players: 1, createdAt: -1 });
 schema.index({ host: 1, createdAt: -1 });
 const Room = mongoose.model("BattleRoom", schema);
 const router = express.Router();
+const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function inviteCode() {
+  return Array.from({ length: 6 }, () => alphabet[randomInt(alphabet.length)]).join("");
+}
+const duelLimit = createRateLimiter({
+  name: "battle-invites",
+  windowMs: 60000,
+  limit: 12,
+  keyGenerator: authenticatedUserKey,
+});
 const host = requireRole("host"),
   participant = requireRole("participant");
 const limit = createRateLimiter({
@@ -66,7 +84,8 @@ export function phase(r, now = Date.now()) {
   if (r.closed) return "Complete";
   if (!r.start) return r.expires <= now ? "Expired" : r.players.length === 1 ? "Waiting" : "Ready";
   if (r.start > now) return "Countdown";
-  return r.end <= now || r.entries.length === 2 ? "Grading" : "Live";
+  if (r.end <= now || r.entries.length === 2) return r.mode === "duel" ? "Complete" : "Grading";
+  return "Live";
 }
 export function ratingDelta(a, b, x, y) {
   return Math.round(32 * ((x === y ? 0.5 : x > y ? 1 : 0) - 1 / (1 + 10 ** ((b - a) / 400))));
@@ -75,9 +94,20 @@ export function presentRoom(r, user, owner, brief, now) {
   const state = phase(r, now);
   const seat = r.players.findIndex((p) => matches(p, user));
   const entry = r.entries.find((e) => matches(e.player, user));
+  const duel = r.mode === "duel";
+  const revealed = duel && r.start && r.start <= now;
+  const task = revealed ? describeTask(r.taskKey) : null;
   return {
     id: r._id,
-    title: brief?.title,
+    ...(duel
+      ? {
+          minutes: r.minutes,
+          difficulty: r.difficulty,
+          players: r.players.map((p, i) => ({ name: r.names[i], ready: has(r.ready, p) })),
+          rules: task?.rules,
+        }
+      : {}),
+    title: duel ? task?.title || "Private battle" : brief?.title,
     mode: r.mode,
     state,
     seat,
@@ -88,8 +118,9 @@ export function presentRoom(r, user, owner, brief, now) {
     deadline: r.end || r.expires,
     start: r.start,
     scores: r.scores,
+    ...(duel && state === "Complete" ? result(r) : {}),
     changes: r.changes,
-    code: !owner && r.mode === "private" && state === "Waiting" ? r.code : undefined,
+    code: !owner && (duel || r.mode === "private") && state === "Waiting" ? r.code : undefined,
     task: owner || (r.start && r.start <= now) ? brief?.task : undefined,
   };
 }
@@ -110,7 +141,7 @@ router.get(
       $or: [{ start: { $ne: null } }, { expires: { $gt: new Date(now) } }],
     })
       .select("-entries.source")
-      .sort({ closed: 1, createdAt: -1 })
+      .sort(owner ? { closed: 1, createdAt: -1 } : { createdAt: -1, _id: -1 })
       .limit(60)
       .lean();
     const briefs = await Brief.find({ open: true, ...(owner ? { host: user } : {}) })
@@ -118,7 +149,7 @@ router.get(
       .sort({ _id: -1 })
       .limit(100)
       .lean();
-    const details = await Brief.find({ _id: { $in: rooms.map((r) => r.brief) } }).lean();
+    const details = await Brief.find({ _id: { $in: rooms.map((r) => r.brief).filter(Boolean) } }).lean();
     const lookup = new Map(details.map((b) => [String(b._id), b]));
     res.json({
       now,
@@ -174,13 +205,25 @@ router.post(
 router.post(
   "/play",
   participant,
+  duelLimit,
   limit,
   wrap(async (req, res) => {
-    const { mode, brief, code } = req.body || {};
+    const { mode, brief, previous, difficulty, minutes } = req.body || {};
+    const code = typeof req.body?.code === "string" ? req.body.code.trim().toUpperCase() : "";
     const user = req.user._id;
-    check(["join", "private", "ranked"].includes(mode));
+    check(["join", "duel", "rematch", "private", "ranked"].includes(mode));
     if (mode === "join")
-      check(typeof code === "string" && /^[A-F0-9]{12}$/.test(code), "Enter a 12-character invite code.");
+      check(
+        /^(?:[A-Z2-9]{6}|[A-F0-9]{12})$/.test(code),
+        "Enter a six-character room code or a host invitation code.",
+      );
+    else if (mode === "duel")
+      check(
+        ["Beginner", "Intermediate", "Advanced"].includes(difficulty) &&
+          [5, 10, 15, 30, 60].includes(minutes),
+        "Select a difficulty and duration.",
+      );
+    else if (mode === "rematch") check(valid(previous));
     else check(valid(brief));
     await mongoose.connection.transaction(async (session) => {
       const now = Date.now();
@@ -199,8 +242,40 @@ router.post(
         players: { $ne: user },
       };
       if (mode === "join") {
-        room = await Room.findOne({ ...waiting, mode: "private", code }).session(session);
+        room = await Room.findOne({
+          ...waiting,
+          mode: code.length === 6 ? "duel" : "private",
+          code,
+          $or: [{ invited: null }, { invited: user }],
+        }).session(session);
         check(room, "This invitation is unavailable or has expired.");
+      } else if (mode === "duel" || mode === "rematch") {
+        let prior;
+        if (mode === "rematch") {
+          // Serialize simultaneous rematch requests so both players join the same room.
+          prior = await Room.findOneAndUpdate(
+            { _id: previous, players: user, mode: "duel" },
+            { $inc: { revision: 1 } },
+            { session },
+          );
+          check(prior && phase(prior, now) === "Complete", "Rematch unavailable.");
+          room = await Room.findOne({ ...waiting, rematchOf: prior._id, invited: user }).session(session);
+        }
+        if (!room) {
+          const level = prior?.difficulty || difficulty;
+          let code = inviteCode();
+          for (let i = 0; i < 4 && (await Room.exists({ code }).session(session)); i++) code = inviteCode();
+          room = new Room({
+            mode: "duel",
+            code,
+            closed: false,
+            difficulty: level,
+            minutes: prior?.minutes || minutes,
+            taskKey: chooseTask(level, prior?.taskKey),
+            rematchOf: prior?._id,
+            invited: prior?.players.find((p) => !matches(p, user)),
+          });
+        }
       } else {
         // Serialize queue decisions per brief, including when both requests see an empty queue.
         const prompt = await Brief.findOneAndUpdate(
@@ -229,6 +304,12 @@ router.post(
             rating,
             closed: false,
           });
+      }
+      if (room.mode === "duel") {
+        const name = player.username?.trim();
+        room.names.push(
+          name && !name.includes("@") ? name.slice(0, 50) : "Player " + (room.players.length + 1),
+        );
       }
       room.players.push(user);
       room.expires = new Date(now + (room.players.length === 2 ? 120000 : 600000));
@@ -262,9 +343,10 @@ router.post(
         check(state === "Ready" && !has(room.ready, user));
         room.ready.push(user);
         if (room.ready.length === 2) {
-          const brief = await Brief.findById(room.brief).session(session);
+          const duration =
+            room.mode === "duel" ? room.minutes : (await Brief.findById(room.brief).session(session)).minutes;
           room.start = new Date(now + 5000);
-          room.end = new Date(now + 5000 + brief.minutes * 60000);
+          room.end = new Date(now + 5000 + duration * 60000);
         }
       } else if (action === "submit") {
         check(state === "Live" && !room.entries.some((e) => matches(e.player, user)));
@@ -273,7 +355,19 @@ router.post(
           typeof source === "string" && source.trim() && source.length <= 100000,
           "Enter up to 100,000 characters.",
         );
-        room.entries.push({ player: user, source, at: new Date(now) });
+        if (room.mode === "duel") {
+          check(
+            source.length <= 30000 && (source.match(/</g) || []).length <= 750,
+            "Use up to 30,000 characters and 750 markup delimiters for a private battle.",
+          );
+          const checks = scoreTask(room.taskKey, source);
+          // Store only the verdict for host-free games. No opponent source is needed.
+          room.entries.push({ player: user, checks, at: new Date(now) });
+          if (room.entries.length === 2) {
+            room.scores = result(room).scores;
+            room.closed = true;
+          }
+        } else room.entries.push({ player: user, source, at: new Date(now) });
       } else if (grade) {
         check(state === "Grading");
         const scores = req.body?.scores;
