@@ -1,12 +1,15 @@
+import { authDestination } from "../lib/authDestination";
 import { Button, Spinner } from "./ui/components";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import API_BASES from "../api/apiConfig";
+import API_BASES, { legacyAuthHeaders } from "../api/apiConfig";
 import { csrfHeaders, setCsrfToken } from "../api/csrf";
 import { notifyAuthDisplayChanged } from "../context/authDisplay";
 
 export default function GitHubCallback() {
   const [loading, setLoading] = useState(true);
+  const [needsLink, setNeedsLink] = useState(false);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   const ranRef = useRef(false);
@@ -25,7 +28,7 @@ export default function GitHubCallback() {
 
         const response = await fetch(`${API_BASES.codeclash}/auth/github/callback`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(await csrfHeaders()) },
+          headers: legacyAuthHeaders({ 'Content-Type': 'application/json', ...(await csrfHeaders()) }),
           credentials: "include",
           body: JSON.stringify({
             code,
@@ -35,6 +38,11 @@ export default function GitHubCallback() {
         });
         const data = await response.json();
 
+        if (response.ok && data.linked) {
+          notifyAuthDisplayChanged();
+          navigate("/profile", { replace: true });
+          return;
+        }
         if (response.ok) {
           localStorage.setItem("loggedIn", "true");
           if (data.token) localStorage.setItem("token", data.token);
@@ -48,25 +56,13 @@ export default function GitHubCallback() {
             localStorage.setItem("username", data.user.username || data.user.name);
           }
           notifyAuthDisplayChanged();
-          const postAuth = localStorage.getItem("postAuthRedirect");
-          if (postAuth) {
-            try { localStorage.removeItem("postAuthRedirect"); } catch {
-              // Storage cleanup is best-effort.
-            }
-            navigate(postAuth, { replace: true });
-          } else {
-            navigate(data.redirect, { replace: true });
-          }
-          return; // Ensure we don't briefly render the fallback UI
-        } else {
-          // Redirect to login on failure to avoid flashing an error UI on the callback route
-          navigate('/login', { replace: true });
+          navigate(authDestination(data.redirect, false, "GitHub"), { replace: true });
           return;
         }
+        setNeedsLink(data.code === "GITHUB_LINK_REQUIRED");
+        setError(data.message || "GitHub sign-in failed. Please try again.");
       } catch {
-        // Redirect to login on exception as well
-        navigate('/login', { replace: true });
-        return;
+        setError("Unable to complete GitHub sign-in. Check your connection and try again.");
       } finally {
         setLoading(false);
       }
@@ -76,5 +72,19 @@ export default function GitHubCallback() {
   }, [navigate]);
 
   if (loading) return <main className="cc-route-status" role="status"><Spinner decorative />Completing GitHub sign in...</main>;
-  return null;
+  if (!error) return null;
+  return (
+    <main className="cc-route-failure" role="alert">
+      <h1>GitHub sign-in failed</h1>
+      <p>{error}</p>
+      {needsLink ? <Button onClick={() => {
+        sessionStorage.setItem("githubProfile", String(Date.now() + 600000));
+        navigate("/login", { replace: true });
+      }}>Sign in to connect GitHub</Button> :
+        <Button onClick={() => navigate("/login", { replace: true })}>Back to login</Button>}
+      {localStorage.getItem("loggedIn") === "true" && (
+        <Button onClick={() => navigate("/profile", { replace: true })}>Back to profile</Button>
+      )}
+    </main>
+  );
 }

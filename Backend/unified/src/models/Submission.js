@@ -16,6 +16,13 @@ const submissionSchema = new mongoose.Schema(
       ref: "Challenge",
       required: true
     },
+    sourceFiles: {
+      type: [new mongoose.Schema({
+        filename: { type: String, required: true, maxlength: 128 },
+        content: { type: String, maxlength: 100000 },
+      }, { _id: false })],
+      default: undefined,
+    },
     htmlCode: { type: String, default: "" },
     cssCode: { type: String, default: "" },
     jsCode: { type: String, default: "" },
@@ -23,6 +30,7 @@ const submissionSchema = new mongoose.Schema(
     score: { type: Number, default: null },
     evaluated: { type: Boolean, default: false },
     status: { type: String, enum: ['Draft', 'Submitted'], default: 'Draft' },
+    hiddenCount: { type: Number, min: 0, max: 10000 },
     submittedAt: { type: Date, default: null },
     startedAt: { type: Date },
   },

@@ -21,7 +21,7 @@ async function fixtures(page, theme, forceParticipant = false) {
     else Object.assign(localStorage, { loggedIn: "true", userType: forceParticipant ? "host" : "participant" });
     localStorage.setItem("codeclash-theme", theme);
   }, { theme, forceParticipant });
-  await page.route("**/api/**", route => {
+  await page.route("http://127.0.0.1:5173/api/**", route => {
     const path = new URL(route.request().url()).pathname;
     const host = !forceParticipant && /^\/(host|monitor|leaderboard\/)/.test(new URL(page.url()).pathname);
     const data = {
@@ -60,8 +60,7 @@ for (const [width, theme] of [[320,"light"],[390,"dark"],[768,"system"],[1024,"l
       await page.goto(path);
       await expect(page.locator("h1").first(), path).toBeVisible();
       if (name === "gate") await expect(page.locator("h1")).toHaveText("Product Arena unavailable");
-      if (name === "github") await expect(page).toHaveURL(/\/login$/);
-      if (["callback", "google"].includes(name)) await expect(page.getByRole("alert")).toBeVisible();
+      if (["callback", "google", "github"].includes(name)) await expect(page.getByRole("alert")).toBeVisible();
       if (["results", "level", "monitor", "monitor-all"].includes(name)) await expect(page.getByRole("article").first()).toBeVisible();
       if (["participant","host"].includes(name)) await expect(page.getByText(challenge.title, { exact: true })).toBeVisible();
       if (name === "leaderboard") await expect(page.locator("tbody tr")).toHaveCount(1);
@@ -117,4 +116,43 @@ test("draft cannot be graded and review selection does not leak code", async ({ 
     await expect(page.getByRole("spinbutton")).toHaveCount(name === "Jordan" ? 0 : 1);
     await page.keyboard.press("Escape");
   }
+});
+
+test("legacy records remain reviewable but cannot be graded or ranked", async ({ page }) => {
+  await fixtures(page, "light");
+  const legacy = { ...rows[0], username: "Legacy", user: "legacy-id", status: undefined, evaluated: true };
+  await page.route("**/api/submissions", route => route.fulfill({ json: { data: [legacy, rows[1]] } }));
+  await page.goto("/monitor");
+  const record = page.getByRole("article").filter({ hasText: "Legacy" });
+  await expect(record).toContainText("Status unknown");
+  await expect(record.getByRole("button", { name: /Grade|Edit score/ })).toHaveCount(0);
+  await record.getByRole("button", { name: "Review" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Status unknown");
+  await expect(page.getByRole("spinbutton")).toHaveCount(0);
+  await page.goto("/leaderboard/Beginner");
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText("Mira");
+});
+
+test("incomplete file reviews block grading and can be reopened", async ({ page }) => {
+  await fixtures(page, "light");
+  const sourceFiles = [{ filename: "index.html" }, { filename: "extra.js" }];
+  const record = { ...rows[3], sourceFiles };
+  await page.route("**/api/submissions", route => route.fulfill({ json: { data: [record] } }));
+  let complete = false;
+  await page.route("**/api/submissions/s3/files", route => route.fulfill({ json: {
+    data: sourceFiles.slice(0, complete ? 2 : 1).map(file => ({ ...file, content: "" })),
+  } }));
+  await page.goto("/monitor");
+  const grade = page.getByRole("button", { name: "Grade", exact: true });
+  await grade.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Could not load all files");
+  await expect(dialog.getByRole("spinbutton")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  complete = true;
+  await grade.click();
+  await expect(dialog.getByRole("spinbutton")).toBeFocused();
+  await expect(page.locator(":is(input, select, textarea):not([id]):not([name])")).toHaveCount(0);
+  await expect(dialog.locator("pre")).toHaveText("Empty file");
 });

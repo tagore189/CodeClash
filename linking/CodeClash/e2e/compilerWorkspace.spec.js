@@ -31,6 +31,18 @@ const editor = (page) => page.getByRole("textbox");
 const button = (page, name) => page.getByRole("button", { name, exact: true });
 const output = (page) => page.frameLocator('iframe[title="Live preview"]').frameLocator("iframe");
 
+async function checkPreviewSize(page) {
+  const frame = page.locator('iframe[title="Live preview"]');
+  const outer = await frame.boundingBox();
+  const inner = await output(page).locator("html").evaluate(() => [window.innerWidth, window.innerHeight]);
+  expect(Math.abs(inner[0] - outer.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(inner[1] - outer.height)).toBeLessThanOrEqual(1);
+  const header = await page.locator(".cc-panel-header:visible").last().boundingBox();
+  const reset = await button(page, "Reset preview").boundingBox();
+  expect(Math.abs(outer.y - header.y - header.height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(reset.y - outer.y - outer.height)).toBeLessThanOrEqual(9);
+}
+
 async function workspace(page, { theme = "dark", challenge = MOCK_CHALLENGE, realtime = false } = {}) {
   await page.route(runner + "/**", (route) => {
     const script = route.request().url().endsWith("runner.js");
@@ -39,12 +51,13 @@ async function workspace(page, { theme = "dark", challenge = MOCK_CHALLENGE, rea
       contentType: script ? "text/javascript" : "text/html",
     });
   });
-  await page.route("**/api/**", (route) => {
+  await page.route("http://127.0.0.1:5173/api/**", (route) => {
     const path = new URL(route.request().url()).pathname;
     const responses = {
       "/api/config/features": { data: { authenticationMode: realtime ? "legacy-bearer" : null, executablePreviewOrigin: runner } },
       "/api/auth/csrf": { csrfToken: "test-csrf" },
       "/api/auth/me": { user: { id: "p1", role: "participant", username: "Ada" } },
+      ["/api/submissions/draft/" + challenge?._id]: { data: null },
       "/api/challenges": { data: challenge ? [challenge] : [] },
     };
     return route.fulfill({ json: responses[path] || { data: [] } });
@@ -81,7 +94,7 @@ for (const viewport of viewports) {
       await workspace(page, { theme });
       await expect(page.getByRole("heading", { name: MOCK_CHALLENGE.title })).toBeVisible();
       await expect(page.getByText("Intermediate")).toBeVisible();
-      await expect(page.getByText("Advanced")).toBeVisible();
+      await expect(page.getByLabel("Workspace status")).toHaveCount(0);
       await expect(button(page, "Submit code")).toBeEnabled();
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       await expect(editor(page)).toBeVisible();
@@ -106,6 +119,7 @@ for (const viewport of viewports) {
       }
       await expect(button(page, "Fullscreen preview")).toBeVisible();
       await expect(button(page, "Reset preview")).toBeVisible();
+      await checkPreviewSize(page);
     });
   }
 }
@@ -125,6 +139,7 @@ test("system theme, reduced motion, instructions, reference and fullscreen focus
     await expect(page.getByRole("dialog")).toBeVisible();
     if (label.startsWith("Full")) {
       await expect(output(page).locator("h1")).toHaveText("Your Solution");
+      await checkPreviewSize(page);
       await expect(page.locator("iframe")).toHaveCount(1);
       await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
     } else {
@@ -194,9 +209,8 @@ test("confirmation, error retry, single pending POST, success and redirect", asy
   await expect.poll(() => requests.length).toBe(2);
   expect(requests[1].headers()["x-csrf-token"]).toBe("test-csrf");
   expect(requests[1].postDataJSON()).toEqual({
-    userId: null, username: "Ada", email: "ada@example.test", contestId: MOCK_CHALLENGE._id,
-    htmlCode: MOCK_CHALLENGE.files[0].content, cssCode: MOCK_CHALLENGE.files[1].content,
-    jsCode: MOCK_CHALLENGE.files[2].content, level: "Advanced", startedAt: expect.any(String),
+    userId: null, hiddenCount: 0, username: "Ada", email: "ada@example.test", contestId: MOCK_CHALLENGE._id,
+    sourceFiles: MOCK_CHALLENGE.files, level: "Advanced", startedAt: expect.any(String),
   });
   finish();
   await expect(page.getByText("Code submitted successfully!")).toBeVisible();
@@ -209,4 +223,40 @@ test("missing and expired challenges cannot start", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("could not be found");
   await workspace(page, { challenge: { ...MOCK_CHALLENGE, end: "2020-01-01" } });
   await expect(page).toHaveURL(/\/prompt$/);
+});
+
+test("submission confirmation includes additional source files", async ({ page }) => {
+  await workspace(page);
+  page.once("dialog", dialog => dialog.accept("extra.js"));
+  await button(page, "Add file").click();
+  await expect(editor(page)).toHaveAccessibleName("Edit extra.js");
+  await editor(page).fill("console.log('additional file');");
+  await button(page, "Submit code").click();
+  const confirmation = page.getByRole("dialog");
+  await expect(confirmation).toContainText("Included files (4) — index.html, styles.css, script.js, extra.js");
+  await button(confirmation, "Cancel").click();
+  await expect(editor(page)).toHaveValue("console.log('additional file');");
+});
+
+test("compiler keyboard copy, cut, paste and undo work across files", async ({ page }) => {
+  await workspace(page);
+  const input = editor(page);
+  await input.fill("first\nsecond");
+  await input.press("Control+a");
+  await input.press("Control+c");
+  await page.getByRole("tab", { name: "styles.css" }).click();
+  await input.press("Control+a");
+  await input.press("Control+v");
+  await expect(input).toHaveValue("first\nsecond");
+  await input.press("Control+a");
+  await input.press("Control+x");
+  await expect(input).toHaveValue("");
+  await input.press("Control+v");
+  await expect(input).toHaveValue("first\nsecond");
+  await input.press("Control+z");
+  await expect(input).toHaveValue("");
+  await input.press("Control+Shift+z");
+  await expect(input).toHaveValue("first\nsecond");
+  await input.press("Tab");
+  await expect(input).toHaveValue("first\nsecond  ");
 });

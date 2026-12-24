@@ -1,3 +1,6 @@
+import { lazy } from "react";
+const Performance = lazy(()=>import("./components/Performance"));
+const Arena = lazy(()=>import("./components/Arena"));
 import { useEffect } from "react";
 import { Route, Routes } from "react-router-dom";
 import { getCsrfToken } from "./api/csrf";
@@ -15,7 +18,7 @@ import { loadFeatureConfig, useFeatureConfig } from "./featureConfig";
 import DesignSystemShowcase from "./components/ui/DesignSystemShowcase";
 
 const {
-  Home, Login, Signup, Host, PromptPage, Compiler, Leaderboard, ContactPage,
+  AccountAccess, Admin, Home, Login, Signup, Host, PromptPage, Compiler, Leaderboard, ContactPage,
   TermsAndConditions, AboutPage, ProfilePage, LeaderboardHost, Monitor,
   GoogleCallback, GitHubCallback, ProductArenaLanding, ProductChallengeDetail,
   ProductArenaHost, ProductChallengeForm, ProductSubmission, ProductArenaHostSubmissions,
@@ -49,6 +52,7 @@ export default function App() {
 
     <Route element={<AuthLayout />}>
       <Route path="/login" element={<Login />} />
+      <Route path="/account-access" element={<AccountAccess />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/auth/callback" element={<GoogleCallback />} />
       <Route path="/auth/google/callback" element={<GoogleCallback />} />
@@ -56,6 +60,9 @@ export default function App() {
     </Route>
 
     <Route element={<DashboardLayout />}>
+      <Route path="/admin" element={<Admin />} />
+      <Route path="/performance" element={<Performance />} />
+      <Route path="/arena" element={<Arena />} />
       <Route path="/host" element={<Host />} />
       <Route path="/prompt" element={<PromptPage />} />
       <Route path="/leaderboard" element={<Leaderboard />} />

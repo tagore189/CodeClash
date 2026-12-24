@@ -97,7 +97,7 @@ function createTestHarness(options = {}) {
         findOneAndUpdate: async (filter, update) => {
           const key = `${filter.user}:${filter.contest}`;
           const existing = submissions.get(key);
-          if (existing && filter.status?.$ne && existing.status === filter.status.$ne) {
+          if (existing && existing.status !== filter.status) {
             return null;
           }
           const doc = {
@@ -537,6 +537,13 @@ test("14. Submitted submissions cannot be overwritten or reverted to Draft", asy
   assert.match(err.message, /finalized/);
   assert.equal(submissions.get(`${PART_A_ID}:${COMPILER_CHALLENGE_ID}`).status, "Submitted");
   assert.equal(submissions.get(`${PART_A_ID}:${COMPILER_CHALLENGE_ID}`).htmlCode, "<h1>Final</h1>");
+
+  const record = submissions.get(`${PART_A_ID}:${COMPILER_CHALLENGE_ID}`);
+  delete record.status;
+  const unknown = waitForEvent(partA, "error-message");
+  partA.emit("code-update", { challengeId: COMPILER_CHALLENGE_ID, htmlCode: "replacement" });
+  assert.match((await unknown).message, /unknown submission status/i);
+  assert.equal(record.htmlCode, "<h1>Final</h1>");
 });
 
 test("15. Rate limits are enforced on high-frequency socket updates", async (t) => {

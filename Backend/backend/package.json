@@ -10,10 +10,16 @@
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^17.2.1",
-    "express": "^5.1.0",
-    "mongoose": "^8.18.0"
+    "express": "^5.3.0",
+    "mongoose": "^9.13.4"
   },
   "devDependencies": {
-    "nodemon": "^3.1.10"
+    "nodemon": "3.1.11"
+  },
+  "overrides": {
+    "proxy-addr": "2.0.8",
+    "semver": "7.8.6",
+    "brace-expansion": "1.1.22",
+    "picomatch": "2.3.2"
   }
 }

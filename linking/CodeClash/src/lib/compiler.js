@@ -67,6 +67,9 @@ export function getDefaultContent(type) {
 }
 
 export function validateFileName(raw) {
+  if (/[\\/\p{Cc}]/u.test(raw)) {
+    return { ok: false, error: "Use a filename without folders or control characters." };
+  }
   const lastDot = raw.lastIndexOf(".");
   if (lastDot <= 0 || lastDot === raw.length - 1) {
     return { ok: false, error: "Include a valid extension like .html or .js" };
@@ -85,17 +88,51 @@ export function validateFileName(raw) {
 
 export { LEVELS };
 
-export function selectCode(updatedFiles) {
-  const htmlFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.html'));
-  const cssFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.css'));
-  const jsFiles = Object.entries(updatedFiles).filter(([name]) => name.endsWith('.js') || name.endsWith('.ts'));
+// Legacy mirrors carry one primary source per language. Resolve names before
+// values so an intentionally cleared primary file never falls back to another.
+export function getSubmissionFiles(files) {
+  const names = Object.keys(files || {});
+  const pick = (candidates, preferred) =>
+    candidates.find(name => preferred.some(part => name.includes(part))) ?? candidates[0];
+  const html = pick(names.filter(name => name.endsWith(".html")), ["index", "main"]);
+  const css = pick(names.filter(name => name.endsWith(".css")), ["index", "main", "style"]);
+  const js = pick(names.filter(name => name.endsWith(".js") || name.endsWith(".ts")), ["index", "main", "script"]);
+  const included = [html, css, js].filter(Boolean);
+  return { html, css, js, excluded: names.filter(name => !included.includes(name)) };
+}
 
-  const htmlCode = htmlFiles.find(([name]) => name.includes('index') || name.includes('main'))?.[1] ||
-                   htmlFiles[0]?.[1] || "";
-  const cssCode = cssFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('style'))?.[1] ||
-                  cssFiles[0]?.[1] || "";
-  const jsCode = jsFiles.find(([name]) => name.includes('index') || name.includes('main') || name.includes('script'))?.[1] ||
-                 jsFiles[0]?.[1] || "";
+export function selectCode(files = {}) {
+  const { html, css, js } = getSubmissionFiles(files);
+  return {
+    htmlCode: files[html] ?? "",
+    cssCode: files[css] ?? "",
+    jsCode: files[js] ?? "",
+  };
+}
 
-  return { htmlCode, cssCode, jsCode };
+export function workspaceSnapshot(files) {
+  return Object.entries(files).map(([filename, content]) => ({ filename, content }));
+}
+
+export function recoverWorkspace(template, draft) {
+  if (draft === null) return template;
+  if (Array.isArray(draft?.sourceFiles) && draft.sourceFiles.length) {
+    const files = Object.create(null);
+    for (const file of draft.sourceFiles) {
+      if (!file?.filename || typeof file.filename !== "string" ||
+          typeof file.content !== "string" || Object.hasOwn(files, file.filename)) {
+        throw new Error("Incomplete draft");
+      }
+      files[file.filename] = file.content;
+    }
+    return files;
+  }
+  if (draft?.status !== "Draft" || draft.sourceFiles != null) throw new Error("Invalid draft");
+  const files = { ...template };
+  const primary = getSubmissionFiles(template);
+  for (const [type, fallback] of [["html", "index.html"], ["css", "styles.css"], ["js", "script.js"]]) {
+    const code = draft[type + "Code"];
+    if (typeof code === "string" && (primary[type] || code)) files[primary[type] || fallback] = code;
+  }
+  return files;
 }

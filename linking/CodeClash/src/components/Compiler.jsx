@@ -1,6 +1,10 @@
+import { Navigate } from "react-router-dom";
+import { useAuthDisplay } from "../context/authDisplay";
+import { difficultyLabel } from "../lib/difficulty";
 // src/components/Compiler.jsx
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { buildWorkspacePreview } from "../lib/workspacePreview";
 import axios from "axios";
 import "../styles/CompilerWorkspace.css";
 import API_BASES from "../api/apiConfig";
@@ -8,7 +12,7 @@ import { getChallengeById } from "../api/challenges";
 import { csrfHeaders } from "../api/csrf";
 import { createRealtimeSocket } from "../api/realtimeSocket";
 import {
-  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, selectCode,
+  getDefaultContent, getPreferredFile, isCoreFile, validateFileName, recoverWorkspace, workspaceSnapshot,
   isCompetitionEnded,
   computeDraftState,
 } from "../lib/compiler";
@@ -21,7 +25,6 @@ import {
   CodeEditor,
   PreviewPanel,
   SubmissionDialog,
-  WorkspaceStatusBar,
 } from "./compiler/index.js";
 
 import { Alert } from "./ui/components";
@@ -29,7 +32,11 @@ const LEADER_API = `${API_BASES.leader}/submissions`;
 
 export default function Compiler() {
   const { challengeId } = useParams();
-  return <CompilerSession key={challengeId} challengeId={challengeId} />;
+  const { status, user } = useAuthDisplay();
+  if (status === "loading") return <p role="status">Verifying account…</p>;
+  if (status === "unavailable") return <p role="alert">Cannot verify account. Please reload.</p>;
+  if (status !== "authenticated") return <Navigate to="/login" replace />;
+  return <CompilerSession key={challengeId + user.id} challengeId={challengeId} />;
 }
 
 function CompilerSession({ challengeId }) {
@@ -37,7 +44,6 @@ function CompilerSession({ challengeId }) {
   const [files, setFiles] = useState({});
   const [roomError, setRoomError] = useState("");
   const [draftState, setDraftState] = useState("");
-  const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const [expired, setExpired] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [challenge, setChallenge] = useState(null);
@@ -47,6 +53,8 @@ function CompilerSession({ challengeId }) {
   const redirectTimer = useRef(null);
   const disposed = useRef(false);
   const [isConnected, setIsConnected] = useState(false);
+  const [connectionEpoch, setConnectionEpoch] = useState(0);
+  const [hasEdits, setHasEdits] = useState(false);
   const [pasteWarning, setPasteWarning] = useState(false);
   const [submissionPending, setSubmissionPending] = useState(false);
   const [submissionDialogOpen, setSubmissionDialogOpen] = useState(false);
@@ -56,7 +64,15 @@ function CompilerSession({ challengeId }) {
   const [instructionsOpen, setInstructionsOpen] = useState(false);
 
   const autoSaveTimeoutRef = useRef(null);
+  const pendingSave = useRef(null);
+  const hasEditsRef = useRef(false);
   const previewTimeoutRef = useRef(null);
+  const hiddenCount = useRef(0);
+  useEffect(() => {
+    const track = () => { if (document.hidden) hiddenCount.current = Math.min(10000, hiddenCount.current + 1); };
+    document.addEventListener("visibilitychange", track);
+    return () => document.removeEventListener("visibilitychange", track);
+  }, []);
   const internalClipboardRef = useRef("");
   const pasteWarningTimeoutRef = useRef(null);
 
@@ -66,15 +82,6 @@ function CompilerSession({ challengeId }) {
     location.state?.level ||
     localStorage.getItem(`level_${challengeId}`) ||
     "Beginner";
-
-  // Auth guard: require login to access the compiler
-  useEffect(() => {
-    const loggedIn = localStorage.getItem("loggedIn") === "true";
-    if (!loggedIn) {
-      alert("Please log in or sign up to join a challenge.");
-      navigate("/login", { replace: true });
-    }
-  }, [navigate]);
 
   useEffect(() => {
     disposed.current = false;
@@ -121,9 +128,21 @@ function CompilerSession({ challengeId }) {
       setRoomError("");
       setIsConnected(true);
       socket.emit("join-challenge", challengeId);
+      setConnectionEpoch(epoch => epoch + 1);
     }
-    function rejected(event) { setRoomError(event?.message || "Update rejected."); }
-    function disconnected() { setIsConnected(false); }
+    function rejected(event) {
+      setRoomError(event?.message || "Update rejected.");
+      if (hasEditsRef.current) setDraftState("Update unconfirmed");
+    }
+    function disconnected() {
+      clearTimeout(autoSaveTimeoutRef.current);
+      setIsConnected(false);
+      if (hasEditsRef.current) setDraftState("Local edits");
+    }
+    function connectionFailed() {
+      disconnected();
+      setRoomError("Unable to connect to live updates.");
+    }
     function invalidate() {
       socket.close();
       localStorage.removeItem("loggedIn");
@@ -137,6 +156,7 @@ function CompilerSession({ challengeId }) {
       socket.on("error-message", rejected);
       socket.on("connect", connected);
       socket.on("disconnect", disconnected);
+      socket.on("connect_error", connectionFailed);
       socket.on("session-invalid", invalidate);
       if (socket.connected) connected();
     }).catch(() => { if (!cancelled) disconnected(); });
@@ -146,6 +166,7 @@ function CompilerSession({ challengeId }) {
       socket?.off("error-message", rejected);
       socket?.off("connect", connected);
       socket?.off("disconnect", disconnected);
+      socket?.off("connect_error", connectionFailed);
       socket?.off("session-invalid", invalidate);
       socket?.close();
     };
@@ -153,7 +174,6 @@ function CompilerSession({ challengeId }) {
 
   // Fetch challenge
   useEffect(() => {
-    if (localStorage.getItem("loggedIn") !== "true") return;
     let cancelled = false;
     if (!sessionStorage.getItem("compilerStartedAt")) {
       sessionStorage.setItem("compilerStartedAt", new Date().toISOString());
@@ -167,6 +187,7 @@ function CompilerSession({ challengeId }) {
           return;
         }
         setChallengeLoadError("");
+        if(challengeData.locked){navigate("/prompt",{replace:true});return;}
 
         if (
           challengeData.end &&
@@ -177,121 +198,84 @@ function CompilerSession({ challengeId }) {
           return;
         }
 
-        setChallenge(challengeData);
+        let template;
         if (challengeData.files && challengeData.files.length > 0) {
-          const initialFiles = {};
+          const initialFiles = Object.create(null);
           challengeData.files.forEach(
             (f) => (initialFiles[f.filename] = f.content ?? "")
           );
-          setFiles(initialFiles);
-          setActiveTab(Object.keys(initialFiles)[0]);
+          template = initialFiles;
         } else {
           const defaultFiles = {
             "index.html": challengeData.htmlTemplate || "<!DOCTYPE html>\n<html>\n<head>\n    <title>Challenge</title>\n</head>\n<body>\n    <h1>Your Solution</h1>\n</body>\n</html>",
             "styles.css": challengeData.cssTemplate || "/* Your CSS styles here */\nbody {\n    font-family: Arial, sans-serif;\n    margin: 0;\n    padding: 20px;\n}",
             "script.js": challengeData.jsTemplate || "// Your JavaScript code here\nconsole.log('Challenge started');"
           };
-          setFiles(defaultFiles);
-          setActiveTab("index.html");
+          template = defaultFiles;
         }
-      } catch {
-        if (!cancelled) setChallengeLoadError("Unable to load this challenge. Please refresh and try again.");
+        // Do not enable edits on a fresh template if draft recovery failed.
+        const response = await axios.get(LEADER_API + "/draft/" + encodeURIComponent(challengeId),
+          { withCredentials: true, timeout: 10000 });
+        if (cancelled) return;
+        const draft = response.data.data;
+        const workspace = recoverWorkspace(template, draft);
+        setFiles(workspace);
+        setActiveTab(Object.keys(workspace)[0]);
+        if (draft) setDraftState("Draft restored");
+        setChallenge(challengeData);
+      } catch (error) {
+        if (!cancelled) setChallengeLoadError(error.response?.status === 409
+          ? error.response.data.message : "Unable to load the challenge or saved draft. Refresh to retry.");
       }
     };
     fetchChallenge();
     return () => { cancelled = true; };
   }, [challengeId, navigate]);
 
-  // Construct iframe srcDoc dynamically
-  const srcDoc = useMemo(() => {
-    const htmlFiles = Object.keys(files).filter(f => f.endsWith('.html'));
-    const cssFiles = Object.keys(files).filter(f => f.endsWith('.css'));
-    const jsFiles = Object.keys(files).filter(f => f.endsWith('.js') || f.endsWith('.ts'));
+  const srcDoc = useMemo(() => buildWorkspacePreview(files), [files]);
 
-    const mainHtmlFile = htmlFiles.find(f => f.includes('index') || f.includes('main')) || htmlFiles[0];
 
-    if (!mainHtmlFile) {
-      return `
-        <!DOCTYPE html>
-        <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Preview</title>
-            ${cssFiles.map(css => `<style>${files[css]}</style>`).join('\n')}
-          </head>
-          <body>
-            <div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: No Title</div>
-            <h1>No HTML file found</h1>
-            <p>Please create an HTML file to see the preview.</p>
-            ${jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n')}
-          </body>
-        </html>
-      `;
-    }
-
-    let htmlContent = files[mainHtmlFile];
-    const titleMatch = htmlContent.match(/<title[^>]*>(.*?)<\/title>/i);
-    const extractedTitle = titleMatch ? titleMatch[1].trim() : null;
-
-    if (!htmlContent.includes('<!DOCTYPE html>') && !htmlContent.includes('<html')) {
-      htmlContent = `
-        <!DOCTYPE html>
-        <html lang="en">
-          <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>Preview</title>
-            ${cssFiles.map(css => `<style>${files[css]}</style>`).join('\n')}
-          </head>
-          <body>
-            <div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: ${extractedTitle || 'No Title'}</div>
-            ${htmlContent}
-            ${jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n')}
-          </body>
-        </html>
-      `;
-    } else {
-      const cssInjection = cssFiles.map(css => `<style>${files[css]}</style>`).join('\n');
-      const jsInjection = jsFiles.map(js => `<script>${files[js].replace(/<\/script>/g, '<\\/script>')}</script>`).join('\n');
-
-      if (cssInjection && !htmlContent.includes('<style>')) {
-        htmlContent = htmlContent.replace('</head>', `${cssInjection}\n</head>`);
-      }
-
-      if (jsInjection && !htmlContent.includes('<script>')) {
-        htmlContent = htmlContent.replace('</body>', `${jsInjection}\n</body>`);
-      }
-
-      const titleDisplay = `<div id="preview-title" style="background: #f0f0f0; padding: 10px; font-weight: bold; margin-bottom: 10px;">Title: ${extractedTitle || 'No Title'}</div>`;
-      if (!htmlContent.includes('<body>')) {
-        htmlContent = htmlContent.replace(/(<html[^>]*>)/i, `$1\n  <body>\n    ${titleDisplay}\n`).replace(/(<\/html>)/i, `\n  </body>\n$1`);
-      } else {
-        htmlContent = htmlContent.replace(/(<body[^>]*>)/i, `$1\n    ${titleDisplay}`);
-      }
-    }
-
-    return htmlContent;
-  }, [files]);
-
-  // Keep the latest file snapshot, including structural changes while typing.
+  // Keep edits in memory across disconnections. On every reconnect, replay
+  // the latest edited snapshot (never the untouched initial challenge files).
+  // Ignore late acknowledgments once the user edits again.
   const updateFiles = (updatedFiles) => {
+    hasEditsRef.current = true;
+    setHasEdits(true);
     setFiles(updatedFiles);
     setDraftState("Local edits");
-    clearTimeout(autoSaveTimeoutRef.current);
-    autoSaveTimeoutRef.current = setTimeout(() => {
-      const socket = socketRef.current;
-      if (!socket?.connected || !challengeId) return;
-      socket.emit("code-update", {
-        challengeId,
-        userId: localStorage.getItem("userId"),
-        username,
-        ...selectCode(updatedFiles),
-        level: selectedLevel,
-      });
-      setDraftState("Update sent");
-    }, 1000);
   };
+
+  useEffect(() => {
+    if (!hasEdits || !isConnected || !challenge || expired || submitted || submissionPending) return;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      // Serialize sends and coalesce edits made during a slow write.
+      await pendingSave.current;
+      const socket = socketRef.current;
+      if (cancelled || !socket?.connected || isCompetitionEnded(challenge.end) || submitLock.current) return;
+      const sourceFiles = workspaceSnapshot(files);
+      if (new TextEncoder().encode(JSON.stringify(sourceFiles)).length > 1_500_000) {
+        setDraftState("Draft too large to save");
+        return;
+      }
+      setDraftState("Update sent (unconfirmed)");
+      pendingSave.current = socket.timeout(8000).emitWithAck("code-update", {
+        challengeId, sourceFiles, level: selectedLevel,
+      }).catch(() => null);
+      const result = await pendingSave.current;
+      if (cancelled || submitLock.current || !socket.connected || disposed.current) return;
+      if (result?.saved === true) {
+        hasEditsRef.current = false;
+        setHasEdits(false);
+        setDraftState("Draft saved");
+      } else {
+        setDraftState("Update unconfirmed");
+      }
+    }, 1000);
+    autoSaveTimeoutRef.current = timer;
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [hasEdits, isConnected, connectionEpoch, challenge, challengeId, files, selectedLevel,
+    expired, submitted, submissionPending]);
 
   // Submit
   const handleSubmit = () => {
@@ -318,34 +302,34 @@ function CompilerSession({ challengeId }) {
   };
 
   useEffect(() => {
-    if (!isConnected || !challenge) return;
+    if (!isConnected || !challenge || expired || submitted || submissionPending) return;
     previewTimeoutRef.current = setTimeout(() => {
       const socket = socketRef.current;
-      if (socket?.connected) socket.emit("preview-update", {
+      if (socket?.connected && !submitLock.current && !isCompetitionEnded(challenge.end)) socket.emit("preview-update", {
         challengeId, userId: localStorage.getItem("userId"), username, previewHtml: srcDoc,
       });
     }, 2000);
     return () => clearTimeout(previewTimeoutRef.current);
-  }, [isConnected, challenge, challengeId, username, srcDoc]);
+  }, [isConnected, connectionEpoch, challenge, challengeId, username, srcDoc, expired, submitted, submissionPending]);
 
   const handleConfirmSubmit = async () => {
-    if (submitLock.current || isCompetitionEnded(challenge.end) ||
-        localStorage.getItem("loggedIn") !== "true") return;
+    if (submitLock.current || isCompetitionEnded(challenge.end)) return;
     submitLock.current = true;
+    clearTimeout(autoSaveTimeoutRef.current);
+    clearTimeout(previewTimeoutRef.current);
     setSubmissionResult(null);
     setSubmissionPending(true);
     const contestId = challenge._id || challenge.id;
-    const { htmlCode, cssCode, jsCode } = selectCode(files);
+
     const startedAt = sessionStorage.getItem("compilerStartedAt");
 
     const submissionPayload = {
       userId: null,
+      hiddenCount: hiddenCount.current,
       username: username,
       email: email || null,
       contestId: contestId,
-      htmlCode: htmlCode || "",
-      cssCode: cssCode || "",
-      jsCode: jsCode || "",
+      sourceFiles: workspaceSnapshot(files),
       level: selectedLevel || "Beginner",
       startedAt: startedAt || new Date().toISOString(),
     };
@@ -372,6 +356,8 @@ function CompilerSession({ challengeId }) {
       let errorMessage = "Failed to submit code";
       if (status === 500) {
         errorMessage = "The server could not process your submission. Please try again.";
+      } else if (status === 413) {
+        errorMessage = "Submission too large. Reduce the total file size and try again.";
       } else if (status === 422) {
         errorMessage = "This competition has ended.";
       } else if (status === 400) {
@@ -382,6 +368,8 @@ function CompilerSession({ challengeId }) {
         errorMessage = "You do not have permission to submit this solution.";
       } else if (status === 404) {
         errorMessage = "This challenge is no longer available.";
+      } else if (status === 409) {
+        errorMessage = err.response?.data?.message || "Submission changed concurrently. Check your result or retry.";
       } else if (status === 429) {
         errorMessage = "Too many requests. Please wait before submitting again.";
       } else if (err.code === 'ECONNREFUSED') {
@@ -398,8 +386,9 @@ function CompilerSession({ challengeId }) {
 
   // Add file
   const handleAddFile = () => {
+    if (Object.keys(files).length >= 20) return alert("A submission can contain up to 20 files.");
     const input = prompt(
-      "Enter filename with extension (e.g., index.html). Allowed: html, css, js"
+      "Enter filename with extension (e.g., index.html). Allowed: html, css, js. All files are included in your final submission."
     );
     if (!input) return;
     const { ok, error, baseName, fileType } = validateFileName(input.trim());
@@ -412,6 +401,7 @@ function CompilerSession({ challengeId }) {
       counter++;
     }
 
+    if (fileName.length > 128) return alert("Use a filename of 128 characters or fewer.");
     updateFiles({ ...files, [fileName]: getDefaultContent(fileType) });
     setActiveTab(fileName);
     setMobileTab("editor");
@@ -437,7 +427,7 @@ function CompilerSession({ challengeId }) {
   const handleEditorPaste = (e) => {
     const pastedText = e.clipboardData.getData("text/plain");
 
-    if (pastedText && pastedText !== internalClipboardRef.current) {
+    if (pastedText && pastedText.replace(/\r\n?/g, "\n") !== internalClipboardRef.current) {
       e.preventDefault();
       setPasteWarning(true);
       if (pasteWarningTimeoutRef.current) {
@@ -464,7 +454,7 @@ function CompilerSession({ challengeId }) {
   if (challengeLoadError) return <Alert tone="error">{challengeLoadError}</Alert>;
   if (!challenge) return <p className="cc-empty" role="status">Loading challenge...</p>;
 
-  const locked = submitted || submissionPending;
+  const locked = submitted || submissionPending || expired;
   const image = challenge.sampleImage || challenge.image;
   const selectFile = (name) => {
     setActiveTab(name);
@@ -474,8 +464,9 @@ function CompilerSession({ challengeId }) {
   return (
     <main className="cc-workspace" data-view={mobileTab}>
       <WorkspaceToolbar
+        draftState={draftState && !submitted ? computeDraftState({ submitted, draftState }) : ""}
         title={challenge.title || "Challenge"}
-        difficulty={challenge.difficulty || selectedLevel}
+        difficulty={difficultyLabel(challenge.difficulty || selectedLevel)}
         endTime={challenge.end}
         isConnected={isConnected}
         isEnded={expired}
@@ -486,6 +477,7 @@ function CompilerSession({ challengeId }) {
       {roomError && !submitted && <Alert tone="error">{roomError}</Alert>}
       {submitted && <Alert tone="success">{submissionResult.message}</Alert>}
       <div className="cc-workspace-actions">
+        <small className="cc-visibility-notice">Tab hides are counted for host review.</small>
         <ChallengeInstructions description={challenge.description} isOpen={instructionsOpen}
           onToggle={() => setInstructionsOpen(!instructionsOpen)} />
         {image && <ChallengeReferencePanel imageUrl={image} title={challenge.title} />}
@@ -503,7 +495,7 @@ function CompilerSession({ challengeId }) {
         <div className="cc-editor-preview">
           <section className="cc-editor-panel" aria-label="Editor">
             <EditorTabs files={files} activeTab={activeTab} onSelectFile={selectFile} />
-            <CodeEditor key={activeTab} onCursor={setCursor}
+            <CodeEditor key={activeTab}
               value={files[activeTab] || ""}
               onChange={(value) => updateFiles({ ...files, [activeTab]: value })}
               activeTab={activeTab}
@@ -519,16 +511,15 @@ function CompilerSession({ challengeId }) {
           <PreviewPanel document={srcDoc} />
         </div>
       </div>
-      <WorkspaceStatusBar activeTab={activeTab} cursor={cursor} level={selectedLevel} fileCount={Object.keys(files).length}
-        draftState={computeDraftState({ submitted, draftState })} />
       <SubmissionDialog
         open={submissionDialogOpen}
         onClose={() => setSubmissionDialogOpen(false)}
         onConfirm={handleConfirmSubmit}
         pending={submissionPending}
         error={submissionResult?.type === "error" ? submissionResult.message : null}
-        isLoggedIn={localStorage.getItem("loggedIn") === "true"}
+        isLoggedIn
         challengeEnded={expired}
+        fileNames={Object.keys(files)}
       />
       {pasteWarning && (
         <div className="cc-paste-warning-toast" role="alert">

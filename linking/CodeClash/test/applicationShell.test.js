@@ -5,10 +5,10 @@ import { getDashboardNavigation } from "../src/layouts/dashboardNavigation.js";
 
 test("dashboard navigation exposes only supported role routes", () => {
   assert.deepEqual(getDashboardNavigation("participant").map(({ label, to }) => [label, to]), [
-    ["Challenges", "/prompt"], ["Leaderboard", "/leaderboard"], ["Profile", "/profile"],
+    ["Challenges", "/prompt"], ["Battle Arena", "/arena"], ["My progress", "/performance"], ["Leaderboard", "/leaderboard"], ["Profile", "/profile"],
   ]);
   assert.deepEqual(getDashboardNavigation("host").map(({ label, to }) => [label, to]), [
-    ["Host dashboard", "/host"], ["Challenges", "/prompt"], ["Live monitoring", "/monitor"],
+    ["Host dashboard", "/host"], ["Challenges", "/prompt"], ["Battle Arena", "/arena"], ["Live monitoring", "/monitor"],
     ["Results and grading", "/leaderboard/host"], ["Profile", "/profile"],
   ]);
   assert.deepEqual(getDashboardNavigation("admin"), []);

@@ -26,17 +26,18 @@ export function AuthDisplayProvider({ children }) {
 
   useEffect(() => {
     if (!featureConfig.resolved) return undefined;
+    if (featureConfig.httpSessionAuthEnabled) localStorage.removeItem("token");
     const shouldVerify = hasAuthHint() || featureConfig.authenticationMode === "session-cookie";
     if (shouldVerify) void refreshAuth();
     else setAuth({ status: "anonymous", user: null });
     return undefined;
-  }, [featureConfig.resolved, featureConfig.authenticationMode, refreshAuth]);
+  }, [featureConfig.resolved, featureConfig.authenticationMode, featureConfig.httpSessionAuthEnabled, refreshAuth]);
 
   useEffect(() => {
     if (!featureConfig.resolved) return undefined;
     const onAuthChange = () => { void refreshAuth(); };
     const onStorage = (event) => {
-      if (!event.key || ["loggedIn", "token", "userType"].includes(event.key)) onAuthChange();
+      if (!event.key || ["loggedIn", "token", "userType"].includes(event.key)) { setCsrfToken(null); onAuthChange(); }
     };
     window.addEventListener(AUTH_DISPLAY_EVENT, onAuthChange);
     window.addEventListener("storage", onStorage);
@@ -48,18 +49,24 @@ export function AuthDisplayProvider({ children }) {
 
   const logout = useCallback(async () => {
     try {
-      await fetch("/api/auth/logout", {
+      const response = await fetch("/api/auth/logout", {
         method: "POST",
         credentials: "include",
         headers: await csrfHeaders(),
       });
+      if (!response.ok && response.status !== 401 && featureConfig.httpSessionAuthEnabled) throw new Error();
     } catch {
-      // Clear the local presentation state even if the server is unavailable.
+      if (featureConfig.httpSessionAuthEnabled) {
+        setCsrfToken(null);
+        window.alert("Logout could not be confirmed. Reconnect and try again.");
+        return false;
+      }
     }
     for (const key of ["loggedIn", "userType", "token", "email", "username", "userId"]) localStorage.removeItem(key);
     setCsrfToken(null);
     setAuth({ status: "anonymous", user: null });
-  }, []);
+    return true;
+  }, [featureConfig.httpSessionAuthEnabled]);
 
   const value = useMemo(() => ({ ...auth, refreshAuth, logout }), [auth, refreshAuth, logout]);
   return <AuthDisplayContext.Provider value={value}>{children}</AuthDisplayContext.Provider>;

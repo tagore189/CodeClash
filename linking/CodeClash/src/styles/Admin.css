@@ -1,0 +1,56 @@
+.admin {
+  width: min(100%, 70rem);
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  color: var(--color-text);
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.admin :is(header, nav, nav button, .admin-tools, .admin-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+}
+.admin header { color: var(--color-accent); gap: 1rem; }
+.admin header small { color: inherit; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; }
+.admin h1 { color: var(--color-text); margin: 0; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -.04em; }
+.admin nav { margin: 1.5rem 0 1rem; gap: .3rem; }
+.admin nav button {
+  font: inherit;
+  font-weight: 600;
+  font-size: .9rem;
+  background: transparent;
+  border: none;
+  padding: .7rem .85rem;
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.admin nav button:hover, .admin nav button[aria-pressed=true] {
+  background: color-mix(in srgb, var(--color-primary-action) 13%, var(--color-surface));
+  color: var(--color-primary-action);
+}
+.admin nav b { color: var(--color-accent); }
+.admin section { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
+.admin article, .admin-tools { padding: 1rem; }
+.admin article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, .45fr) minmax(14rem, .65fr);
+  gap: .75rem;
+  align-items: center;
+  font-size: .9rem;
+}
+.admin article, .admin-tools:last-child { border-top: 1px solid var(--color-border); }
+.admin small { display: block; color: var(--color-text-muted); font-size: .8rem; margin: .25rem 0; }
+.admin .admin-tools > :first-child { flex: 1 1 10rem; min-width: 0; }
+.admin-actions { justify-content: end; }
+.admin-role { color: var(--color-primary-action); text-transform: capitalize; font-weight: 600; }
+.admin-role[data-role=host], .admin [role=status] { color: var(--color-accent); }
+.admin [data-action=suspend], .admin [role=alert] { color: var(--color-error); }
+.admin section p { padding-inline: 1rem; }
+@media (max-width: 64rem) {
+  .admin article { grid-template-columns: minmax(0, 1fr); }
+  .admin-actions { justify-content: start; }
+}
+.admin [data-action=delete]{color:var(--color-error)}

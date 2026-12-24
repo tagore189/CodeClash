@@ -33,7 +33,7 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await page.getByPlaceholder("Challenge title").fill(challengeTitle);
   await page.getByLabel("Description and instructions").fill("Synthetic Phase 3B.4 browser verification challenge.");
   await page.locator('select[name="duration"]').selectOption("30");
-  await page.locator('select[name="difficulty"]').selectOption("Easy");
+  await page.locator('select[name="difficulty"]').selectOption("Beginner");
   const createChallengeResponse = page.waitForResponse((response) =>
     response.url().includes("/api/challenges") && response.request().method() === "POST",
   );
@@ -67,8 +67,8 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await participant.locator("#signup-email").fill(participantEmail);
   await participant.locator("input[type=password]").fill(participantPassword);
   await participant.getByRole("button", { name: "Sign up for free" }).click();
-  await expect(participant.getByRole("status")).toContainText("continue by logging in");
-  await participant.goto("/login");
+  await expect(participant.getByRole("status")).toContainText("Signup request received");
+  await participant.getByRole("button", { name: "Log in", exact: true }).click();
   await participant.locator("#auth-email").fill(participantEmail);
   await participant.locator("input[type=password]").fill(participantPassword);
   await participant.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -106,16 +106,36 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await expect(monitor.locator("pre")).toContainText("Live browser update");
   await monitor.getByRole("button", { name: "Preview", exact: true }).click();
   await expect(monitor.frameLocator("iframe").frameLocator("iframe").locator("h1")).toHaveText("Live browser update");
+  // A monitor poll replaces the temporary live ID with the stored draft ID.
+  // The open preview must survive that refresh without reverting to HTML.
+  await monitor.waitForResponse(response => response.url().endsWith("/api/submissions") &&
+    response.request().method() === "GET" && response.ok(), { timeout: 20000 });
+  await expect(monitor.getByRole("button", { name: "Preview", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(monitor.frameLocator("iframe").frameLocator("iframe").locator("h1")).toHaveText("Live browser update");
   await monitor.keyboard.press("Escape");
   const socketCountBeforeReconnect = participantSockets.length;
   const connectionStatus = participant.locator(".cc-connection-status");
   await expect(connectionStatus).toHaveText("Connected");
   await participantContext.setOffline(true);
   await expect(connectionStatus).toHaveClass(/disconnected/, { timeout: 10000 });
+  await participant.locator("textarea.cc-code-editor").fill("<h1>Edited while offline</h1>");
   await participantContext.setOffline(false);
-  await expect(connectionStatus).toHaveClass(/connected/, { timeout: 20000 });
-  expect(participantSockets.length).toBeGreaterThanOrEqual(socketCountBeforeReconnect);
+  await expect(connectionStatus).toHaveText("Connected", { timeout: 20000 });
+  await expect.poll(() => participantSockets.length).toBeGreaterThan(socketCountBeforeReconnect);
+  await expect.poll(() => monitorFrames.some(frame =>
+    frame.includes("participant-code-update") && frame.includes("Edited while offline")),
+    { timeout: 15000 }).toBe(true);
 
+  participant.once("dialog", dialog => dialog.accept("extra.js"));
+  await participant.getByRole("button", { name: "Add file" }).click();
+  const additionalCode = "document.querySelector('h1').textContent = 'Extra file executed';";
+  await participant.getByRole("textbox", { name: "Edit extra.js" }).fill(additionalCode);
+  await expect(participant.getByLabel("Draft state")).toHaveText("Draft saved");
+  await participant.reload();
+  await expect(participant.getByLabel("Draft state")).toHaveText("Draft restored");
+  await expect(participant.locator("textarea.cc-code-editor")).toHaveValue("<h1>Edited while offline</h1>");
+  await participant.getByText("extra.js", { exact: true }).first().click();
+  await expect(participant.getByRole("textbox", { name: "Edit extra.js" })).toHaveValue(additionalCode);
   const participantName = participantEmail.split("@")[0];
   participant.on("dialog", (dialog) => dialog.accept());
   const submissionResponse = participant.waitForResponse((response) =>
@@ -126,10 +146,16 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   expect((await submissionResponse).status()).toBe(201);
   await expect(participant).toHaveURL(/\/leaderboard$/);
 
-  await monitor.getByRole("button", { name: "Refresh" }).click();
+  // Discard live socket state so grading must read the finalized database record.
+  await monitor.reload();
   const participantRow = monitor.getByRole("article").filter({ hasText: participantName });
   await expect(participantRow).toBeVisible({ timeout: 15000 });
   await participantRow.getByRole("button", { name: "Grade" }).click();
+  await expect(monitor.locator("pre")).toContainText("Edited while offline");
+  await monitor.getByLabel("Submitted file").selectOption({ label: "extra.js" });
+  await expect(monitor.locator("pre")).toHaveText(additionalCode);
+  await monitor.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(monitor.frameLocator("iframe").frameLocator("iframe").locator("h1")).toHaveText("Extra file executed");
   const scoreInput = monitor.locator('input[type="number"]');
   await scoreInput.fill("95");
   await scoreInput.press("Enter");
@@ -166,7 +192,7 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await participant.getByRole("dialog").getByRole("button", { name: "Remove avatar" }).click();
   await expect(participant.getByText("Avatar removed successfully.")).toBeVisible();
   await participant.locator('summary[aria-label*="profile menu"]').click();
-  await participant.getByRole("menuitem", { name: "Log out" }).click();
+  await participant.getByRole("button", { name: "Log out" }).click();
   await expect(participant).toHaveURL("/");
   if (authenticationMode === "session-cookie") {
     await participantContext.addCookies([sessionCookie]);

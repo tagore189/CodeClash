@@ -467,8 +467,13 @@ test("Google callback ignores client role and creates only participant after val
 	assert.equal(res.statusCode, 200);
 	assert.equal(createdUser.role, "participant");
 	assert.equal(res.body.user.role, "participant");
-	assert.equal(typeof res.body.token, "string");
-	assert.equal(res.body.csrfToken, undefined);
+	if (process.env.HTTP_SESSION_AUTH_ENABLED === "true") {
+		assert.equal(typeof res.body.csrfToken, "string");
+		assert.equal(res.body.token, undefined);
+	} else {
+		assert.equal(typeof res.body.token, "string");
+		assert.equal(res.body.csrfToken, undefined);
+	}
 	assert.match(res.headers[0][1], /Max-Age=0/);
 });
 
@@ -481,7 +486,7 @@ test("GitHub callback uses verified email and creates only participant after val
 	const originalFindById = User.findById;
 	const originalFetch = globalThis.fetch;
 	const originalSessionCreate = Session.create;
-	let createdUser;
+	let createdUser, session, linkUserId;
 	const fetchCalls = [];
 
 	OAuthTransaction.findOneAndDelete = async (filter) => {
@@ -489,7 +494,7 @@ test("GitHub callback uses verified email and creates only participant after val
 		assert.equal(filter.provider, "github");
 		assert.equal(filter.browserBindingHash, hashOAuthSecret(bindingSecret));
 		return {
-			provider: "github",
+			provider: "github", linkUserId,
 			browserBindingHash: hashOAuthSecret(bindingSecret),
 			expiresAt: new Date(Date.now() + 60_000),
 		};
@@ -510,7 +515,10 @@ test("GitHub callback uses verified email and creates only participant after val
 		}
 		return {
 			ok: true,
-			json: async () => [{ primary: true, verified: true, email: "participant@example.test" }],
+			json: async () => [
+				{ primary: true, verified: true, email: "participant@example.test" },
+				{ primary: false, verified: false, email: "other@example.test" },
+			],
 		};
 	};
 	User.findOne = async (query) => {
@@ -522,7 +530,7 @@ test("GitHub callback uses verified email and creates only participant after val
 		return { ...document, _id: "64b000000000000000000012" };
 	};
 	User.findById = async () => ({ _id: "64b000000000000000000012", role: "participant" });
-	Session.create = async (document) => ({ ...document, _id: "64b000000000000000000022" });
+	Session.create = async (document) => (session = { ...document, _id: "64b000000000000000000022" });
 	t.after(() => {
 		OAuthTransaction.findOneAndDelete = originalDelete;
 		User.findOne = originalFindOne;
@@ -544,4 +552,57 @@ test("GitHub callback uses verified email and creates only participant after val
 	assert.equal(createdUser.email, "participant@example.test");
 	assert.equal(res.body.user.role, "participant");
 	assert.match(res.headers[0][1], /Max-Age=0/);
+
+	const callback = getPostHandler(authRouter, "/github/callback");
+	const req = {
+		method: "POST",
+		body: { state, code: "mock-code" },
+		headers: {
+			origin: "http://localhost:5173",
+			"x-csrf-token": res.body.csrfToken,
+			authorization: `Bearer ${res.body.token}`,
+			cookie: [`oauth_github_binding=${bindingSecret}`, ...res.headers.slice(1, 3).map(([, value]) => value.split(";")[0])].join("; "),
+		},
+	};
+	User.create = async () => { throw Object.assign(new Error(), { code: 11000, keyPattern: { email: 1 } }); };
+	const conflict = mockResponse();
+	await callback(req, conflict);
+	assert.equal(conflict.statusCode, 409);
+	assert.match(conflict.body.message, /Connect GitHub/);
+	assert.equal(conflict.body.code, "GITHUB_LINK_REQUIRED");
+
+	t.mock.method(Session, "findOne", async () => session);
+	const update = t.mock.method(User, "updateOne", async () => ({ modifiedCount: 1 }));
+	const account = { _id: "64b000000000000000000012", email: "other@example.test", role: "host", tokenVersion: 0 };
+	User.findById = async () => account;
+	linkUserId = "64b000000000000000000099";
+	const switched = mockResponse();
+	await callback(req, switched);
+	assert.match(switched.body.message, /original account/);
+	linkUserId = account._id;
+	const mismatch = mockResponse();
+	await callback(req, mismatch);
+	assert.match(mismatch.body.message, /Verify your CodeClash email/);
+	assert.equal(update.mock.callCount(), 0);
+
+	account.email = createdUser.email;
+	const success = mockResponse();
+	await callback(req, success);
+	assert.deepEqual(success.body, { linked: true });
+	assert.equal(update.mock.callCount(), 1);
+	assert.deepEqual(update.mock.calls[0].arguments, [
+		{ _id: account._id, email: account.email, githubId: { $exists: false }, tokenVersion: 0 },
+		{ $set: { githubId: "123" } },
+	]);
+
+	linkUserId = undefined;
+	User.findOne = async ({ githubId }) => githubId === "123" ? account : null;
+	const login = mockResponse();
+	await callback(req, login);
+	assert.equal(login.body.redirect, "/host");
+	account.status = "suspended";
+	const blocked = mockResponse();
+	await callback(req, blocked);
+	assert.equal(blocked.statusCode, 403);
+	assert.equal(blocked.body.token, undefined);
 });

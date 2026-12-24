@@ -1,3 +1,8 @@
+import arenaRouter from "./routes/arena.js";
+import {locked} from "./services/reveal.js";
+import progressRouter from "./routes/progress.js";
+import { submissionSources } from "./services/submissionSources.js";
+import { validateLegacySubmissionBody } from "./middleware/inputValidation.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -33,6 +38,7 @@ import challengesRouter from "./routes/challenges.js";
 import submissionsRouter from "./routes/submissions.js";
 import leaderboardRouter from "./routes/leaderboard.js";
 import authRouter from "./routes/auth.js";
+import { adminRouter } from "./routes/admin.js";
 import User from "./models/User.js";
 import Challenge from "./models/Challenge.js";
 import Submission from "./models/Submission.js";
@@ -110,6 +116,7 @@ const CODE_UPDATE_ALLOWED_KEYS = new Set([
   "challengeId",
   "userId",
   "username",
+  "sourceFiles",
   "htmlCode",
   "cssCode",
   "jsCode",
@@ -194,6 +201,7 @@ export function createUnifiedServer({
   const server = createServer(app);
   const allowedOrigins = config?.corsOrigins || [];
   const io = new Server(server, {
+    maxHttpBufferSize: 1_600_000, // 1.5 MB snapshot plus protocol envelope
     cors: {
       origin(origin, callback) {
         if (origin === undefined) {
@@ -238,7 +246,7 @@ export function createUnifiedServer({
   }
   app.use((req, res, next) => {
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");
-    if (config?.isProduction && req.secure) {
+    if (config?.isProduction) {
       res.setHeader("Strict-Transport-Security", "max-age=31536000");
     }
     if (req.path.startsWith("/api/auth/")) {
@@ -404,6 +412,8 @@ export function createUnifiedServer({
       res.json({
         success: true,
         data: {
+          googleEnabled: config?.googleOAuth?.enabled === true,
+          githubEnabled: config?.githubOAuth?.enabled === true,
           productArenaEnabled: config?.productArenaEnabled === true,
           httpSessionAuthEnabled: cookieMode,
           authenticationMode: cookieMode ? "session-cookie" : "legacy-bearer",
@@ -413,18 +423,24 @@ export function createUnifiedServer({
     });
 
     app.get("/api/auth/csrf", csrfRateLimiter);
+    app.post("/api/auth/request-link", registrationIpRateLimiter, registrationRateLimiter);
+    app.post("/api/auth/complete-link", loginIpRateLimiter);
     app.post("/api/auth/login", loginIpRateLimiter, loginRateLimiter);
     app.post("/api/auth/signup", registrationIpRateLimiter, registrationRateLimiter);
     app.post("/api/auth/google/callback", oauthCallbackRateLimiter);
     app.post("/api/auth/github/callback", oauthCallbackRateLimiter);
     app.post("/api/auth/google", oauthStartRateLimiter);
     app.post("/api/auth/github", oauthStartRateLimiter);
+    app.post("/api/auth/github/link", oauthStartRateLimiter);
     app.post("/api/contact", contactIpRateLimiter, contactEmailRateLimiter);
     app.post("/api/profile/upload-profile-pic", uploadIpRateLimiter);
     app.use("/api/challenges", challengesRouter);
     app.use("/api/submissions", submissionsRouter);
     app.use("/api/leaderboard", leaderboardRouter);
     app.use("/api/auth", authRouter);
+    app.use("/api/admin", adminRouter(io));
+    app.use("/api/progress", progressRouter);
+    app.use("/api/arena", arenaRouter);
     app.use("/api/profile", profileRouter);
     app.use("/api/contact", contactRouter);
     if (config?.productArenaEnabled === true) {
@@ -747,6 +763,7 @@ export function createUnifiedServer({
     return withAuthorizationTimeout(async () => {
       const legacyChallenge = await ChallengeModel.findById(challengeId);
       if (legacyChallenge) {
+        if(role==="participant" && locked(legacyChallenge)) return {error:"Challenge has not opened"};
         if (role === "host") {
           if (String(legacyChallenge.createdBy) !== userId) {
             return { error: "Not authorized for this challenge" };
@@ -920,7 +937,7 @@ export function createUnifiedServer({
       }
     });
 
-    socket.on("code-update", async (data) => {
+    socket.on("code-update", async (data, acknowledge) => {
       const user = await revalidateSocketActor(socket);
       if (!user) return;
 
@@ -941,7 +958,15 @@ export function createUnifiedServer({
         }
       }
 
-      const { challengeId, htmlCode = "", cssCode = "", jsCode = "", level = "Beginner" } = data;
+      const { challengeId, level = "Beginner", sourceFiles } = data;
+      if (sourceFiles !== undefined) {
+        const error = validateLegacySubmissionBody({ contestId: challengeId, sourceFiles, level });
+        if (error || ["htmlCode", "cssCode", "jsCode"].some(key => Object.hasOwn(data, key))) {
+          socket.emit("error-message", { message: error || "Conflicting code fields" });
+          return;
+        }
+      }
+      const { htmlCode, cssCode, jsCode } = submissionSources(data);
       if (!isValidObjectIdString(challengeId) || challengeId.length > MAX_CHALLENGE_ID_LENGTH) {
         socket.emit("error-message", { message: "Invalid challenge identifier" });
         return;
@@ -982,19 +1007,26 @@ export function createUnifiedServer({
           return;
         }
 
-        const existing = await SubmissionModel.findOne({ user: userId, contest: challengeId });
-        if (existing && existing.status === "Submitted") {
-          socket.emit("error-message", { message: "Submission is already finalized and cannot be modified" });
+        const existing = await SubmissionModel.findOne({ user: userId, contest: challengeId }, { status: 1 }, { lean: true });
+        if (existing && existing.status !== "Draft") {
+          socket.emit("error-message", { message: existing.status === "Submitted"
+            ? "Submission is already finalized and cannot be modified"
+            : "Unknown submission status. Contact the host." });
           return;
         }
 
         const username = resolveDisplayName(user, userId);
 
-        // Atomically ensure we never overwrite a Submitted record
-        await SubmissionModel.findOneAndUpdate(
-          { user: userId, contest: challengeId, status: { $ne: "Submitted" } },
+        // Only explicit drafts are writable. A concurrent insert is guarded by the unique index.
+        const saved = await SubmissionModel.findOneAndUpdate(
+          {
+            user: userId, contest: challengeId, status: "Draft",
+            // An older tab cannot silently erase additional files.
+            ...(!sourceFiles && { sourceFiles: { $exists: false } }),
+          },
           {
             username,
+            ...(sourceFiles && { sourceFiles }),
             htmlCode,
             cssCode,
             jsCode,
@@ -1007,6 +1039,11 @@ export function createUnifiedServer({
           { upsert: true, returnDocument: "after" },
         );
 
+        if (!saved) {
+          socket.emit("error-message", { message: "Draft changed. Refresh before retrying." });
+          return;
+        }
+        if (typeof acknowledge === "function") acknowledge({ saved: true });
         await emitAuthorizedHostBroadcast(challengeId, auth.kind, "participant-code-update", {
           userId,
           username,

@@ -1,3 +1,6 @@
+import Session from "../models/Session.js";
+import { installAccountMail, issueLink, mailEnabled, securityNotice } from "../security/accountMail.js";
+import { isSuperAdmin } from "../security/admin.js";
 import express from "express";
 import bcrypt from "bcryptjs";
 import { createHash, randomBytes } from "node:crypto";
@@ -38,7 +41,7 @@ const AUTH_FIELDS = new Set(["email", "password", "role", "userType"]);
 const REGISTRATION_ACCEPTED_MESSAGE = "If the account can be created, you can continue by logging in.";
 
 function respondWithRegistrationAccepted(res) {
-	return res.status(202).json({ message: REGISTRATION_ACCEPTED_MESSAGE });
+	return res.status(202).json({ message: REGISTRATION_ACCEPTED_MESSAGE, ...(mailEnabled() ? { verificationRequired: true } : {}) });
 }
 
 function isAuthPayload(req, res, allowedFields = AUTH_FIELDS) {
@@ -144,12 +147,13 @@ function clearBindingCookie(res, provider) {
 	}));
 }
 
-async function createOAuthTransaction(res, provider) {
+async function createOAuthTransaction(res, provider, linkUserId) {
 	const state = generateOAuthSecret();
 	const bindingSecret = generateOAuthSecret();
 	const expiresAt = new Date(Date.now() + OAUTH_TRANSACTION_TTL_SECONDS * 1000);
 
 	await OAuthTransaction.create({
+		...(linkUserId ? { linkUserId } : {}),
 		stateHash: hashOAuthSecret(state),
 		provider,
 		browserBindingHash: hashOAuthSecret(bindingSecret),
@@ -208,6 +212,8 @@ router.get("/csrf", async (req, res) => {
 			const { lookupSession } = await import("../security/sessionService.js");
 			const result = await lookupSession(existingSessionToken);
 			if (result?.session) {
+				const current = cookies.get(CSRF_COOKIE_NAME);
+				if (csrfUtilities.verify(current, result.session.sessionIdHash, Date.now() + 120000)) return res.json({ csrfToken: current });
 				const csrfToken = csrfUtilities.sign(result.session.sessionIdHash);
 				res.append("Set-Cookie", csrfCookieValue(csrfToken));
 				return res.json({ csrfToken });
@@ -222,10 +228,38 @@ router.get("/csrf", async (req, res) => {
 		context = randomBytes(32).toString("base64url");
 	}
 	const contextHash = createHash("sha256").update(context).digest("hex");
+	const current = cookies.get(CSRF_COOKIE_NAME);
+	if (csrfUtilities.verify(current, contextHash, Date.now() + 120000)) return res.json({ csrfToken: current });
 	const csrfToken = csrfUtilities.sign(contextHash);
 	res.append("Set-Cookie", preAuthCookieValue(context));
 	res.append("Set-Cookie", csrfCookieValue(csrfToken));
 	return res.json({ csrfToken });
+});
+
+installAccountMail(router, (req, res, next) => {
+	try {
+		if (config.httpSessionAuthEnabled && sessionCookies.read(req)) return authenticateSession(req, res, next);
+	} catch { return res.sendStatus(400); }
+	return requirePreAuthCsrf(req, res, next);
+});
+
+router.get("/sessions", authenticateToken, async (req, res) => {
+	try {
+		const sessions = await Session.find({ user: req.user._id, revokedAt: null, expiresAt: { $gt: new Date() } })
+			.select("createdAt expiresAt loginMethod").sort({ createdAt: -1 }).limit(50).lean();
+		res.json({ sessions: sessions.map(row => ({ ...row, current: String(row._id) === String(req.authSession?._id) })) });
+	} catch { res.sendStatus(503); }
+});
+
+router.post("/sessions/revoke-others", authenticateToken, async (req, res) => {
+	if (!req.authSession) return res.sendStatus(403);
+	try {
+		const filter = { user: req.user._id, _id: { $ne: req.authSession._id }, revokedAt: null };
+		const others = await Session.find(filter).select("sessionIdHash");
+		await Session.updateMany(filter, { $set: { revokedAt: new Date() } });
+		for (const row of others) socketSessionRegistry.disconnectSession(row.sessionIdHash);
+		res.json({ success: true });
+	} catch { res.sendStatus(503); }
 });
 
 router.post("/signup", requirePreAuthCsrf, async (req, res) => {
@@ -244,7 +278,8 @@ router.post("/signup", requirePreAuthCsrf, async (req, res) => {
 			return respondWithRegistrationAccepted(res);
 		}
 		const hashed = await bcrypt.hash(password, 10);
-		await User.create({ email, password: hashed, role: "participant" });
+		const account = await User.create({ email, password: hashed, role: "participant" });
+		if (mailEnabled()) void issueLink(account).catch(error => logSafeError(req, error, "verification_delivery_failed"));
 		return respondWithRegistrationAccepted(res);
 	} catch (error) {
 		if (error?.code === 11000) return respondWithRegistrationAccepted(res);
@@ -269,6 +304,9 @@ router.post("/login", requirePreAuthCsrf, async (req, res) => {
 		if (!user || !ok || !isAccountActive(user)) {
 			return res.status(401).json({ message: "Invalid email or password." });
 		}
+		if (mailEnabled() && user.authProvider === "local" && !user.emailVerifiedAt) {
+			return res.status(403).json({ message: "Verify your email first. Use the password reset or verification link below." });
+		}
 		if (!config.httpSessionAuthEnabled) {
 			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			const redirect = user.role === "host" ? "/host" : "/prompt";
@@ -276,6 +314,7 @@ router.post("/login", requirePreAuthCsrf, async (req, res) => {
 		}
 		const sessionResult = await createSession(String(user._id));
 		const csrfToken = issueAuthenticatedSession(res, sessionResult);
+		securityNotice(user, "A new sign-in occurred at " + new Date().toISOString());
 		const redirect = user.role === "host" ? "/host" : "/prompt";
 		return res.status(200).json({
 			redirect,
@@ -364,6 +403,7 @@ router.post("/google/callback", async (req, res) => {
 			avatar: payload.picture,
 		});
 
+		if (!isAccountActive(user)) return oauthError(res, 403, "Account unavailable.");
 		if (!config.httpSessionAuthEnabled) {
 			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			return res.status(200).json({
@@ -372,8 +412,9 @@ router.post("/google/callback", async (req, res) => {
 				user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 			});
 		}
-		const sessionResult = await createSession(String(user._id));
+		const sessionResult = await createSession(String(user._id), "google");
 		const csrfToken = issueAuthenticatedSession(res, sessionResult);
+		securityNotice(user, "A new sign-in occurred at " + new Date().toISOString());
 		return res.status(200).json({
 			redirect: user.role === "host" ? "/host" : "/prompt",
 			csrfToken,
@@ -385,13 +426,13 @@ router.post("/google/callback", async (req, res) => {
 	}
 });
 
-router.post("/github", requirePreAuthCsrf, async (_req, res) => {
+async function startGitHub(_req, res, linkUserId) {
 	if (!isAuthPayload(_req, res, new Set())) return;
 	if (!config.githubOAuth.enabled) {
 		return oauthError(res, 503, "GitHub OAuth is not configured");
 	}
 	try {
-		const state = await createOAuthTransaction(res, "github");
+		const state = await createOAuthTransaction(res, "github", linkUserId);
 		const params = new URLSearchParams({
 			client_id: config.githubOAuth.clientId,
 			redirect_uri: config.githubOAuth.redirectUri,
@@ -403,6 +444,12 @@ router.post("/github", requirePreAuthCsrf, async (_req, res) => {
 		logSafeError(_req, error, "github_oauth_start_failed");
 		return oauthError(res, 500, "Failed to start GitHub authentication");
 	}
+}
+
+router.post("/github", requirePreAuthCsrf, (req, res) => startGitHub(req, res));
+router.post("/github/link", authenticateToken, (req, res) => {
+	if (req.user.githubId) return oauthError(res, 409, "GitHub is already connected.");
+	return startGitHub(req, res, req.user._id);
 });
 
 router.post("/github/callback", async (req, res) => {
@@ -419,6 +466,16 @@ router.post("/github/callback", async (req, res) => {
 	}
 	if (typeof code !== "string" || code.length === 0 || code.length > 2048) {
 		return oauthError(res, 400, "Invalid GitHub authorization response");
+	}
+
+	const { linkUserId } = consumed.transaction;
+	if (linkUserId) {
+		let authenticated = false;
+		await authenticateToken(req, res, () => { authenticated = true; });
+		if (!authenticated) return;
+		if (!isAccountActive(req.user) || String(req.user._id) !== String(linkUserId)) {
+			return oauthError(res, 403, "Sign in to the original account and reconnect GitHub from your profile.");
+		}
 	}
 
 	try {
@@ -445,7 +502,7 @@ router.post("/github/callback", async (req, res) => {
 			},
 		});
 		const githubUser = await userRes.json();
-		if (!userRes.ok) {
+		if (!userRes.ok || !Number.isSafeInteger(githubUser.id) || githubUser.id <= 0) {
 			return oauthError(res, 400, "GitHub authentication failed");
 		}
 
@@ -456,12 +513,27 @@ router.post("/github/callback", async (req, res) => {
 				"User-Agent": "codeclash-app",
 			},
 		});
-		const emails = emailsRes.ok ? await emailsRes.json() : [];
+		if (!emailsRes.ok) return oauthError(res, 502, "Unable to read GitHub emails. Check email access and retry.");
+		const emails = await emailsRes.json();
 		const primaryEmail = emails.find((entry) => entry.primary && entry.verified)
 			|| emails.find((entry) => entry.verified);
-		const email = primaryEmail?.email || null;
+		const email = normalizeEmail(primaryEmail?.email);
 		if (!email) {
 			return oauthError(res, 400, "A verified GitHub email is required");
+		}
+
+		if (linkUserId) {
+			const accountEmail = normalizeEmail(req.user.email);
+			if (!accountEmail || !emails.some(entry => entry.verified === true && normalizeEmail(entry.email) === accountEmail)) {
+				return oauthError(res, 403, "Verify your CodeClash email in GitHub settings, then reconnect from your profile.");
+			}
+			const result = await User.updateOne(
+				{ _id: linkUserId, email: req.user.email, githubId: { $exists: false }, tokenVersion: req.user.tokenVersion },
+				{ $set: { githubId: String(githubUser.id) } },
+			);
+			if (result.modifiedCount !== 1) return oauthError(res, 409, "Account changed. Check your profile and retry.");
+			securityNotice(req.user, "GitHub sign-in was connected to your account.");
+			return res.json({ linked: true });
 		}
 
 		const user = await findOrCreateOAuthUser(User, {
@@ -472,6 +544,7 @@ router.post("/github/callback", async (req, res) => {
 			avatar: githubUser.avatar_url,
 		});
 
+		if (!isAccountActive(user)) return oauthError(res, 403, "Account unavailable.");
 		if (!config.httpSessionAuthEnabled) {
 			const token = signToken(String(user._id), user.role, user.tokenVersion ?? 0);
 			return res.status(200).json({
@@ -480,14 +553,24 @@ router.post("/github/callback", async (req, res) => {
 				user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 			});
 		}
-		const sessionResult = await createSession(String(user._id));
+		const sessionResult = await createSession(String(user._id), "github");
 		const csrfToken = issueAuthenticatedSession(res, sessionResult);
+		securityNotice(user, "A new sign-in occurred at " + new Date().toISOString());
 		return res.status(200).json({
 			redirect: user.role === "host" ? "/host" : "/prompt",
 			csrfToken,
 			user: { id: user._id, email: user.email, role: user.role, profile: user.profile },
 		});
 	} catch (error) {
+		if (error.code === 11000 && error.keyPattern?.email && !linkUserId) {
+			return res.status(409).json({
+				code: "GITHUB_LINK_REQUIRED",
+				message: "This email already has a CodeClash account. Sign in with your original method, then choose Connect GitHub in Profile.",
+			});
+		}
+		if (error.code === 11000 && error.keyPattern?.githubId) {
+			return oauthError(res, 409, "This GitHub account is already connected. Try signing in with GitHub.");
+		}
 		logSafeError(req, error, "github_oauth_callback_failed");
 		return oauthError(res, 400, "GitHub authentication failed");
 	}
@@ -501,6 +584,9 @@ router.get("/me", authenticateToken, async (req, res) => {
 			email: user.email,
 			role: user.role,
 			username: user.username,
+			githubLinked: Boolean(user.githubId),
+			isSuperAdmin: isSuperAdmin(user),
+			hostRequestPending: Boolean(user.hostRequestedAt),
 			profile: user.profile
 				? { fullName: user.profile.fullName, avatar: user.profile.avatar }
 				: null,

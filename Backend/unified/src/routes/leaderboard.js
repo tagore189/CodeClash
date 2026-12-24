@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.get("/", async (req, res) => {
   try {
-    const graded = await Submission.find({ evaluated: true })
+    const graded = await Submission.find({ evaluated: true, status: "Submitted" })
       .select("username score submittedAt contest user")
       .populate("user", "username")
       .populate("contest", "title difficulty")

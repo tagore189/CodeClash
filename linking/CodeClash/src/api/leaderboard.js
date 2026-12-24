@@ -60,9 +60,12 @@ export async function getSubmissions() {
       level: e.contest?.level || e.level || "Beginner",
       score: e.score ?? null,
       submittedAt: e.submittedAt || e.createdAt || null,
-      status: e.status === "Draft" ? "Draft" : e.evaluated === true ? "graded" : (typeof e.score === "number" ? "graded" : "submitted"),
+      // A score alone cannot establish that a legacy record was finalized.
+      status: e.status === "Submitted" || e.status === "Draft" ? e.status : "Unknown",
       challengeId: e.contest?._id || e.contestId || null,
       challengeTitle: e.contest?.title || e.challengeTitle || "Untitled",
+      hiddenCount: e.hiddenCount,
+      sourceNames: e.status === "Submitted" ? e.sourceFiles?.map(file => file.filename) : undefined,
       // Keep original code fields - these should match your MongoDB fields exactly
       htmlCode: e.htmlCode || "",
       cssCode: e.cssCode || "",
@@ -75,6 +78,19 @@ export async function getSubmissions() {
       ].filter(Boolean),
     };
   });
+}
+
+export async function getSubmissionFiles(id, signal) {
+  const res = await fetch(`${API_BASES.leader}/submissions/${encodeURIComponent(id)}/files`, {
+    credentials: "include", headers: legacyAuthHeaders(), signal,
+  });
+  if (!res.ok) throw new Error("Unable to load submission files");
+  const { data } = await res.json();
+  if (!Array.isArray(data) || !data.length || data.some(file =>
+    typeof file?.filename !== "string" || typeof file.content !== "string")) {
+    throw new Error("Incomplete submission files");
+  }
+  return data;
 }
 
 // Grade a submission

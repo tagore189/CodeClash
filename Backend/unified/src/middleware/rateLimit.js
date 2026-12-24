@@ -377,6 +377,7 @@ export function createRateLimiter({
         1,
         Math.ceil(((resetTime?.getTime() ?? Date.now() + windowMs) - Date.now()) / 1000),
       );
+      console.warn(JSON.stringify({ event: "rate_limit_reached", limiter: name, requestId: res.locals?.requestId }));
       res.setHeader("Retry-After", String(retryAfterSeconds));
       res.setHeader("Cache-Control", "no-store");
       return res.status(429).json({

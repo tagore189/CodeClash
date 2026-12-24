@@ -1,5 +1,7 @@
 # CodeClash deployment preparation
 
+For the separate V2 pilot on the audit branch, follow [STAGING.md](STAGING.md). The production release instructions below remain separate.
+
 The [V2 checkpoint](docs/ui-redesign/FINAL_RELEASE_READINESS_REPORT.md) has local verification only. Keep release/core-production, manual deployment, production bearer authentication, disabled Product Arena and separate HTTPS preview hosting unchanged. Provider readiness, capacity and restore verification remain open.
 
 ## Status and architecture
@@ -50,7 +52,7 @@ Optional and configure only when used:
 - `IMAGE_STORAGE_PROVIDER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`
 - `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX_REQUESTS`, `LOGIN_RATE_LIMIT_WINDOW_MS`, `LOGIN_RATE_LIMIT_MAX_FAILURES`, `LOGIN_IP_RATE_LIMIT_MAX_FAILURES`, `REGISTRATION_RATE_LIMIT_WINDOW_MS`, `REGISTRATION_RATE_LIMIT_MAX_ATTEMPTS`, `REGISTRATION_IP_RATE_LIMIT_MAX_ATTEMPTS`
 
-Do not set `RATE_LIMIT_STORE=memory` in production. Production selects the MongoDB-backed store. Do not enable cookie sessions or Product Arena.
+Do not set `RATE_LIMIT_STORE=memory` in production. Production selects the MongoDB-backed store. The staging Blueprint uses cookie sessions. Keep Product Arena disabled.
 
 ## MongoDB Atlas setup and readiness
 
@@ -72,7 +74,7 @@ The app deliberately defaults to trusting no forwarded proxy headers. This preve
 
 Render describes its public edge as Cloudflare plus Render load balancers; its material does not provide a stable narrow ingress CIDR contract suitable for this repository's strict CIDR allowlist. Do not set `TRUSTED_PROXY_CIDRS` to Render outbound ranges or `0.0.0.0/0`, and do not trust arbitrary client-provided forwarded headers. Before deployment, obtain and verify the actual peer/header behavior through an authorized staging service or select a supported trust model (for example a provider-documented trusted hop with header sanitization), then test spoofed `X-Forwarded-For`, HTTPS detection, HSTS, and per-client rate limits. [Render edge and client IP discussion](https://render.com/articles/how-render-handles-ddos-attacks), [Render outbound ranges](https://render.com/docs/outbound-ip-addresses).
 
-Current limits are documented in `Backend/unified/HTTP_SECURITY.md`. The 10,000-per-IP general budget is intended for shared campus NAT, while login and registration retain stricter IP and account limits. Measure real use and database transactions before changing any limits. Socket.IO handshake origin checks, room authorization, bounded event limits, periodic session revalidation, and immediate guarded broadcasts remain in place. The bearer mode remains the only production authentication mode currently allowed; production rejects cookie authentication.
+Current limits are documented in `Backend/unified/HTTP_SECURITY.md`. The 10,000-per-IP general budget is intended for shared campus NAT, while login and registration retain stricter IP and account limits. Measure real use and database transactions before changing any limits. Socket.IO handshake origin checks, room authorization, bounded event limits, periodic session revalidation, and immediate guarded broadcasts remain in place. The separate staging Blueprint requires cookie sessions. See Backend/unified/SESSION_AUTH.md.
 
 ## CSP, previews, and release blocker
 
@@ -84,8 +86,8 @@ Before launch, approve and implement a separate preview origin (the proposed Clo
 
 After the final Render origin is known, register exact HTTPS callbacks with each OAuth provider:
 
-- Google: `https://<render-service>.onrender.com/api/auth/google/callback`
-- GitHub: `https://<render-service>.onrender.com/api/auth/github/callback`
+- Google: `https://<render-service>.onrender.com/auth/google/callback`
+- GitHub: `https://<render-service>.onrender.com/auth/github/callback`
 
 Set matching `GOOGLE_REDIRECT_URI` / `GITHUB_REDIRECT_URI` plus client ID and secret in the service dashboard. Test callback and failure paths only in a separately approved staging setup. OAuth is optional; leave credentials unset if the feature is not configured.
 

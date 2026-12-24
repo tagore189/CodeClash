@@ -1,3 +1,4 @@
+import {publicChallenge} from "../services/reveal.js";
 import express from "express";
 import Challenge from "../models/Challenge.js";
 import { removeStoredUpload, uploadImage } from "../middleware/upload.js";
@@ -23,10 +24,16 @@ const deadlineReassignmentLimiter = createRateLimiter({
   keyGenerator: authenticatedUserKey,
 });
 
+router.get("/mine", ...requireHost, async(req,res,next)=>{try{
+  const data=await Challenge.find({createdBy:req.user._id}).sort({createdAt:-1}).limit(500);
+  res.set("Cache-Control","no-store").json({data});
+  }catch(e){next(e);}
+});
+
 router.get("/", async (_req, res) => {
   try {
     const items = await Challenge.find().sort({ createdAt: -1 }).limit(500);
-    res.json({ success: true, count: items.length, data: items });
+    res.json({ success: true, count: items.length, data: items.map(publicChallenge) });
   } catch (error) {
     return respondWithInternalError(_req, res, error, { message: "Unable to list challenges." });
   }
@@ -34,12 +41,17 @@ router.get("/", async (_req, res) => {
 
 router.post("/", ...requireHost, challengeMutationLimiter, ...uploadImage("image"), async (req, res) => {
   try {
-    const validationError = validateLegacyChallengeBody(req.body);
+    const {revealAt,...fields}=req.body || {};
+    const validationError = validateLegacyChallengeBody(fields);
+    if(revealAt!==undefined && (typeof revealAt!=="string" || !(Date.parse(revealAt)>Date.now()) || !(fields.end instanceof Date && fields.end.getTime()>Date.parse(revealAt)))){
+      await removeStoredUpload(req.file,req);
+      return res.status(400).json({message:"Reveal must be in the future and before the deadline."});
+    }
     if (validationError) {
       await removeStoredUpload(req.file, req);
       return res.status(400).json({ success: false, message: validationError });
     }
-    const { title, description, difficulty, end, files } = req.body;
+    const { title, description, difficulty, end, files } = fields;
     
     // Handle image upload
     let imagePath = null;
@@ -48,6 +60,7 @@ router.post("/", ...requireHost, challengeMutationLimiter, ...uploadImage("image
     }
     
     const created = await Challenge.create({ 
+      ...(revealAt?{revealAt}:{}),
       createdBy: req.user._id,
       title, 
       description, 
@@ -145,6 +158,7 @@ router.put("/:id", ...requireHost, challengeMutationLimiter, ...uploadImage("ima
       update.imageAssetId = req.file.asset?.publicId || null;
     }
     const updateFilter = { _id: id, createdBy: req.user._id };
+    if(end!==undefined) updateFilter.$or=[{revealAt:null},{revealAt:{$lt:end}}];
     if (req.file) updateFilter.imageAssetId = existing.imageAssetId ?? null;
     const updated = await Challenge.findOneAndUpdate(
       updateFilter,
@@ -193,6 +207,7 @@ router.patch("/reassign-deadlines", ...requireHost, deadlineReassignmentLimiter,
     const updates = await Promise.all(
       challenges.map(async (c, index) => {
         const end = new Date(startOfWeek.getTime() + (index + 1) * twoWeeksMs);
+        if(c.revealAt) return c;
         c.end = end;
         return c.save();
       })

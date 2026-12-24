@@ -40,3 +40,22 @@ test("getSubmissions preserves participant IDs for protected live updates", asyn
     "participant-id-2",
   ]);
 });
+
+test("only an explicit Submitted status permits host grading", async (t) => {
+  const records = ["Submitted", "Draft", undefined, null, "graded", "submitted"]
+    .map(status => ({ status, score: 98, evaluated: true }));
+  t.mock.method(globalThis, "fetch", async () => ({
+    ok: true,
+    json: async () => ({ data: records }),
+  }));
+  const original = globalThis.localStorage;
+  globalThis.localStorage = { getItem: () => null };
+  t.after(() => {
+    if (original === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = original;
+  });
+  const rows = await getSubmissions();
+  assert.deepEqual(rows.map(row => row.status), [
+    "Submitted", "Draft", "Unknown", "Unknown", "Unknown", "Unknown",
+  ]);
+});

@@ -5,6 +5,8 @@ let state = Object.freeze({
   productArenaEnabled: false,
   httpSessionAuthEnabled: false,
   authenticationMode: null,
+  googleEnabled: false,
+  githubEnabled: false,
   executablePreviewOrigin: null,
 });
 const listeners = new Set();
@@ -43,6 +45,8 @@ export async function loadFeatureConfig({ fetchImpl = fetch } = {}) {
         : payload?.data?.authenticationMode === "legacy-bearer"
           ? "legacy-bearer"
           : null,
+      googleEnabled: payload?.data?.googleEnabled === true,
+      githubEnabled: payload?.data?.githubEnabled === true,
       executablePreviewOrigin: typeof payload?.data?.executablePreviewOrigin === "string"
         ? payload.data.executablePreviewOrigin
         : null,
@@ -53,6 +57,8 @@ export async function loadFeatureConfig({ fetchImpl = fetch } = {}) {
       productArenaEnabled: false,
       httpSessionAuthEnabled: false,
       authenticationMode: null,
+      googleEnabled: false,
+      githubEnabled: false,
       executablePreviewOrigin: null,
     });
   }

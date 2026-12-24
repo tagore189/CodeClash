@@ -1,3 +1,6 @@
+import { hostQuery, authDestination } from "../lib/authDestination";
+import { useAuthDisplay } from "../context/authDisplay";
+import OAuthButtons from "./OAuthButtons";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
@@ -9,65 +12,25 @@ import "../styles/auth.css";
 
 export default function Login() {
   const [email, setEmail] = useState("");
+  const [mail, setMail] = useState(false);
+  useEffect(() => { fetch("/api/auth/mail-status").then(r => r.json()).then(data => setMail(data.enabled === true)).catch(() => {}); }, []);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const navigate = useNavigate();
   const location = useLocation();
-  const fromHome = location.state?.fromHome || false;
+  const intent = hostQuery(location.search);
+  const { status, user } = useAuthDisplay();
 
   useEffect(() => {
-    if (
-      window.location.pathname === "/login" &&
-      localStorage.getItem("loggedIn") === "true"
-    ) {
-      const userType = localStorage.getItem("userType");
-      navigate(userType === "host" ? "/host" : "/prompt");
+    if (status === "authenticated" && !loading) {
+      navigate(authDestination(user.role === "host" ? "/host" : "/prompt", intent), { replace: true });
     }
-  }, [navigate]);
+  }, [navigate, status, user, intent, loading]);
 
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const hasErrors = !validEmail(email) || password.length < 8;
-
-  const handleGoogleLogin = async () => {
-    setErrorMsg("");
-    try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/google`, {
-        method: "POST",
-        credentials: "include",
-        headers: await csrfHeaders(),
-      });
-      const data = await res.json();
-
-      if (res.ok) {
-        window.location.href = data.authUrl;
-      } else {
-        setErrorMsg("Google login failed. Please try again.");
-      }
-    } catch {
-      setErrorMsg("Server error. Please try again later.");
-    }
-  };
-
-  const handleGithubLogin = async () => {
-    setErrorMsg("");
-    try {
-      const res = await fetch(`${API_BASES.codeclash}/auth/github`, {
-        method: "POST",
-        credentials: "include",
-        headers: await csrfHeaders(),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        window.location.href = data.authUrl;
-      } else {
-        setErrorMsg(data.message || "GitHub login failed. Please try again.");
-      }
-    } catch {
-      setErrorMsg("Server error. Please try again later.");
-    }
-  };
 
   const handleLogin = async (event) => {
     event?.preventDefault();
@@ -106,15 +69,7 @@ export default function Login() {
           localStorage.setItem("username", data.user.username || data.user.name);
         }
         notifyAuthDisplayChanged();
-        const postAuth = localStorage.getItem("postAuthRedirect");
-        if (postAuth) {
-          try { localStorage.removeItem("postAuthRedirect"); } catch {
-            // Storage cleanup is best-effort.
-          }
-          navigate(postAuth);
-        } else {
-          navigate(data.redirect);
-        }
+        navigate(authDestination(data.redirect, intent), { replace: true });
       } else {
         setErrorMsg(data.message || "Login failed. Please try again.");
       }
@@ -126,7 +81,8 @@ export default function Login() {
 
   return (
     <form className="auth-form" onSubmit={handleLogin} noValidate>
-      <h1>Sign in</h1>
+      <h1>{intent ? "Sign in to host" : "Sign in"}</h1>
+      {intent && <p className="auth-subtitle">Use an account with host access. New accounts start as participants.</p>}
       {errorMsg && <Alert tone="error">{errorMsg}</Alert>}
 
       <div className="auth-field-row">
@@ -186,21 +142,12 @@ export default function Login() {
       </Button>
 
 
-      <hr className="auth-divider" />
-      <span className="auth-divider-text">Or continue with</span>
-
-      <div className="auth-social">
-        <Button variant="secondary" size="lg" onClick={handleGoogleLogin} disabled={loading} className="auth-social-button">
-          <img src="/google.webp" height="20" alt="Google" /> Google
-        </Button>
-        <Button variant="secondary" size="lg" onClick={handleGithubLogin} disabled={loading} className="auth-social-button">
-          <img src="/github.png" height="20" alt="GitHub" /> GitHub
-        </Button>
-      </div>
+      {mail && <a href="/account-access">Verify email or reset password</a>}
+      <OAuthButtons disabled={loading} onError={setErrorMsg} />
 
       <p className="auth-footer">
         Need an account?{" "}
-        <a href="/signup" onClick={(e) => { e.preventDefault(); navigate("/signup", { state: { fromHome } }); }}>
+        <a href={"/signup" + intent} onClick={(e) => { e.preventDefault(); navigate("/signup" + intent); }}>
           Sign up
         </a>
       </p>

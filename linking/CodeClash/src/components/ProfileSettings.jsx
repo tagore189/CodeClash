@@ -1,3 +1,6 @@
+import { useLocation } from "react-router-dom";
+import AccountSessions from "./AccountSessions";
+import { useFeatureConfig } from "../featureConfig";
 import React, { useCallback, useEffect, useState } from "react";
 import { useAuthDisplay } from "../context/authDisplay";
 import "../styles/ProfileSettings.css";
@@ -31,7 +34,42 @@ function keyFor(base, email) {
 }
 
 export default function ProfilePage() {
+  const {hash}=useLocation();
+  useEffect(()=>{ if(hash) document.getElementById(hash.slice(1))?.scrollIntoView(); },[hash]);
   const { status, user } = useAuthDisplay();
+  const { githubEnabled, httpSessionAuthEnabled } = useFeatureConfig();
+  const [connecting, setConnecting] = useState(false);
+  const [connectionError, setConnectionError] = useState("");
+
+  useEffect(() => {
+    if (githubEnabled && status === "authenticated" && window.location.hash === "#github") {
+      document.getElementById("github")?.scrollIntoView({ block: "center" });
+    }
+  }, [githubEnabled, status]);
+
+  async function connectGitHub() {
+    setConnecting(true);
+    setConnectionError("");
+    try {
+      const response = await fetch(API_BASES.codeclash + "/auth/github/link", {
+        method: "POST", credentials: "include", body: "{}",
+        headers: legacyAuthHeaders({ "Content-Type": "application/json", ...(await csrfHeaders()) }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setConnectionError(data.message || "Unable to connect GitHub.");
+        setConnecting(false);
+        return;
+      }
+      const url = new URL(data.authUrl);
+      if (url.origin !== "https://github.com") throw new Error();
+      window.location.assign(url.href);
+    } catch {
+      setConnectionError("Unable to connect GitHub. Please try again.");
+      setConnecting(false);
+    }
+  }
+
   const [loading, setLoading] = useState(false);
   const [uploadLoading, setUploadLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -334,6 +372,22 @@ export default function ProfilePage() {
               </Button>
             </form>
           </section>
+
+          {httpSessionAuthEnabled && status === "authenticated" && <AccountSessions />}
+          {githubEnabled && status === "authenticated" && (
+            <section id="github" className="profile-card card-section">
+              <h2 className="form-section-title">GitHub sign-in</h2>
+              {user?.githubLinked ? <p role="status">GitHub connected</p> : (
+                <>
+                  <p>Use GitHub to sign in to this account. Your CodeClash email must be verified on GitHub.</p>
+                  <Button type="button" onClick={connectGitHub} disabled={connecting}>
+                    {connecting ? "Connecting..." : "Connect GitHub"}
+                  </Button>
+                  {connectionError && <p role="alert">{connectionError}</p>}
+                </>
+              )}
+            </section>
+          )}
 
           <section className="profile-card card-section">
             <h2 className="form-section-title">Preferences</h2>

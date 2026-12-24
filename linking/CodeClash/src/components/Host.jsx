@@ -1,3 +1,4 @@
+import { difficulties, difficultyLabel } from "../lib/difficulty";
 import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Plus, Activity, Pencil, Trash2, CalendarClock } from "lucide-react";
@@ -7,7 +8,6 @@ import { ChallengeDeadline } from "./challenges/ChallengeDeadline";
 import { isCompetitionEnded } from "../lib/compiler";
 import HostAccess from "./HostAccess";
 
-const difficulties = ["Easy", "Medium", "Hard", "Beginner", "Intermediate", "Advanced"];
 
 function localDate(value) {
   if (!value) return "";
@@ -32,7 +32,9 @@ function ChallengeForm({ challenge, busy, save, cancel }) {
       if (fields.get("end") === localDate(challenge.end)) fields.delete("end");
       else fields.set("end", new Date(fields.get("end")).toISOString());
     } else {
-      fields.set("end", Date.now() + Number(fields.get("duration")) * 60000);
+      const reveal=fields.get("revealAt");
+      if(reveal) fields.set("revealAt",new Date(reveal).toISOString()); else fields.delete("revealAt");
+      fields.set("end", (reveal?Date.parse(reveal):Date.now()) + Number(fields.get("duration")) * 60000);
       fields.delete("duration");
     }
     if (image) fields.set("image", image);
@@ -44,7 +46,7 @@ function ChallengeForm({ challenge, busy, save, cancel }) {
     <label>Challenge title<Input name="title" autoFocus required maxLength={120} pattern=".*\S.*" placeholder="Challenge title" defaultValue={challenge?.title} /></label>
     <label>Description and instructions<Textarea name="description" rows={4} defaultValue={challenge?.description} maxLength={20000} placeholder="Description" /></label>
     <div className="ops-fields">
-      <label>Difficulty<Select name="difficulty" required defaultValue={challenge?.difficulty || ""}>
+      <label>Difficulty<Select name="difficulty" required defaultValue={difficultyLabel(challenge?.difficulty) || ""}>
         <option disabled value="">Select difficulty</option>
         {difficulties.map(value => <option key={value}>{value}</option>)}
       </Select></label>
@@ -55,8 +57,9 @@ function ChallengeForm({ challenge, busy, save, cancel }) {
           <option value="1440">1 day</option><option value="10080">1 week</option>
         </Select></label>}
     </div>
+    {!challenge ? <label>Mystery reveal (optional, local time)<Input name="revealAt" type="datetime-local" min={localDate(Date.now()+60000)}/>Leave blank to open immediately. Duration starts at reveal. Only the title and schedule are public before the start.</label> : challenge.revealAt && <p>Reveal · {new Date(challenge.revealAt).toLocaleString()}</p>}
     <label>Reference image (optional, up to 5 MiB)
-      <Input type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={event => {
+      <Input id="challenge-reference-image" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={event => {
         const file = event.target.files[0];
         event.target.setCustomValidity(file?.size > 5242880 ? "Choose an image up to 5 MiB." : "");
         setImage(file);
@@ -81,7 +84,7 @@ function ControlCenter({ owner }) {
 
   const load = useCallback(async () => {
     try {
-      const list = await getChallenges();
+      const list = await getChallenges(true);
       setItems(list.filter(item => item.createdBy === owner));
       setNotice(null);
     } catch {
@@ -133,8 +136,8 @@ function ControlCenter({ owner }) {
     {!items ? notice ? <Button onClick={load}>Retry</Button> : <p role="status">Loading challenges...</p> :
       <>
         <div className="ops-fields">
-          <label>Search challenges<Input type="search" placeholder="Title or description" value={search} onChange={e => setSearch(e.target.value)} /></label>
-          <label>Status<Select value={filter} onChange={e => setFilter(e.target.value)}>
+          <label>Search challenges<Input id="host-challenge-search" type="search" placeholder="Title or description" value={search} onChange={e => setSearch(e.target.value)} /></label>
+          <label>Status<Select id="host-status-filter" value={filter} onChange={e => setFilter(e.target.value)}>
             <option value="">All statuses</option><option>Active</option><option>Ended</option>
           </Select></label>
         </div>
@@ -143,7 +146,7 @@ function ControlCenter({ owner }) {
         <div className="ops-list">
           {visible.map(item => <article key={item._id} className="ops-item">
             <div className="ops-row"><Badge>{isCompetitionEnded(item.end) ? "Ended" : "Active"}</Badge>
-              <Badge>{item.difficulty}</Badge><ChallengeDeadline endTime={item.end} /></div>
+              <Badge>{difficultyLabel(item.difficulty)}</Badge><ChallengeDeadline endTime={item.end} /></div>
             <h3>{item.title}</h3>
             {item.description && <p className="ops-description">{item.description}</p>}
             {item.image && <img loading="lazy" src={item.image} alt={item.title + " reference"} />}

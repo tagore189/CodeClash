@@ -9,6 +9,8 @@ import {
   getDefaultContent,
   validateFileName,
   selectCode,
+  workspaceSnapshot, recoverWorkspace,
+  getSubmissionFiles,
   LEVELS,
 } from "../src/lib/compiler.js";
 
@@ -86,4 +88,60 @@ test("draft and submission code use the same primary files including legacy TS",
   assert.deepEqual(selectCode({ "other.html": "a", "index.html": "b", "x.css": "c", "styles.css": "d", "main.ts": "e" }),
     { htmlCode: "b", cssCode: "d", jsCode: "e" });
   assert.deepEqual(selectCode({}), { htmlCode: "", cssCode: "", jsCode: "" });
+});
+
+test("clearing a primary source never substitutes an excluded file", () => {
+  const files = { "index.html": "", "other.html": "<p>extra</p>", "styles.css": "",
+    "extra.css": "body{}", "script.js": "", "extra.js": "alert(1)" };
+  assert.deepEqual(selectCode(files), { htmlCode: "", cssCode: "", jsCode: "" });
+  assert.deepEqual(getSubmissionFiles(files).excluded, ["other.html", "extra.css", "extra.js"]);
+});
+
+test("submission manifest reports all unrepresented files without modifying inputs", () => {
+  const files = Object.freeze({ "app.html": "one", "page.html": "two", "main.css": "css",
+    "main.ts": "js", "notes.txt": "notes" });
+  assert.deepEqual(getSubmissionFiles(files), {
+    html: "app.html", css: "main.css", js: "main.ts", excluded: ["page.html", "notes.txt"],
+  });
+  assert.deepEqual(getSubmissionFiles({}).excluded, []);
+});
+
+test("file names cannot contain paths or control characters", () => {
+  for (const name of ["../x.js", "dir\\x.css", "bad\nname.html"]) {
+    assert.equal(validateFileName(name).ok, false);
+  }
+});
+
+test("workspace preview preserves inline code, extra files and literal replacement patterns", async () => {
+  const { buildWorkspacePreview } = await import("../src/lib/workspacePreview.js");
+  const page = buildWorkspacePreview({
+    "other.html": "secondary page",
+    "index.html": "<html><head><style>body{margin:0}</style></head><body><script>init()</script></body></html>",
+    "styles.css": "body{color:red}",
+    "extra.css": "body{color:blue}",
+    "script.js": "first()",
+    "extra.js": "second('$&')",
+  });
+  assert.ok(!page.includes("secondary page"));
+  for (const part of ["margin:0", "color:red", "color:blue", "init()", "first()", "second('$&')"]) {
+    assert.ok(page.includes(part), part);
+  }
+  assert.ok(page.indexOf("color:red") < page.indexOf("color:blue"));
+  assert.ok(page.indexOf("first()") < page.indexOf("second("));
+});
+
+test("draft snapshots preserve empty and extra files without resurrecting deleted templates", () => {
+  const files = { "main.html": "", "extra.js": "log()", "test.css": "" };
+  const draft = { sourceFiles: workspaceSnapshot(files) };
+  assert.deepEqual(workspaceSnapshot(recoverWorkspace({ "deleted.js": "" }, draft)), draft.sourceFiles);
+  assert.throws(() => recoverWorkspace({}, { sourceFiles: [draft.sourceFiles[0], draft.sourceFiles[0]] }));
+  assert.throws(() => recoverWorkspace({}, { sourceFiles: [{ filename: "missing.js" }] }));
+  assert.throws(() => recoverWorkspace({}, { status: "Submitted" }));
+});
+
+test("legacy recovery replaces only primary sources and keeps other templates", () => {
+  const template = { "alt.html": "other", "main.html": "start", "more.css": "css" };
+  assert.equal(recoverWorkspace(template, null), template);
+  assert.deepEqual(recoverWorkspace(template, { status: "Draft", htmlCode: "", jsCode: "work" }),
+    { "alt.html": "other", "main.html": "", "more.css": "css", "script.js": "work" });
 });

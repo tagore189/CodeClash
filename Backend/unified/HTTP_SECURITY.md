@@ -47,7 +47,7 @@ Socket.IO authenticates at handshake, checks challenge authorization on room joi
 
 ## Development-only flags
 
-Keep `HTTP_SESSION_AUTH_ENABLED=false` and `PRODUCT_ARENA_ENABLED=false` unless a specifically authorized isolated test requires otherwise. Production cookie authentication is rejected by configuration. Never use production credentials or databases for local/integration tests.
+Staging uses `HTTP_SESSION_AUTH_ENABLED=true` with `PRODUCT_ARENA_ENABLED=false`. See SESSION_AUTH.md. Never use production credentials or databases for local/integration tests.
 # Phase 3B.4 Architecture and staging verification — 2026-12-18
 
 ## Enforced production CSP

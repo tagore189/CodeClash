@@ -17,13 +17,14 @@ function Countdown({ endTime, isEnded }) {
   </span>;
 }
 
-export function WorkspaceToolbar({ title, difficulty, endTime, isConnected, isEnded, onSubmit, pending, submitted }) {
+export function WorkspaceToolbar({ draftState, title, difficulty, endTime, isConnected, isEnded, onSubmit, pending, submitted }) {
   return (
     <header className="cc-workspace-toolbar" aria-label="Workspace toolbar">
       <div className="cc-toolbar-left">
         <h1 className="cc-challenge-title">{title}</h1>
         <Badge>{difficulty}</Badge>
         <Countdown endTime={endTime} isEnded={isEnded} />
+        <span role="status" aria-label="Draft state" className="cc-draft-state">{draftState}</span>
       </div>
       <div className="cc-toolbar-right">
         <ConnectionStatus isConnected={isConnected} />
