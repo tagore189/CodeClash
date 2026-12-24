@@ -1,3 +1,4 @@
+import {locked} from "../services/reveal.js";
 import { submissionSources } from "../services/submissionSources.js";
 import express from "express";
 import Submission from "../models/Submission.js";
@@ -109,6 +110,7 @@ router.post("/", authenticateToken, requireRole("participant"), submissionMutati
     if (!contest) {
       return res.status(404).json({ message: "Contest not found" });
     }
+    if (locked(contest)) return res.status(403).json({message:"This challenge has not opened."});
     if (contest.end && new Date(contest.end).getTime() <= Date.now()) {
       return res.status(422).json({ message: "This contest has ended" });
     }

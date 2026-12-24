@@ -66,7 +66,7 @@ test("hosts have three difficulty choices and can edit legacy contests", async (
     const responses = {
       "/api/config/features": { data: { authenticationMode: "legacy-bearer" } },
       "/api/auth/me": { user: { id: "owner", role: "host" } },
-      "/api/challenges": { data: ["Easy", "Medium", "Hard"].map((difficulty, i) => ({
+      "/api/challenges/mine": { data: ["Easy", "Medium", "Hard"].map((difficulty, i) => ({
         _id: String(i + 1), createdBy: "owner", title: "Contest " + i, difficulty,
       })) },
     };

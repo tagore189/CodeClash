@@ -19,7 +19,7 @@ export default function AccountSessions() {
       setMessage("Other sessions closed.");
     } catch { setMessage("Unable to close sessions. Please retry."); }
   }
-  return <section className="profile-card card-section">
+  return <section id="sessions" className="profile-card card-section">
     <h2 className="form-section-title">Active sessions</h2>
     {sessions.map(row => <p key={row._id}>{row.loginMethod || "Sign-in"} · {new Date(row.createdAt).toLocaleString()} {row.current && "· This session"}</p>)}
     {sessions.some(row => !row.current) && <Button variant="secondary" onClick={revoke}>Sign out other sessions</Button>}

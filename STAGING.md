@@ -29,3 +29,13 @@ This read-only check covers health, authentication mode, disabled Product Arena,
 If verification fails, keep the pilot closed. Roll back both services to the same previously verified staging revision or suspend the pilot if there is none. Preserve the database and do not run migrations. Monitor free quotas and avoid enabling paid upgrades.
 
 [Render Blueprint reference](https://render.com/docs/blueprint-spec) · [Render Free](https://render.com/docs/free) · [Atlas limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/) · [Cloudinary plans](https://cloudinary.com/pricing)
+
+## Participant and battle pilot
+
+- Open the avatar menu for progress, submitted files, saved challenges and achievements. Challenge ranks use current grades with tied scores sharing a rank. Activity uses UTC days. Drafts count toward entered contests only.
+- Hosts can set a future reveal when creating a challenge. Keep titles spoiler-free. The public list omits the instructions, files and reference URL before reveal. An already shared public image URL remains accessible. The deadline runs from the reveal time.
+- Hosts publish a title, a task with grading criteria, difficulty and duration in Battle Arena. Each task can serve multiple rooms. Use fresh tasks for ranked rounds. Closing a task stops new room creation. Existing rounds can finish.
+- Participants can share a private code or match with another waiting participant on the same task. Invitations expire after ten minutes. Players have two minutes to confirm readiness and a five-second countdown. Status refreshes through polling. The editor accepts one HTML document with inline styles and scripts. Keep the editor open until submission is acknowledged.
+- A host reviews both entries after both submit or time expires. Only the publishing host can finalize. A missing entry scores zero. Ranked games start from 1000 with a K factor of 32. Private games and rounds without entries have no rating impact. The lobby shows up to 60 rooms, prioritizing unfinished rounds.
+- Finish grading and close open battles before retiring a host. Historical contests and entries retain their references. Removing a host does not reassign grading rights.
+- Administration requires a new passkey assertion bound to the deletion target and exact email confirmation. Account access ends immediately. Recover through Users within 30 days. Cleanup runs on server startup and hourly while running, in batches of 50. It deletes the account, profile and sessions, attempts uploaded avatar cleanup and replaces the legacy submission display name. Contest records, source, grades, battle history, contact messages and backups are retained. This operation does not erase personal details embedded in user-authored content.

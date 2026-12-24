@@ -187,6 +187,7 @@ function CompilerSession({ challengeId }) {
           return;
         }
         setChallengeLoadError("");
+        if(challengeData.locked){navigate("/prompt",{replace:true});return;}
 
         if (
           challengeData.end &&

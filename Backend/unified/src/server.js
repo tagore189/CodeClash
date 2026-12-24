@@ -1,3 +1,4 @@
+import {purgeDueAccounts} from "./routes/admin.js";
 import mongoose from "mongoose";
 import { getConfig } from "./config.js";
 import { createUnifiedServer } from "./appServer.js";
@@ -22,6 +23,9 @@ mongoose
   .connect(MONGO_URI)
   .then(async () => {
     console.log("✅ MongoDB connected (unified)");
+    const clean=()=>purgeDueAccounts().catch(e=>logSafeError(null,e,"account_cleanup_failed"));
+    clean();
+    setInterval(clean,3600000).unref();
     try {
       await User.syncIndexes();
       console.log("🔧 User indexes synced");

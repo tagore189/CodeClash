@@ -6,8 +6,8 @@ import { csrfHeaders } from "./csrf";
 axios.defaults.withCredentials = true;
 
 // ✅ Fetch all challenges from Host backend
-export const getChallenges = async () => {
-  const res = await axios.get(`${API_BASES.host}/challenges`);
+export const getChallenges = async (mine=false) => {
+  const res = await axios.get(`${API_BASES.host}/challenges` + (mine===true ? "/mine" : ""));
   return res.data.data; // host-backend returns { success, count, data }
 };
 

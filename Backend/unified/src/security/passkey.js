@@ -17,6 +17,8 @@ export function installPasskey(router, wrap) {
 
   router.post("/passkey/options", wrap(async (req, res) => {
     const session = req.authSession;
+    const target=req.body?.deleteTarget;
+    if(target!==undefined && (typeof target!=="string" || !/^[a-f0-9]{24}$/.test(target) || target===String(req.user._id))) return res.sendStatus(400);
     if (!session) return res.status(403).json({ message: "Sign in with Google again." });
     const rpID = new URL(getConfig().corsOrigins[0]).hostname;
     const key = await Passkey.findOne({ owner: req.user._id });
@@ -30,6 +32,7 @@ export function installPasskey(router, wrap) {
       authenticatorSelection: { userVerification: "required", residentKey: "preferred" },
     });
     await Session.updateOne({ _id: session._id, revokedAt: null }, { $set: {
+      deleteChallengeTarget: target || null, deleteTarget:null, deleteUntil:null,
       adminChallenge: (key ? "login:" : "enroll:") + options.challenge, adminExpires: new Date(Date.now() + 120000),
     } });
     res.json({ options, enroll: !key });
@@ -40,7 +43,7 @@ export function installPasskey(router, wrap) {
     const session = await Session.findOneAndUpdate({
       _id: req.authSession._id, user: req.user._id, revokedAt: null,
       adminExpires: { $gt: new Date() }, adminChallenge: { $exists: true },
-    }, { $unset: { adminChallenge: 1, adminExpires: 1 } }, { returnDocument: "before" });
+    }, { $unset: { adminChallenge: 1, adminExpires: 1, deleteChallengeTarget: 1 } }, { returnDocument: "before" });
     if (!session) return res.status(403).json({ message: "Challenge expired. Try again." });
     const [mode, expectedChallenge] = session.adminChallenge.split(":");
     const expectedOrigin = getConfig().corsOrigins[0];
@@ -67,7 +70,7 @@ export function installPasskey(router, wrap) {
       return res.status(403).json({ message: "Passkey verification failed. Retry with your enrolled device." });
     }
     const until = new Date(Date.now() + 900000);
-    await Session.updateOne({ _id: session._id, revokedAt: null }, { $set: { adminUntil: until } });
+    await Session.updateOne({ _id: session._id, revokedAt: null }, { $set: { adminUntil: until, ...(mode==="login" && session.deleteChallengeTarget ? {deleteTarget:session.deleteChallengeTarget,deleteUntil:new Date(Date.now()+60000)}:{}) } });
     securityNotice(req.user, mode === "enroll" ? "Your administrator passkey was registered." : "Your administrator dashboard was unlocked.");
     res.json({ until });
   }));

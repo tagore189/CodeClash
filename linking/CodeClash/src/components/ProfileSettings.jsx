@@ -1,3 +1,4 @@
+import { useLocation } from "react-router-dom";
 import AccountSessions from "./AccountSessions";
 import { useFeatureConfig } from "../featureConfig";
 import React, { useCallback, useEffect, useState } from "react";
@@ -33,6 +34,8 @@ function keyFor(base, email) {
 }
 
 export default function ProfilePage() {
+  const {hash}=useLocation();
+  useEffect(()=>{ if(hash) document.getElementById(hash.slice(1))?.scrollIntoView(); },[hash]);
   const { status, user } = useAuthDisplay();
   const { githubEnabled, httpSessionAuthEnabled } = useFeatureConfig();
   const [connecting, setConnecting] = useState(false);

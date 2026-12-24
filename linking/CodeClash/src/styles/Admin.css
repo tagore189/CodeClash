@@ -53,3 +53,4 @@
   .admin article { grid-template-columns: minmax(0, 1fr); }
   .admin-actions { justify-content: start; }
 }
+.admin [data-action=delete]{color:var(--color-error)}

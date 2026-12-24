@@ -32,7 +32,9 @@ function ChallengeForm({ challenge, busy, save, cancel }) {
       if (fields.get("end") === localDate(challenge.end)) fields.delete("end");
       else fields.set("end", new Date(fields.get("end")).toISOString());
     } else {
-      fields.set("end", Date.now() + Number(fields.get("duration")) * 60000);
+      const reveal=fields.get("revealAt");
+      if(reveal) fields.set("revealAt",new Date(reveal).toISOString()); else fields.delete("revealAt");
+      fields.set("end", (reveal?Date.parse(reveal):Date.now()) + Number(fields.get("duration")) * 60000);
       fields.delete("duration");
     }
     if (image) fields.set("image", image);
@@ -55,6 +57,7 @@ function ChallengeForm({ challenge, busy, save, cancel }) {
           <option value="1440">1 day</option><option value="10080">1 week</option>
         </Select></label>}
     </div>
+    {!challenge ? <label>Mystery reveal (optional, local time)<Input name="revealAt" type="datetime-local" min={localDate(Date.now()+60000)}/>Leave blank to open immediately. Duration starts at reveal. Only the title and schedule are public before the start.</label> : challenge.revealAt && <p>Reveal · {new Date(challenge.revealAt).toLocaleString()}</p>}
     <label>Reference image (optional, up to 5 MiB)
       <Input id="challenge-reference-image" type="file" accept="image/jpeg,image/png,image/gif,image/webp" onChange={event => {
         const file = event.target.files[0];
@@ -81,7 +84,7 @@ function ControlCenter({ owner }) {
 
   const load = useCallback(async () => {
     try {
-      const list = await getChallenges();
+      const list = await getChallenges(true);
       setItems(list.filter(item => item.createdBy === owner));
       setNotice(null);
     } catch {

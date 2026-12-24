@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { Bookmark } from "lucide-react";
+import { useCallback, useState, useEffect } from "react";
 import { Button, Badge, Alert, Dialog } from "../ui/components";
 import { ChallengeStatus } from "./ChallengeStatus";
 import { ChallengeDeadline } from "./ChallengeDeadline";
@@ -8,6 +9,7 @@ import { DifficultyBadge } from "./DifficultyBadge";
 // reference preview, per-challenge level choice and join action.
 export function ChallengeCard({
   challenge,
+  saved, onBookmark, onReveal,
   isLoggedIn,
   onJoin,
   selectedLevel,
@@ -29,7 +31,9 @@ export function ChallengeCard({
   );
 
   const ended = end ? new Date(end).getTime() <= Date.now() : false;
-  const disabled = ended;
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const disabled = ended || challenge.locked;
 
   const handleJoin = () => {
     if (disabled) return;
@@ -41,12 +45,15 @@ export function ChallengeCard({
       <header className="cc-challenge-card-header">
         <h3 className="cc-challenge-card-title">{title}</h3>
         <div className="cc-challenge-card-meta">
+          {onBookmark && <Button variant="secondary" size="sm" disabled={saving} aria-pressed={saved} aria-label={saved?"Remove bookmark":"Save challenge"} onClick={async()=>{setSaving(true);setError("");try{await onBookmark(_id);}catch(e){setError(e.message);}finally{setSaving(false);}}}><Bookmark size={16} fill={saved?"currentColor":"none"}/></Button>}
           <DifficultyBadge difficulty={difficulty} />
           <ChallengeStatus endTime={end} />
         </div>
       </header>
       <div className="cc-challenge-card-body">
-        <p className="cc-challenge-card-description">{description || "No description available."}</p>
+        {error&&<p role="alert">{error}</p>}
+        {challenge.locked && <Reveal at={challenge.revealAt} refresh={onReveal}/>}
+        <p className="cc-challenge-card-description">{challenge.locked?"Mystery challenge · Instructions unlock at the start.":description || "No description available."}</p>
         <ChallengeDeadline endTime={end} />
         {image && (
           <div className="cc-challenge-card-image">
@@ -80,7 +87,7 @@ export function ChallengeCard({
           disabled={disabled}
           onClick={handleJoin}
         >
-          {ended ? "Competition ended" : !isLoggedIn ? "Log in to join" : "Join challenge"}
+          {challenge.locked ? "Awaiting reveal" : ended ? "Competition ended" : !isLoggedIn ? "Log in to join" : "Join challenge"}
         </Button>
       </footer>
       {previewOpen && (
@@ -95,4 +102,17 @@ export function ChallengeCard({
       )}
     </article>
   );
+}
+
+function Reveal({at,refresh}){
+  const [now,tick]=useState(Date.now);
+  useEffect(()=>{
+    const timer=setInterval(()=>{
+      tick(Date.now());
+      if(Date.now()>=Date.parse(at)){clearInterval(timer);refresh?.();}
+    },1000);
+    return ()=>clearInterval(timer);
+  },[at,refresh]);
+  const seconds=Math.max(0,Math.ceil((Date.parse(at)-now)/1000));
+  return <strong>Reveals {new Date(at).toLocaleString()} · {Math.floor(seconds/3600)}h {Math.floor(seconds/60)%60}m {seconds%60}s</strong>;
 }

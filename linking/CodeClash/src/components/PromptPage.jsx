@@ -1,3 +1,5 @@
+import { member } from "../api/member";
+import { useSearchParams, Link } from "react-router-dom";
 import { useAuthDisplay } from "../context/authDisplay";
 import "../styles/challenges.css";
 // src/pages/PromptPage.jsx
@@ -21,6 +23,20 @@ export default function PromptPage() {
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const isLoggedIn = useAuthDisplay().status === "authenticated";
+  const {user}=useAuthDisplay();
+  const [params]=useSearchParams();
+  const onlySaved=params.has("saved");
+  const [saved,setSaved]=useState(null);
+  useEffect(()=>{
+    let live=true;
+    if(user?.role==="participant") member("progress/saved").then(({ids})=>{if(live) setSaved(ids||[]);}).catch(()=>{if(live) setLoadError("Could not load bookmarks.");});
+    return ()=>{live=false;};
+  },[user]);
+  const visible=onlySaved?filteredChallenges.filter(c=>saved?.includes(c._id)):filteredChallenges;
+  async function bookmark(id){
+    const result=await member("progress/saved/"+id,{saved:!saved.includes(id)});
+    setSaved(old=>result.saved?[...new Set([...old,id])]:old.filter(item=>item!==id));
+  }
 
   const fetchChallenges = useCallback(async () => {
     try {
@@ -83,6 +99,7 @@ export default function PromptPage() {
           </p>
         </header>
 
+        {onlySaved && <h2>Saved challenges · <Link to="/prompt">View all</Link></h2>}
         {loadError && <ErrorState title="Unable to load challenges">{loadError}</ErrorState>}
 
         {loading && filteredChallenges.length === 0 && !loadError ? (
@@ -96,16 +113,17 @@ export default function PromptPage() {
               onFilterChange={handleFilterChange}
             />
 
-            {filteredChallenges.length === 0 ? (
+            {visible.length === 0 ? (
               <EmptyState title="No challenges matched">
                 <p>Try All difficulties. The filter uses the host’s contest difficulty, independent of your entry level.</p>
               </EmptyState>
             ) : (
               <section className="cc-challenge-list" aria-label="Available challenges">
-                {filteredChallenges.map((challenge) => (
+                {visible.map((challenge) => (
                   <ChallengeCard
                     key={challenge._id}
                     challenge={challenge}
+                    saved={saved?.includes(challenge._id)} onBookmark={saved?bookmark:null} onReveal={fetchChallenges}
                     isLoggedIn={isLoggedIn}
                     onJoin={handleJoinClick}
                   />

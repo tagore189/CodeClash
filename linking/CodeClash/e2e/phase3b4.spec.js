@@ -192,7 +192,7 @@ test("registration, authentication, challenge access, realtime, refresh, logout,
   await participant.getByRole("dialog").getByRole("button", { name: "Remove avatar" }).click();
   await expect(participant.getByText("Avatar removed successfully.")).toBeVisible();
   await participant.locator('summary[aria-label*="profile menu"]').click();
-  await participant.getByRole("menuitem", { name: "Log out" }).click();
+  await participant.getByRole("button", { name: "Log out" }).click();
   await expect(participant).toHaveURL("/");
   if (authenticationMode === "session-cookie") {
     await participantContext.addCookies([sessionCookie]);

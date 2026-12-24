@@ -1,3 +1,6 @@
+import arenaRouter from "./routes/arena.js";
+import {locked} from "./services/reveal.js";
+import progressRouter from "./routes/progress.js";
 import { submissionSources } from "./services/submissionSources.js";
 import { validateLegacySubmissionBody } from "./middleware/inputValidation.js";
 import express from "express";
@@ -436,6 +439,8 @@ export function createUnifiedServer({
     app.use("/api/leaderboard", leaderboardRouter);
     app.use("/api/auth", authRouter);
     app.use("/api/admin", adminRouter(io));
+    app.use("/api/progress", progressRouter);
+    app.use("/api/arena", arenaRouter);
     app.use("/api/profile", profileRouter);
     app.use("/api/contact", contactRouter);
     if (config?.productArenaEnabled === true) {
@@ -758,6 +763,7 @@ export function createUnifiedServer({
     return withAuthorizationTimeout(async () => {
       const legacyChallenge = await ChallengeModel.findById(challengeId);
       if (legacyChallenge) {
+        if(role==="participant" && locked(legacyChallenge)) return {error:"Challenge has not opened"};
         if (role === "host") {
           if (String(legacyChallenge.createdBy) !== userId) {
             return { error: "Not authorized for this challenge" };

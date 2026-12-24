@@ -1,11 +1,12 @@
+import ProfileMenu from "../components/ProfileMenu";
 import { hostQuery } from "../lib/authDestination";
 import { Component, Suspense, useState } from "react";
 import { Activity, Code2, LayoutDashboard, Menu, Trophy, UserRound } from "lucide-react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import Footer from "../Shared/Footer";
 import { useFeatureConfig } from "../featureConfig";
 import { useAuthDisplay } from "../context/authDisplay";
-import { Avatar, Button, Drawer, DropdownMenu, Spinner, ThemePicker } from "../components/ui/components";
+import { Button, Drawer, Spinner } from "../components/ui/components";
 import { getDashboardNavigation } from "./dashboardNavigation";
 import "./application-layouts.css";
 
@@ -62,7 +63,7 @@ export function PublicLayout() {
       <Link className="cc-brand" to="/" aria-label="CodeClash home"><img src="/Logochat.png" alt="" /><span>CodeClash</span></Link>
       <nav className="cc-public-nav" aria-label="Main navigation"><PublicNavigation /></nav>
       <div className="cc-public-account">
-        {status === "authenticated" ? <Link className="cc-profile-link" to="/profile"><Avatar name={name} /><span>{name}</span></Link> : <><Link className="cc-account-link" to="/login">Log in</Link><Link className="cc-account-primary" to="/signup">Sign up</Link></>}
+        {status === "authenticated" ? <ProfileMenu /> : <><Link className="cc-account-link" to="/login">Log in</Link><Link className="cc-account-primary" to="/signup">Sign up</Link></>}
       </div>
       <Button className="cc-mobile-menu-button" variant="secondary" aria-label="Open site navigation" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}><Menu size={18} aria-hidden="true" /></Button>
     </header>
@@ -100,23 +101,13 @@ function SidebarNavigation({ role, onNavigate }) {
   </nav>;
 }
 
-function ProfileMenu() {
-  const { status, user, logout } = useAuthDisplay();
-  const navigate = useNavigate();
-  const name = user?.username || user?.profile?.fullName || user?.email || "Account";
-  if (status !== "authenticated") return <Link className="cc-topbar-login" to="/login">Log in</Link>;
-  return <DropdownMenu label={`${name} profile menu`} items={[
-    { label: "Profile", onSelect: () => navigate("/profile") },
-    { label: "Log out", onSelect: async () => { if (await logout()) navigate("/", { replace: true }); } },
-  ]} />;
-}
 
 function Breadcrumbs({ pathname }) {
   const title = pathname.startsWith("/compiler/") ? "Competition workspace"
     : pathname.startsWith("/monitor") ? "Live monitoring"
       : pathname === "/host" ? "Host dashboard"
         : pathname.startsWith("/leaderboard") ? "Leaderboard"
-          : pathname === "/prompt" ? "Challenges"
+          : pathname === "/performance" ? "My performance" : pathname === "/arena" ? "Battle Arena" : pathname === "/prompt" ? "Challenges"
             : pathname === "/admin" ? "Administration" : pathname === "/profile" ? "Profile" : "Workspace";
   if (pathname.startsWith("/compiler/") || pathname.startsWith("/monitor")) return <span className="cc-breadcrumbs">{title}</span>;
   return <nav className="cc-breadcrumbs" aria-label="Breadcrumb"><Link to="/">CodeClash</Link><span aria-hidden="true">/</span><span aria-current="page">{title}</span></nav>;
@@ -136,7 +127,7 @@ export function DashboardLayout() {
     <header className="cc-dashboard-topbar">
       <Button variant="secondary" className="cc-mobile-sidebar-button" aria-label="Open workspace navigation" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen(true)}><Menu size={18} aria-hidden="true" /></Button>
       <Breadcrumbs pathname={location.pathname} />
-      <div className="cc-topbar-actions"><ThemePicker /><ProfileMenu /></div>
+      <div className="cc-topbar-actions"><ProfileMenu /></div>
     </header>
     <Drawer open={mobileNavOpen} title="Workspace navigation" onClose={() => setMobileNavOpen(false)}>
       <SidebarNavigation role={status === "authenticated" ? user.role : null} onNavigate={() => setMobileNavOpen(false)} />

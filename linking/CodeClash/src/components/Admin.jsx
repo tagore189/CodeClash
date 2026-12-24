@@ -10,8 +10,10 @@ const views = [
   ["users", "Users", Users], ["requests", "Host requests", Inbox],
   ["contests", "Contests", Trophy], ["activity", "Activity", Activity],
 ];
-const labels = { grant: "Grant host", approve: "Approve", decline: "Decline", revoke: "Revoke host", suspend: "Suspend", restore: "Restore" };
+const labels = { delete:"Delete account", recover:"Recover account", purged:"Account removed", grant: "Grant host", approve: "Approve", decline: "Decline", revoke: "Revoke host", suspend: "Suspend", restore: "Restore" };
 const details = {
+  delete:"Sign out all devices now. You have 30 days to recover this account before permanent removal. Contest and grading records remain.",
+  recover:"Restore this account to its prior status. The user must sign in again.",
   grant: "They will be able to create contests, grade their own participants and read contact messages.",
   revoke: "Hosting access will end. Existing contests stay assigned to this account. Current sessions will close.",
   decline: "This closes the request. The participant can apply again.",
@@ -31,6 +33,7 @@ export default function Admin() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [choice, setChoice] = useState(null);
+  const [email,setEmail]=useState("");
   const [busy, setBusy] = useState(false);
   const allowed = status === "authenticated" && user?.isSuperAdmin === true;
 
@@ -55,14 +58,20 @@ export default function Admin() {
     setBusy(true);
     setNotice("");
     try {
-      await adminRequest("users/" + choice.row._id + "/" + choice.action, true);
+      if(choice.action==="delete"){
+        const {startAuthentication}=await import("@simplewebauthn/browser");
+        const {options,enroll}=await adminRequest("passkey/options",true,{deleteTarget:choice.row._id});
+        if(enroll) throw new Error("Enroll your administrator passkey first.");
+        await adminRequest("passkey/verify",true,await startAuthentication({optionsJSON:options}));
+      }
+      await adminRequest("users/" + choice.row._id + "/" + choice.action, true, choice.action==="delete"?{email}:{});
       setNotice(labels[choice.action] + " completed for " + choice.row.email);
       if (page > 1 && data.items.length === 1) setPage(page - 1);
       setRevision(n => n + 1);
     } catch (err) {
       setError(err.message);
     } finally {
-      setChoice(null);
+      setEmail(""); setChoice(null);
       setBusy(false);
     }
   }
@@ -73,19 +82,20 @@ export default function Admin() {
       <span>{difficultyLabel(row.difficulty)}</span><span>{row.end ? "Ends " + when(row.end) : "No deadline"}</span>
     </>;
     if (view === "activity") return <>
-      <div><strong>{labels[row.action]}</strong><small>{row.email}</small></div>
-      <span>{typeof row.actor === "string" && row.actor ? "Admin · " + row.actor.slice(-6) : "Unknown admin"}</span><time>{when(row.at)}</time>
+      <div><strong>{labels[row.action] || "Account update"}</strong><small>{row.email}</small></div>
+      <span>{typeof row.actor === "string" && row.actor ? "Admin · " + row.actor.slice(-6) : row.action==="purged"?"System":"Unknown admin"}</span><time>{when(row.at)}</time>
     </>;
     const self = row._id === user.id;
     const suspended = row.status === "suspended";
     const disabled = row.disabled || !row.isActive || row.status === "disabled";
-    const actions = self || disabled ? [] : suspended ? ["restore"] : view === "requests" ?
+    const actions = self ? [] : row.purgeAt ? (Date.parse(row.purgeAt)>Date.now()?["recover"]:[]) : disabled ? [] : suspended ? ["restore"] : view === "requests" ?
       ["approve", "decline"] : [row.role === "host" ? "revoke" : row.hostRequestedAt ? "approve" : "grant", "suspend"];
+    if (!self && !row.purgeAt && row.email && view==="users") actions.push("delete");
     return <>
-      <div><strong>{row.email}</strong><small>{row.authProvider} · {row.hostRequestedAt ? "Requested " + when(row.hostRequestedAt) : "Joined " + when(row.createdAt)}</small></div>
+      <div>{row.purgeAt && <small>Removal due {when(row.purgeAt)}</small>}<strong>{row.email}</strong><small>{row.authProvider} · {row.hostRequestedAt ? "Requested " + when(row.hostRequestedAt) : "Joined " + when(row.createdAt)}</small></div>
       <span className="admin-role" data-role={row.role}>{self ? "Super admin" : row.role}{disabled ? " · Disabled" : suspended ? " · Suspended" : ""}</span>
       <div className="admin-actions">{actions.map(action =>
-        <Button key={action} size="sm" variant="secondary" data-action={action} onClick={() => setChoice({ row, action })}>{labels[action]}</Button>)}</div>
+        <Button key={action} size="sm" variant="secondary" data-action={action} onClick={() => {setEmail("");setChoice({ row, action });}}>{labels[action]}</Button>)}</div>
     </>;
   }
 
@@ -117,7 +127,8 @@ export default function Admin() {
         {choice.row.authProvider === "local" && ["approve", "grant"].includes(choice.action) &&
           <p>Verify the applicant’s identity separately. Password signup does not verify email ownership.</p>}
         <Button variant="secondary" disabled={busy} onClick={() => setChoice(null)}>Cancel</Button>
-        <Button loading={busy} onClick={confirm}>Confirm {labels[choice.action].toLowerCase()}</Button></>}
+        {choice.action==="delete"&&<label>Type the account email to confirm<Input name="confirm-delete" autoComplete="off" value={email} onChange={e=>setEmail(e.target.value)}/></label>}
+        <Button disabled={choice.action==="delete" && email!==choice.row.email} loading={busy} onClick={confirm}>Confirm {labels[choice.action].toLowerCase()}</Button></>}
     </Dialog>
   </main>;
 }
